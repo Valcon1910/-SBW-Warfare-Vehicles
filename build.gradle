@@ -141,7 +141,8 @@ dependencies {
     implementation files("libs/geckolib-forge-1.20.1-4.7-deobf-patched.jar")
     // Curios removed temporarily - its AccessorEntity mixin crashes on 1.20.1 (f_19803_ not found). Re-add when implementing equipment slots.
     // implementation fg.deobf("top.theillusivec4.curios:curios-forge:5.3.5+1.20.1")
-    compileOnly files("libs/superbwarfare-0.8.8_mapped_official_1.20.1.jar")
+    // SuperB Warfare, remapped to dev mappings by ForgeGradle; on the runtime classpath so runClient loads it in IntelliJ.
+    implementation fg.deobf("blank:superbwarfare:0.8.9.2")
 
     // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
