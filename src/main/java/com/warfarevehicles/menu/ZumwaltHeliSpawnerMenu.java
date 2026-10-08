@@ -1,8 +1,8 @@
 package com.warfarevehicles.menu;
 
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
-import com.atsuishio.superbwarfare.item.common.container.ContainerBlockItem;
-import com.atsuishio.superbwarfare.menu.VehicleAssemblingMenu;
+import com.atsuishio.superbwarfare.item.container.ContainerBlockItem;
+import com.atsuishio.superbwarfare.inventory.menu.VehicleAssemblingMenu;
 import com.atsuishio.superbwarfare.recipe.vehicle.VehicleAssemblingIngredient;
 import com.atsuishio.superbwarfare.recipe.vehicle.VehicleAssemblingRecipe;
 import com.warfarevehicles.entity.ZumwaltEntity;
@@ -13,17 +13,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.SlotItemHandler;
+import net.minecraftforge.items.wrapper.InvWrapper;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,10 +39,10 @@ import java.util.Optional;
  * {@code AssembleVehicleMessage} packet → {@code assembleVehicle} dispatch
  * without needing a custom network channel.
  *
- * <p>The ship's Container is added as hidden slots at the end of the slot list so
- * Forge's slot-sync and SW's client-side material count both see the ship's
- * inventory. The {@link #assembleVehicle} override reads/consumes materials from
- * the same Container and attaches the spawned entity to the ship.
+ * <p>The ship's inventory is added as hidden slots at the end of the slot list so
+ * Forge's slot-sync and SW's client-side material count both see it.
+ * {@link #assembleOnShip} reads/consumes materials from the same inventory and
+ * attaches the spawned entity to the ship.
  */
 public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
 
@@ -87,10 +88,10 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
         return new ZumwaltHeliSpawnerMenu(windowId, playerInv, resolved);
     }
 
-    /** Adds the ship's Container as hidden slots so material counts include ship inventory. */
-    private void addShipSlots(Container shipInv) {
-        for (int i = 0; i < shipInv.getContainerSize(); i++) {
-            this.addSlot(new Slot(shipInv, i, HIDDEN, HIDDEN));
+    /** Adds the ship's inventory as hidden slots so material counts include it. */
+    private void addShipSlots(ZumwaltEntity ship) {
+        for (int i = 0; i < ship.getContainerSize(); i++) {
+            this.addSlot(new SlotItemHandler(ship.getInventory(), i, HIDDEN, HIDDEN));
         }
     }
 
@@ -113,13 +114,12 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
     // ── Assembly ────────────────────────────────────────────────────────────
 
     /**
-     * Runs when the player clicks Assemble in the GUI. This is the server-side
-     * handler for SW's {@code AssembleVehicleMessage}. We do NOT call super —
-     * super would consume materials from a block inventory and output the result
-     * as an item, neither of which applies here.
+     * Runs when the player clicks Assemble in the GUI, in place of SW's
+     * {@code assembleVehicle} (which is final; {@code VehicleAssemblingMenuMixin}
+     * redirects it here). SW's version would consume materials from the player
+     * and output the result as an item, neither of which applies here.
      */
-    @Override
-    public void assembleVehicle(ResourceLocation recipeId, ServerPlayer player) {
+    public void assembleOnShip(ResourceLocation recipeId, ServerPlayer player) {
         if (!(player.getVehicle() instanceof ZumwaltEntity currentShip)) {
             player.sendSystemMessage(Component.literal("You must be aboard the Zumwalt."));
             return;
@@ -137,12 +137,12 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
             return;
         }
         // Defense-in-depth: even though filtered client-side, re-check here.
-        if (recipe.getCategory() != VehicleAssemblingRecipe.Category.AIRCRAFT) {
+        if (recipe.category != VehicleAssemblingRecipe.Category.AIRCRAFT) {
             player.sendSystemMessage(Component.literal("Only aircraft can be spawned here."));
             return;
         }
 
-        String entityTypeStr = recipe.getResult().entityTypeString;
+        String entityTypeStr = recipe.result.entityTypeString;
         if (entityTypeStr == null || entityTypeStr.isEmpty()) {
             player.sendSystemMessage(Component.literal(
                     "Recipe has no entity type — can't spawn."));
@@ -158,14 +158,13 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
         // Scan order: ship inventory first (stays with the ship), then the player's
         // personal inventory. Ship gets first crack so a cargo run delivers straight
         // into deployable aircraft without the player having to pocket materials.
-        List<Container> sources = new ArrayList<>(2);
-        sources.add(currentShip);
-        sources.add(player.getInventory());
+        List<IItemHandlerModifiable> sources = new ArrayList<>(2);
+        sources.add(currentShip.getInventory());
+        sources.add(new InvWrapper(player.getInventory()));
 
-        LOGGER.info("[ZumwaltSpawner] assemble target={} shipContainerSize={} shipItemStacksSize={} playerInvSize={}",
+        LOGGER.info("[ZumwaltSpawner] assemble target={} shipContainerSize={} playerInvSize={}",
                 entityTypeStr,
                 currentShip.getContainerSize(),
-                currentShip.getItemStacks().size(),
                 player.getInventory().getContainerSize());
 
         // ── Path A: a matching crate exists somewhere ──────────────────────────
@@ -183,7 +182,7 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
             }
         } else {
             // ── Path B: no crate — fall back to material recipe ───────────────
-            List<VehicleAssemblingIngredient> inputs = recipe.getInputs();
+            List<VehicleAssemblingIngredient> inputs = recipe.inputs;
             if (!player.isCreative() && !hasMaterials(sources, inputs)) {
                 player.sendSystemMessage(Component.literal(
                         "Insufficient materials (checked ship + player inventory). "
@@ -238,18 +237,15 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
      */
     @Nullable
     private static CompoundTag tryConsumeMatchingCrate(
-            List<Container> containers, EntityType<?> target, boolean creative) {
+            List<IItemHandlerModifiable> containers, EntityType<?> target, boolean creative) {
         String targetId = EntityType.getKey(target).toString();
         LOGGER.info("[ZumwaltSpawner] crate scan: target={}, {} container(s)", targetId, containers.size());
 
-        for (Container inv : containers) {
-            // Use the live NonNullList for VehicleEntity-based containers — this
-            // bypasses any Container-size short-circuiting and is the canonical
-            // accessor per SW's own code.
-            int size = inv.getContainerSize();
+        for (IItemHandlerModifiable inv : containers) {
+            int size = inv.getSlots();
             int crateCount = 0;
             for (int i = 0; i < size; i++) {
-                ItemStack stack = inv.getItem(i);
+                ItemStack stack = inv.getStackInSlot(i);
                 if (stack.isEmpty()) continue;
                 boolean isCrate = stack.getItem() instanceof ContainerBlockItem;
                 if (!isCrate) continue;
@@ -265,9 +261,9 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
                         ? be.getCompound("Entity").copy()
                         : new CompoundTag();
                 if (!creative) {
-                    stack.shrink(1);
-                    inv.setItem(i, stack);
-                    inv.setChanged();
+                    ItemStack shrunk = stack.copy();
+                    shrunk.shrink(1);
+                    inv.setStackInSlot(i, shrunk);
                 }
                 LOGGER.info("[ZumwaltSpawner]   CONSUMED crate from slot {}, hasEntityTag={}",
                         i, !entityTag.isEmpty());
@@ -300,12 +296,12 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
      * required count. Containers are scanned in order (ship first, then player
      * inv) — availability is a simple sum across all of them.
      */
-    private static boolean hasMaterials(List<Container> sources, List<VehicleAssemblingIngredient> inputs) {
+    private static boolean hasMaterials(List<IItemHandlerModifiable> sources, List<VehicleAssemblingIngredient> inputs) {
         for (VehicleAssemblingIngredient input : inputs) {
-            int needed = input.getCount();
-            for (Container inv : sources) {
-                for (int i = 0; i < inv.getContainerSize() && needed > 0; i++) {
-                    ItemStack stack = inv.getItem(i);
+            int needed = input.count;
+            for (IItemHandlerModifiable inv : sources) {
+                for (int i = 0; i < inv.getSlots() && needed > 0; i++) {
+                    ItemStack stack = inv.getStackInSlot(i);
                     if (input.getIngredient().test(stack)) {
                         needed -= stack.getCount();
                     }
@@ -322,22 +318,22 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
      * Caller must have verified availability via {@link #hasMaterials}.
      * Walks sources in the same order as the check, so the ship is drained first.
      */
-    private static void consumeMaterials(List<Container> sources, List<VehicleAssemblingIngredient> inputs) {
+    private static void consumeMaterials(List<IItemHandlerModifiable> sources, List<VehicleAssemblingIngredient> inputs) {
         for (VehicleAssemblingIngredient input : inputs) {
-            int remaining = input.getCount();
-            for (Container inv : sources) {
-                for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
-                    ItemStack stack = inv.getItem(i);
+            int remaining = input.count;
+            for (IItemHandlerModifiable inv : sources) {
+                for (int i = 0; i < inv.getSlots() && remaining > 0; i++) {
+                    ItemStack stack = inv.getStackInSlot(i);
                     if (input.getIngredient().test(stack)) {
                         int take = Math.min(remaining, stack.getCount());
-                        stack.shrink(take);
-                        inv.setItem(i, stack);
+                        ItemStack shrunk = stack.copy();
+                        shrunk.shrink(take);
+                        inv.setStackInSlot(i, shrunk);
                         remaining -= take;
                     }
                 }
                 if (remaining <= 0) break;
             }
         }
-        for (Container inv : sources) inv.setChanged();
     }
 }

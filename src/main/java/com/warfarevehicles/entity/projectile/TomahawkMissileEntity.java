@@ -35,7 +35,7 @@ public class TomahawkMissileEntity extends MissileProjectile implements GeoEntit
     }
 
     @Override
-    protected void onHitEntity(EntityHitResult result) {
+    public void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
     }
 

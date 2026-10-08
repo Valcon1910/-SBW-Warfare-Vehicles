@@ -1,5 +1,6 @@
 package com.warfarevehicles.entity;
 
+import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.entity.vehicle.base.GeoVehicleEntity;
 import com.warfarevehicles.init.ModEntities;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -9,6 +10,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 public class RAH66Entity extends GeoVehicleEntity {
+
+    /** Badge drawn on this vehicle's container (crate) item. */
+    @Override
+    public ResourceLocation getVehicleItemIcon() {
+        return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/aircraft.png");
+    }
 
     private static final EntityDataAccessor<Boolean> STEALTH =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);

@@ -58,7 +58,7 @@ public class Rim162MissileEntity extends MissileProjectile implements GeoEntity 
     // ── Hit handlers ────────────────────────────────────────────────────────
 
     @Override
-    protected void onHitEntity(EntityHitResult result) {
+    public void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
     }
 
@@ -100,7 +100,7 @@ public class Rim162MissileEntity extends MissileProjectile implements GeoEntity 
             // Visual + audio detonation (no block/entity damage from the vanilla blast)
             this.level().explode(this,
                     this.getX(), this.getY(), this.getZ(),
-                    explosionRadius,
+                    getExplosionRadius(),
                     Level.ExplosionInteraction.NONE);
 
             if (this.level() instanceof ServerLevel sl) {

@@ -1,5 +1,6 @@
 package com.warfarevehicles.entity;
 
+import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import com.atsuishio.superbwarfare.entity.vehicle.base.GeoVehicleEntity;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
@@ -35,6 +36,12 @@ import java.util.Set;
 import java.util.UUID;
 
 public class ZumwaltEntity extends GeoVehicleEntity {
+
+    /** Badge drawn on this vehicle's container (crate) item. */
+    @Override
+    public ResourceLocation getVehicleItemIcon() {
+        return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png");
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ZumwaltPDS");
 
@@ -360,9 +367,9 @@ public class ZumwaltEntity extends GeoVehicleEntity {
         rim162.setOwner(this);
         rim162.setTargetUuid(target.getUUID().toString());
 
-        rim162.damage          = 150f;
-        rim162.explosionDamage = 60f;
-        rim162.explosionRadius = 6f;
+        rim162.setDamage(150f);
+        rim162.setExplosionDamage(60f);
+        rim162.setExplosionRadius(6f);
 
         // Initial launch: clear the superstructure, bias toward threat
         Vec3 toTarget = target.position().subtract(rim162.position()).normalize();

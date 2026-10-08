@@ -35,7 +35,7 @@ public class Rim174MissileEntity extends MissileProjectile implements GeoEntity 
     }
 
     @Override
-    protected void onHitEntity(EntityHitResult result) {
+    public void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
     }
 

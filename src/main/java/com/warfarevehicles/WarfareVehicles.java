@@ -18,7 +18,6 @@ import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.init.ModItems;
 import com.warfarevehicles.init.ModMenuTypes;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.inventory.MenuType;
@@ -34,8 +33,6 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
-import java.lang.reflect.Field;
-import java.util.Map;
 
 @Mod(WarfareVehicles.MODID)
 public class WarfareVehicles {
@@ -124,24 +121,9 @@ public class WarfareVehicles {
                         (MenuType) ModMenuTypes.HELI_SPAWNER.get(),
                         (MenuScreens.ScreenConstructor) (menu, inv, title) ->
                                 new ZumwaltHeliSpawnerScreen(
-                                        (com.atsuishio.superbwarfare.menu.VehicleAssemblingMenu) menu,
+                                        (com.atsuishio.superbwarfare.inventory.menu.VehicleAssemblingMenu) menu,
                                         inv, title));
 
-                try {
-                    Class<?> decoratorClass = Class.forName(
-                            "com.atsuishio.superbwarfare.client.decorator.ContainerItemDecorator");
-                    Field iconsField = decoratorClass.getDeclaredField("icons");
-                    iconsField.setAccessible(true);
-                    Map<String, ResourceLocation> icons = (Map<String, ResourceLocation>) iconsField.get(null);
-                    icons.put("warfare_vehicles:jetski",
-                            new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png"));
-                    icons.put("warfare_vehicles:rah_66",
-                            new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/aircraft.png"));
-                    icons.put("warfare_vehicles:zumwalt",
-                            new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png"));
-                } catch (Exception e) {
-                    LOGGER.error("[WarfareVehicles] Failed to register jetski container icon", e);
-                }
             });
         }
     }

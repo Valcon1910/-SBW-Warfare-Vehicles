@@ -36,7 +36,7 @@ public class VlAsrocMissileEntity extends MissileProjectile implements GeoEntity
     }
 
     @Override
-    protected void onHitEntity(EntityHitResult result) {
+    public void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
     }
 

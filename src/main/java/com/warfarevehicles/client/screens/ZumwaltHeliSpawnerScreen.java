@@ -1,8 +1,8 @@
 package com.warfarevehicles.client.screens;
 
 import com.atsuishio.superbwarfare.client.screens.VehicleAssemblingScreen;
-import com.atsuishio.superbwarfare.item.common.container.ContainerBlockItem;
-import com.atsuishio.superbwarfare.menu.VehicleAssemblingMenu;
+import com.atsuishio.superbwarfare.item.container.ContainerBlockItem;
+import com.atsuishio.superbwarfare.inventory.menu.VehicleAssemblingMenu;
 import com.atsuishio.superbwarfare.recipe.vehicle.VehicleAssemblingIngredient;
 import com.atsuishio.superbwarfare.recipe.vehicle.VehicleAssemblingRecipe;
 import com.warfarevehicles.entity.ZumwaltEntity;
@@ -57,20 +57,19 @@ public class ZumwaltHeliSpawnerScreen extends VehicleAssemblingScreen {
      * </ul>
      *
      * <p>Writes are pushed via reflection to the private {@code materialCount}
-     * field on {@link VehicleAssemblingScreen}.
+     * field on {@link VehicleAssemblingScreen}. SW's {@code calculateMaterialCount} is final, so
+     * {@code VehicleAssemblingScreenMixin} calls this right after it runs.
      */
-    @Override
-    public void calculateMaterialCount(VehicleAssemblingRecipe recipe) {
-        super.calculateMaterialCount(recipe);
+    public void addShipAndCrateCounts(VehicleAssemblingRecipe recipe) {
         if (recipe == null) return;
 
         Int2IntArrayMap counts = readMaterialCount();
         if (counts == null) return;
 
-        List<VehicleAssemblingIngredient> inputs = recipe.getInputs();
+        List<VehicleAssemblingIngredient> inputs = recipe.inputs;
 
         // Resolve target entity type once — used for crate matching.
-        String targetTypeId = recipe.getResult().entityTypeString;
+        String targetTypeId = recipe.result.entityTypeString;
         ZumwaltEntity ship = (this.menu instanceof ZumwaltHeliSpawnerMenu m) ? m.getShip() : null;
 
         // 1. Check for a matching crate anywhere we can see it.
@@ -85,7 +84,7 @@ public class ZumwaltHeliSpawnerScreen extends VehicleAssemblingScreen {
         if (hasCrate) {
             // Saturate every ingredient: button will be clickable.
             for (int i = 0; i < inputs.size(); i++) {
-                counts.put(i, inputs.get(i).getCount());
+                counts.put(i, inputs.get(i).count);
             }
             writeMaterialCount(counts);
             System.out.println("[ZumwaltSpawner] crate found for " + targetTypeId

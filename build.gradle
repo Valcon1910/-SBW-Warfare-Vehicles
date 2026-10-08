@@ -73,6 +73,10 @@ minecraft {
             // You can set various levels here.
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             property 'forge.logging.console.level', 'debug'
+            // Remap SRG mixin refmaps of the obfuscated mods SuperB Warfare depends on (Ponder, Curios, ...).
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            args '-mixin.config=' + mod_id + '.mixins.json'
 
             mods {
                 "${mod_id}" {
@@ -122,8 +126,13 @@ repositories {
         }
     }
     maven { url 'https://maven.theillusivec4.top/' }
+    maven {
+        name = 'Kotlin for Forge'
+        url = 'https://thedarkcolour.github.io/KotlinForForge/'
+        content { includeGroup 'thedarkcolour' }
+    }
     flatDir {
-        dirs 'libs'
+        dirs 'libs', 'libs/sbw'
     }
 }
 
@@ -139,10 +148,21 @@ dependencies {
     // TextureManagerMixin resolves correctly against official-mapped TextureManager in dev.
     // No fg.deobf() needed — jar is already remapped to official names.
     implementation files("libs/geckolib-forge-1.20.1-4.7-deobf-patched.jar")
-    // Curios removed temporarily - its AccessorEntity mixin crashes on 1.20.1 (f_19803_ not found). Re-add when implementing equipment slots.
+    // Curios is now provided below (bundled with SuperB Warfare); its mixin works thanks to the refmap remapping in runs.
     // implementation fg.deobf("top.theillusivec4.curios:curios-forge:5.3.5+1.20.1")
     // SuperB Warfare, remapped to dev mappings by ForgeGradle; on the runtime classpath so runClient loads it in IntelliJ.
+    // SuperB Warfare and the mods it bundles via jar-in-jar, extracted to libs/sbw so ForgeGradle can
+    // remap them (the nested jars are obfuscated and crash a dev run otherwise). Its bundled GeckoLib
+    // 4.4.6 is left out in favour of the patched 4.7 above.
     implementation fg.deobf("blank:superbwarfare:0.8.9.2")
+    implementation fg.deobf("blank:Ponder-Forge-1.20.1:1.0.91")
+    implementation fg.deobf("blank:flywheel-forge-1.20.1:1.0.5")
+    implementation fg.deobf("blank:curios-forge:5.14.1+1.20.1")
+    implementation fg.deobf("blank:cloth-config-forge:11.1.106")
+    implementation fg.deobf("blank:simplebedrockmodel:2.5.1-forge-mc1.20.1")
+    minecraftLibrary "blank:rhino:1.8.1-SNAPSHOT"
+    // SuperB Warfare 0.8.9+ is written in Kotlin and needs Kotlin for Forge at runtime.
+    implementation 'thedarkcolour:kotlinforforge:4.12.0'
 
     // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
@@ -189,7 +209,8 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Title'    : project.name,
                 'Implementation-Version'  : project.jar.archiveVersion,
                 'Implementation-Vendor'   : mod_authors,
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                'MixinConfigs'            : "${mod_id}.mixins.json"
         ])
     }
 

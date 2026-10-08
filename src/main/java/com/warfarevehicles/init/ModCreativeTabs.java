@@ -1,6 +1,6 @@
 package com.warfarevehicles.init;
 
-import com.atsuishio.superbwarfare.item.common.container.ContainerBlockItem;
+import com.atsuishio.superbwarfare.item.container.ContainerBlockItem;
 import com.warfarevehicles.WarfareVehicles;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;

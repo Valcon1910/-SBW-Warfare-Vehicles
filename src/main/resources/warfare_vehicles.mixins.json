@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.warfarevehicles.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "VehicleAssemblingMenuMixin"
+  ],
+  "client": [
+    "VehicleAssemblingScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
