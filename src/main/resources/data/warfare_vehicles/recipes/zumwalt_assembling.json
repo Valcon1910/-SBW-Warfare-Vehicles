@@ -1,0 +1,15 @@
+{
+  "type": "superbwarfare:vehicle_assembling",
+  "category": "naval",
+  "inputs": [
+    "8 #superbwarfare:storage_blocks/steel",
+    "superbwarfare:heavy_armament_module",
+    "4 superbwarfare:medium_battery_pack",
+    "2 superbwarfare:large_motor",
+    "superbwarfare:radar_component",
+    "superbwarfare:large_propeller"
+  ],
+  "result": {
+    "entity": "warfare_vehicles:zumwalt"
+  }
+}

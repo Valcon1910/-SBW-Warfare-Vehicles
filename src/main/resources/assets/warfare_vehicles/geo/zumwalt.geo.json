@@ -1,0 +1,34 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.zumwalt",
+				"texture_width": 256,
+				"texture_height": 256,
+				"visible_bounds_width": 12,
+				"visible_bounds_height": 6,
+				"visible_bounds_offset": [0, 1.5, 0]
+			},
+			"bones": [
+				{
+					"name": "bb_main",
+					"pivot": [0, 0, 0],
+					"rotation": [0, 180, 0],
+					"cubes": [
+						{"origin": [-12, 0, -32], "size": [24, 8, 64], "uv": [0, 0], "comment": "Main hull"},
+						{"origin": [-10, 8, -28], "size": [20, 6, 56], "uv": [0, 80], "comment": "Upper deck"},
+						{"origin": [-6, 14, -10], "size": [12, 8, 24], "uv": [0, 142], "comment": "Superstructure lower"},
+						{"origin": [-4, 22, -6], "size": [8, 6, 16], "uv": [80, 142], "comment": "Superstructure upper"},
+						{"origin": [-2, 28, -2], "size": [4, 10, 8], "uv": [160, 142], "comment": "Bridge tower"},
+						{"origin": [-1, 38, 0], "size": [2, 16, 2], "uv": [200, 0], "comment": "Mast"},
+						{"origin": [-8, 14, -28], "size": [16, 4, 8], "uv": [100, 0], "comment": "Fore deck"},
+						{"origin": [-8, 14, 20], "size": [16, 4, 8], "uv": [100, 20], "comment": "Aft deck"},
+						{"origin": [-10, 6, -32], "size": [2, 2, 64], "uv": [0, 160], "comment": "Port rail"},
+						{"origin": [8, 6, -32], "size": [2, 2, 64], "uv": [0, 164], "comment": "Starboard rail"}
+					]
+				}
+			]
+		}
+	]
+}

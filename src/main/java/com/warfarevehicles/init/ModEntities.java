@@ -1,0 +1,76 @@
+package com.warfarevehicles.init;
+
+import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.JetskiEntity;
+import com.warfarevehicles.entity.RAH66Entity;
+import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
+import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
+import com.warfarevehicles.entity.projectile.TomahawkMissileEntity;
+import com.warfarevehicles.entity.projectile.VlAsrocMissileEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModEntities {
+
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, WarfareVehicles.MODID);
+
+    public static final RegistryObject<EntityType<JetskiEntity>> JETSKI =
+            ENTITY_TYPES.register("jetski", () ->
+                    EntityType.Builder.<JetskiEntity>of(JetskiEntity::new, MobCategory.MISC)
+                            .sized(1.375f, 0.5625f)
+                            .clientTrackingRange(10)
+                            .build("jetski"));
+
+    public static final RegistryObject<EntityType<RAH66Entity>> RAH66 =
+            ENTITY_TYPES.register("rah_66", () ->
+                    EntityType.Builder.<RAH66Entity>of(RAH66Entity::new, MobCategory.MISC)
+                            .sized(2.5f, 1.5f)
+                            .clientTrackingRange(16)
+                            .build("rah_66"));
+
+    public static final RegistryObject<EntityType<ZumwaltEntity>> ZUMWALT =
+            ENTITY_TYPES.register("zumwalt", () ->
+                    EntityType.Builder.<ZumwaltEntity>of(ZumwaltEntity::new, MobCategory.MISC)
+                            .sized(5.0f, 3.0f)
+                            .clientTrackingRange(24)
+                            .build("zumwalt"));
+
+    // ── Missiles ────────────────────────────────────────────────────────────
+
+    public static final RegistryObject<EntityType<Rim162MissileEntity>> RIM_162 =
+            ENTITY_TYPES.register("rim_162_missile", () ->
+                    EntityType.Builder.<Rim162MissileEntity>of(Rim162MissileEntity::new, MobCategory.MISC)
+                            .sized(0.25f, 0.25f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("rim_162_missile"));
+
+    public static final RegistryObject<EntityType<TomahawkMissileEntity>> TOMAHAWK =
+            ENTITY_TYPES.register("tomahawk_missile", () ->
+                    EntityType.Builder.<TomahawkMissileEntity>of(TomahawkMissileEntity::new, MobCategory.MISC)
+                            .sized(0.35f, 0.35f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("tomahawk_missile"));
+
+    public static final RegistryObject<EntityType<Rim174MissileEntity>> RIM_174 =
+            ENTITY_TYPES.register("rim_174_missile", () ->
+                    EntityType.Builder.<Rim174MissileEntity>of(Rim174MissileEntity::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .clientTrackingRange(20)
+                            .updateInterval(1)
+                            .build("rim_174_missile"));
+
+    public static final RegistryObject<EntityType<VlAsrocMissileEntity>> VL_ASROC =
+            ENTITY_TYPES.register("vl_asroc_missile", () ->
+                    EntityType.Builder.<VlAsrocMissileEntity>of(VlAsrocMissileEntity::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("vl_asroc_missile"));
+}

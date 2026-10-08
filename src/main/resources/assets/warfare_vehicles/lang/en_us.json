@@ -1,0 +1,23 @@
+{
+  "item.warfare_vehicles.jetski": "Jetski",
+  "entity.warfare_vehicles.jetski": "Jetski",
+  "itemGroup.warfare_vehicles": "Warfare Vehicles",
+  "info.warfare_vehicles.jetski": "The Jetski is a very light unarmed vessel that can achieve very high speeds on water.",
+  "item.warfare_vehicles.rah_66": "RAH-66 Comanche",
+  "entity.warfare_vehicles.rah_66": "RAH-66 Comanche",
+  "info.warfare_vehicles.rah_66": "Reconnaissance armored helicopter with heavy air to air and air to ground missiles with a heightened radar capabilities.",
+  "weapon.warfare_vehicles.20mm_cannon": "20mm Cannon",
+  "weapon.warfare_vehicles.70mm_hydra_rocket": "Hydra 70 Rocket",
+  "weapon.warfare_vehicles.agm_114_hellfire": "AGM-114 Hellfire",
+  "weapon.warfare_vehicles.aim_92_stinger": "AIM-92 Stinger",
+  "weapon.warfare_vehicles.stealth_mode": "Stealth Mode",
+  "item.warfare_vehicles.zumwalt": "Zumwalt-Class Destroyer",
+  "entity.warfare_vehicles.zumwalt": "Zumwalt-Class Destroyer",
+  "info.warfare_vehicles.zumwalt": "The Zumwalt-Class Destroyer is a heavily armored stealth warship designed for multi-mission naval combat.",
+  "entity.warfare_vehicles.rim_162_missile": "RIM-162 ESSM",
+  "entity.warfare_vehicles.tomahawk_missile": "Tomahawk Missile",
+  "entity.warfare_vehicles.rim_174_missile": "RIM-174 Standard ERAM",
+  "entity.warfare_vehicles.vl_asroc_missile": "RUM-139 VL-ASROC",
+  "weapon.warfare_vehicles.rim_162_essm": "RIM-162 ESSM",
+  "menu.warfare_vehicles.heli_spawner": "Helipad Assembler"
+}

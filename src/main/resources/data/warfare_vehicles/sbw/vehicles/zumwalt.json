@@ -1,0 +1,205 @@
+{
+  "ID": "warfare_vehicles:zumwalt",
+  "MaxHealth": 3500,
+  "MaxEnergy": 8000000,
+  "OBB": [
+    {
+      "Size": [3.0, 2.0, 8.0],
+      "Position": [0, 1.5, 0]
+    },
+    {
+      "Size": [2.0, 1.5, 3.0],
+      "Position": [0, 3.0, 2.0]
+    }
+  ],
+  "Seats": [
+    {
+      "__comment": "Driver — helm, controls the ship",
+      "Transform": "Vehicle",
+      "Position": [-0.4, 3.8, 2.5],
+      "MinYaw": -120,
+      "MaxYaw": 120,
+      "MinPitch": -30,
+      "MaxPitch": 30,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [-2.5, 1.0, 2.5]
+      }
+    },
+    {
+      "__comment": "Co-Pilot — secondary helm",
+      "Transform": "Vehicle",
+      "Position": [0.4, 3.8, 2.5],
+      "MinYaw": -120,
+      "MaxYaw": 120,
+      "MinPitch": -30,
+      "MaxPitch": 30,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [2.5, 1.0, 2.5]
+      }
+    },
+    {
+      "__comment": "Gunner Front — forward VLS / ESSM launcher",
+      "Transform": "Vehicle",
+      "Position": [0, 3.0, 0.5],
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -30,
+      "MaxPitch": 80,
+      "Weapons": ["ESSM"],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [2.5, 1.0, 0.5]
+      }
+    },
+    {
+      "__comment": "Gunner Back Left — aft port station",
+      "Transform": "Vehicle",
+      "Position": [-1.0, 3.0, -2.5],
+      "MinYaw": -180,
+      "MaxYaw": 0,
+      "MinPitch": -30,
+      "MaxPitch": 60,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [-2.5, 1.0, -2.5]
+      }
+    },
+    {
+      "__comment": "Gunner Back Right — aft starboard station",
+      "Transform": "Vehicle",
+      "Position": [1.0, 3.0, -2.5],
+      "MinYaw": 0,
+      "MaxYaw": 180,
+      "MinPitch": -30,
+      "MaxPitch": 60,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [2.5, 1.0, -2.5]
+      }
+    },
+    {
+      "__comment": "Vehicle Spawner — sitting here opens the aircraft assembler",
+      "Transform": "Vehicle",
+      "Position": [0, 3.0, -3.5],
+      "MinYaw": -90,
+      "MaxYaw": 90,
+      "MinPitch": -30,
+      "MaxPitch": 30,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [2.5, 1.0, -3.5]
+      }
+    },
+    {
+      "__comment": "Auto-Mount — boarding this seat transfers you into the parked aircraft",
+      "Transform": "Vehicle",
+      "Position": [0.8, 3.0, -3.5],
+      "MinYaw": -90,
+      "MaxYaw": 90,
+      "MinPitch": -30,
+      "MaxPitch": 30,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [2.5, 1.0, -3.5]
+      }
+    }
+  ],
+  "Weapons": {
+    "ESSM": {
+      "AmmoType": "superbwarfare:medium_anti_air_missile",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ru_9m336.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 24,
+      "EmptyReloadTime": 300,
+      "Projectile": "warfare_vehicles:rim_162_missile",
+      "Name": "weapon.warfare_vehicles.rim_162_essm",
+      "Damage": 150,
+      "ExplosionDamage": 60,
+      "ExplosionRadius": 6,
+      "Velocity": 6,
+      "RPM": 30,
+      "DefaultZoom": 2,
+      "SeekWeaponInfo": {
+        "SeekDirection": "Default",
+        "SeekRange": 200,
+        "SeekAngle": 45,
+        "SeekTime": 15,
+        "MinTargetHeight": 5,
+        "MinTargetSize": 0.1,
+        "OnlyLockEntity": true
+      },
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [0, 4.0, 0],
+        "Positions": [
+          [-1.0, 4.0,  1.5], [ 0.0, 4.0,  1.5], [ 1.0, 4.0,  1.5],
+          [-1.0, 4.0,  0.0], [ 0.0, 4.0,  0.0], [ 1.0, 4.0,  0.0],
+          [-1.0, 4.0, -1.5], [ 0.0, 4.0, -1.5], [ 1.0, 4.0, -1.5]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [[0, 1, 0]]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@VehicleCommonSeekMissile",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 12
+    }
+  },
+  "EngineType": "Ship",
+  "EngineInfo": {
+    "Buoyancy": 0.35,
+    "EnergyCostRate": 80,
+    "MaxForwardSpeedRate": 0.9,
+    "MaxBackwardSpeedRate": 0.2,
+    "Increment": 0.03,
+    "Decrement": 0.015,
+    "SteeringSpeed": 0.10,
+    "BodyPitchRate": 0.5,
+    "BodyPitchRoll": 0.4
+  },
+  "RotateOffsetHeight": 1.5,
+  "InertiaRotateRate": 5,
+  "TerrainCompat": [
+    [-1.5, 0, -4.0], [0, 0, -4.0], [1.5, 0, -4.0],
+    [-1.5, 0, -2.0], [0, 0, -2.0], [1.5, 0, -2.0],
+    [-1.5, 0,  0.0], [0, 0,  0.0], [1.5, 0,  0.0],
+    [-1.5, 0,  2.0], [0, 0,  2.0], [1.5, 0,  2.0],
+    [-1.5, 0,  4.0], [0, 0,  4.0], [1.5, 0,  4.0]
+  ],
+  "TerrainCompatRotateRate": 0.08,
+  "Mass": 0.95,
+  "UpStep": 0.6,
+  "AllowFreeCam": true,
+  "Type": "Boat",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HUDColor": "0x00AAFF",
+  "HudType": "@Default",
+  "ThirdPersonCameraPos": [0, 4.0, 16.0],
+  "DamageModifiers": [
+    "minecraft:arrow * 0.05",
+    "minecraft:mob_attack * 0.1",
+    "minecraft:player_attack * 0.1",
+    "#superbwarfare:projectile * 0.05",
+    "@superbwarfare:cannon_shell * 1.2",
+    "All * 0.6",
+    "All - 15"
+  ],
+  "DestroyInfo": {
+    "ParticleType": "Large",
+    "ExplosionDamage": 500,
+    "ExplosionRadius": 15,
+    "CrashPassengers": true
+  }
+}

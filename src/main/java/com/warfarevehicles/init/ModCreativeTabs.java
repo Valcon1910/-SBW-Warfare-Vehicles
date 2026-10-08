@@ -1,0 +1,33 @@
+package com.warfarevehicles.init;
+
+import com.atsuishio.superbwarfare.item.common.container.ContainerBlockItem;
+import com.warfarevehicles.WarfareVehicles;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModCreativeTabs {
+
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, WarfareVehicles.MODID);
+
+    public static final RegistryObject<CreativeModeTab> WARFARE_VEHICLES_TAB =
+            CREATIVE_TABS.register("warfare_vehicles_tab", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.warfare_vehicles"))
+                    .icon(() -> {
+                        Item container = ForgeRegistries.ITEMS.getValue(new ResourceLocation("superbwarfare", "container"));
+                        return container != null ? new ItemStack(container) : ItemStack.EMPTY;
+                    })
+                    .displayItems((params, output) -> {
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.JETSKI.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.RAH66.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.ZUMWALT.get()));
+                    })
+                    .build());
+}
