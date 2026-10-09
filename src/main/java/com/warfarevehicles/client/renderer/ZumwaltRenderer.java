@@ -1,22 +1,20 @@
 package com.warfarevehicles.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.warfarevehicles.client.model.ZumwaltModel;
-import com.warfarevehicles.entity.ZumwaltEntity;
-import com.atsuishio.superbwarfare.client.renderer.entity.VehicleRenderer;
+import com.atsuishio.superbwarfare.client.renderer.entity.BasicVehicleRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
 
-public class ZumwaltRenderer extends VehicleRenderer<ZumwaltEntity> {
+/**
+ * Draws the zumwalt with SBW's Bedrock vehicle renderer; model and texture come from
+ * assets/warfare_vehicles/sbw/vehicles/zumwalt.json. Scaled up as before.
+ */
+public class ZumwaltRenderer extends BasicVehicleRenderer {
 
     public ZumwaltRenderer(EntityRendererProvider.Context context) {
-        super(context, new ZumwaltModel());
+        super(context);
     }
 
     @Override
-    public void scaleModelForRender(float widthScale, float heightScale, PoseStack poseStack,
-                                    ZumwaltEntity animatable, BakedGeoModel model,
-                                    boolean isReRender, float partialTick, int packedLight, int packedOverlay) {
-        poseStack.scale(3.0f, 3.0f, 3.0f);
+    public float renderScale() {
+        return 3f;
     }
 }

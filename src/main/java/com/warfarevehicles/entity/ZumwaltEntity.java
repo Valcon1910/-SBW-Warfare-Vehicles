@@ -2,7 +2,7 @@ package com.warfarevehicles.entity;
 
 import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
-import com.atsuishio.superbwarfare.entity.vehicle.base.GeoVehicleEntity;
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public class ZumwaltEntity extends GeoVehicleEntity {
+public class ZumwaltEntity extends VehicleEntity {
 
     /** Badge drawn on this vehicle's container (crate) item. */
     @Override

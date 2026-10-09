@@ -1,12 +1,12 @@
 package com.warfarevehicles.entity;
 
 import net.minecraft.resources.ResourceLocation;
-import com.atsuishio.superbwarfare.entity.vehicle.base.GeoVehicleEntity;
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.init.ModEntities;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
-public class JetskiEntity extends GeoVehicleEntity {
+public class JetskiEntity extends VehicleEntity {
 
     /** Badge drawn on this vehicle's container (crate) item. */
     @Override

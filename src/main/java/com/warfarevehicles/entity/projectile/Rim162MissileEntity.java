@@ -1,5 +1,9 @@
 package com.warfarevehicles.entity.projectile;
 
+import com.atsuishio.superbwarfare.client.animation.entity.BasicProjectileAnimationInstance;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BakedModelInstance;
+import net.minecraft.resources.ResourceLocation;
+import com.atsuishio.superbwarfare.entity.projectile.BasicGeoProjectileEntity;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -14,13 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.UUID;
 
@@ -33,7 +30,7 @@ import java.util.UUID;
  * proportional-navigation homing and a proximity fuse, because SW's built-in
  * MissileProjectile guidance only steers toward LivingEntity/vehicle targets.
  */
-public class Rim162MissileEntity extends MissileProjectile implements GeoEntity {
+public class Rim162MissileEntity extends MissileProjectile implements BasicGeoProjectileEntity {
 
     /** Proximity fuse radius (blocks). Detonates when this close to the target. */
     private static final double PROX_FUSE_DIST = 4.0;
@@ -48,8 +45,6 @@ public class Rim162MissileEntity extends MissileProjectile implements GeoEntity 
     private static final int MAX_FLIGHT_TICKS = 200;
 
     private int flightTicks = 0;
-
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public Rim162MissileEntity(EntityType<? extends Rim162MissileEntity> type, Level level) {
         super(type, level);
@@ -169,26 +164,47 @@ public class Rim162MissileEntity extends MissileProjectile implements GeoEntity 
         return 1.5f;
     }
 
-    // ── GeckoLib ────────────────────────────────────────────────────────────
-
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 0, this::movementPredicate));
-    }
-
-    private PlayState movementPredicate(AnimationState<Rim162MissileEntity> state) {
-        return PlayState.CONTINUE;
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
-    }
-
     // ── Misc ────────────────────────────────────────────────────────────────
 
     @Override
     protected Item getDefaultItem() {
         return Items.IRON_INGOT;
+    }
+
+    // ── SBW Bedrock projectile model: SBW's defaults (models/bedrock/projectile/<id>.geo.json) ──
+
+    @Override
+    public ResourceLocation getModel() {
+        return BasicGeoProjectileEntity.DefaultImpls.getModel(this);
+    }
+
+    @Override
+    public ResourceLocation getAnimation() {
+        return BasicGeoProjectileEntity.DefaultImpls.getAnimation(this);
+    }
+
+    @Override
+    public BakedModelInstance getModelInstance() {
+        return BasicGeoProjectileEntity.DefaultImpls.getModelInstance(this);
+    }
+
+    @Override
+    public BasicProjectileAnimationInstance<?> getAnimationInstance() {
+        return BasicGeoProjectileEntity.DefaultImpls.getAnimationInstance(this);
+    }
+
+    @Override
+    public ResourceLocation getEmissiveTexture() {
+        return BasicGeoProjectileEntity.DefaultImpls.getEmissiveTexture(this);
+    }
+
+    @Override
+    public int getHiddenTicks() {
+        return BasicGeoProjectileEntity.DefaultImpls.getHiddenTicks(this);
+    }
+
+    @Override
+    public int getFlareHiddenTicks() {
+        return BasicGeoProjectileEntity.DefaultImpls.getFlareHiddenTicks(this);
     }
 }

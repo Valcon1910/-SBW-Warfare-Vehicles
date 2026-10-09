@@ -1,0 +1,8 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/jetski.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/jetski.png"
+    }
+  ]
+}

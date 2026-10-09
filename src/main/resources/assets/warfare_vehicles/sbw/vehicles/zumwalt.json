@@ -1,0 +1,8 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/zumwalt.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/zumwalt.png"
+    }
+  ]
+}

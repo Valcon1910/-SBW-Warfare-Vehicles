@@ -117,14 +117,6 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
     maven { url 'https://cursemaven.com' }
-    maven {
-        name = 'GeckoLib'
-        url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-        content {
-            includeGroupByRegex("software\\.bernie.*")
-            includeGroup("com.eliotlash.mclib")
-        }
-    }
     maven { url 'https://maven.theillusivec4.top/' }
     maven {
         name = 'Kotlin for Forge'
@@ -143,18 +135,17 @@ dependencies {
     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    // Pre-deobfuscated GeckoLib jar (sourced from ForgeGradle's deobf cache) with patched refmap.
-    // The @Inject refmap entry is changed from SRG 'm_118506_' to official 'getTexture' so
-    // TextureManagerMixin resolves correctly against official-mapped TextureManager in dev.
-    // No fg.deobf() needed — jar is already remapped to official names.
-    implementation files("libs/geckolib-forge-1.20.1-4.7-deobf-patched.jar")
     // Curios is now provided below (bundled with SuperB Warfare); its mixin works thanks to the refmap remapping in runs.
     // implementation fg.deobf("top.theillusivec4.curios:curios-forge:5.3.5+1.20.1")
     // SuperB Warfare, remapped to dev mappings by ForgeGradle; on the runtime classpath so runClient loads it in IntelliJ.
     // SuperB Warfare and the mods it bundles via jar-in-jar, extracted to libs/sbw so ForgeGradle can
     // remap them (the nested jars are obfuscated and crash a dev run otherwise). Its bundled GeckoLib
-    // 4.4.6 is left out in favour of the patched 4.7 above.
+    // 4.4.6 is replaced by the patched 4.7 below.
     implementation fg.deobf("blank:superbwarfare:0.8.9.2")
+    // This addon no longer uses GeckoLib, but SBW 0.8.9.2 still loads GeckoLib classes at startup.
+    // Runtime only: a pre-deobfuscated jar whose refmap entry for TextureManager was patched from
+    // SRG 'm_118506_' to 'getTexture' so its mixin applies in the dev environment.
+    runtimeOnly files("libs/geckolib-forge-1.20.1-4.7-deobf-patched.jar")
     implementation fg.deobf("blank:Ponder-Forge-1.20.1:1.0.91")
     implementation fg.deobf("blank:flywheel-forge-1.20.1:1.0.5")
     implementation fg.deobf("blank:curios-forge:5.14.1+1.20.1")

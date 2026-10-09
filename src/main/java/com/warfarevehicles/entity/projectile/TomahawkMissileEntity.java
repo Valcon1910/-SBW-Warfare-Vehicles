@@ -1,5 +1,9 @@
 package com.warfarevehicles.entity.projectile;
 
+import com.atsuishio.superbwarfare.client.animation.entity.BasicProjectileAnimationInstance;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BakedModelInstance;
+import net.minecraft.resources.ResourceLocation;
+import com.atsuishio.superbwarfare.entity.projectile.BasicGeoProjectileEntity;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -9,21 +13,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * BGM-109 Tomahawk Land Attack Missile (TLAM)
  * Long-range cruise missile for surface-to-surface strike.
  */
-public class TomahawkMissileEntity extends MissileProjectile implements GeoEntity {
-
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+public class TomahawkMissileEntity extends MissileProjectile implements BasicGeoProjectileEntity {
 
     public TomahawkMissileEntity(EntityType<? extends TomahawkMissileEntity> type, Level level) {
         super(type, level);
@@ -59,17 +54,40 @@ public class TomahawkMissileEntity extends MissileProjectile implements GeoEntit
         return 2.0f;
     }
 
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 0, this::movementPredicate));
-    }
+    // ── SBW Bedrock projectile model: SBW's defaults (models/bedrock/projectile/<id>.geo.json) ──
 
-    private PlayState movementPredicate(AnimationState<TomahawkMissileEntity> state) {
-        return PlayState.CONTINUE;
+    @Override
+    public ResourceLocation getModel() {
+        return BasicGeoProjectileEntity.DefaultImpls.getModel(this);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
+    public ResourceLocation getAnimation() {
+        return BasicGeoProjectileEntity.DefaultImpls.getAnimation(this);
+    }
+
+    @Override
+    public BakedModelInstance getModelInstance() {
+        return BasicGeoProjectileEntity.DefaultImpls.getModelInstance(this);
+    }
+
+    @Override
+    public BasicProjectileAnimationInstance<?> getAnimationInstance() {
+        return BasicGeoProjectileEntity.DefaultImpls.getAnimationInstance(this);
+    }
+
+    @Override
+    public ResourceLocation getEmissiveTexture() {
+        return BasicGeoProjectileEntity.DefaultImpls.getEmissiveTexture(this);
+    }
+
+    @Override
+    public int getHiddenTicks() {
+        return BasicGeoProjectileEntity.DefaultImpls.getHiddenTicks(this);
+    }
+
+    @Override
+    public int getFlareHiddenTicks() {
+        return BasicGeoProjectileEntity.DefaultImpls.getFlareHiddenTicks(this);
     }
 }

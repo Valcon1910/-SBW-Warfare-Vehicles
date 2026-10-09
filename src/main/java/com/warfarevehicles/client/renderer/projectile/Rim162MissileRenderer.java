@@ -1,26 +1,29 @@
 package com.warfarevehicles.client.renderer.projectile;
 
+import com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.warfarevehicles.client.model.projectile.Rim162MissileModel;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class Rim162MissileRenderer extends GeoEntityRenderer<Rim162MissileEntity> {
+/**
+ * Draws the missile with SBW's Bedrock projectile renderer
+ * (models/bedrock/projectile/ and textures/bedrock/projectile/), scaled up as before.
+ */
+public class Rim162MissileRenderer extends BasicProjectileRenderer<Rim162MissileEntity> {
+
+    private static final float SCALE = 2.0f;
 
     public Rim162MissileRenderer(EntityRendererProvider.Context context) {
-        super(context, new Rim162MissileModel());
+        super(context);
     }
 
     @Override
-    public void preRender(PoseStack poseStack, Rim162MissileEntity animatable, BakedGeoModel model,
-                          MultiBufferSource bufferSource, com.mojang.blaze3d.vertex.VertexConsumer buffer,
-                          boolean isReRender, float partialTick, int packedLight, int packedOverlay,
-                          float red, float green, float blue, float alpha) {
-        poseStack.scale(2.0f, 2.0f, 2.0f);
-        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender,
-                partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    public void render(Rim162MissileEntity entity, float yaw, float partialTick, PoseStack poseStack,
+                       MultiBufferSource buffer, int packedLight) {
+        poseStack.pushPose();
+        poseStack.scale(SCALE, SCALE, SCALE);
+        super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);
+        poseStack.popPose();
     }
 }
