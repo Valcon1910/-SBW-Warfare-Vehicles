@@ -724,8 +724,12 @@ def deck_holes():
 # ── Assemble ──────────────────────────────────────────────────────────────────
 def offset_mesh(mesh, w):
     """Copy of a mesh built on the centreline, moved sideways by w metres."""
-    out = json.loads(json.dumps(mesh.to_json()))
-    out["positions"] = [[round(p[0] + w * PX, 4), p[1], p[2]] for p in out["positions"]]
+    out = Mesh()
+    out.positions = [[round(p[0] + w * PX, 4), p[1], p[2]] for p in mesh.positions]
+    out.normals = [list(n) for n in mesh.normals]
+    out.uvs = [list(u) for u in mesh.uvs]
+    out.polys = [[list(v) for v in poly] for poly in mesh.polys]
+    out.mats = list(mesh.mats)
     return out
 
 
@@ -734,8 +738,47 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     if parent:
         b["parent"] = parent
     if mesh:
-        b["poly_mesh"] = mesh if isinstance(mesh, dict) else mesh.to_json()
+        b["_mesh"] = mesh
     return b
+
+
+# ── Texture ───────────────────────────────────────────────────────────────────
+TEX_W = TEX_H = 1024
+TEXELS_PER_M = 5.6                 # ~34 texels per block at 1:6 (vanilla blocks have 16); fits 1024x1024
+SOLID_BONES = (                    # single-colour parts share one atlas cell per material
+    ("cpsMissile", "missile"), ("move_propeller", "bronze"), ("propeller", "bronze"),
+    ("shaft", "metal"), ("mk46Barrel", "metal"), ("agsBarrel", "metal"))
+
+
+def material_for(bone_name):
+    for prefix, mat in SOLID_BONES:
+        if bone_name.startswith(prefix):
+            return mat
+    return "paint"
+
+
+def metric(p):
+    """Geo px -> painter frame in metres: x = half-breadth (port +), y = height, z = station d."""
+    return (p[0] / PX, p[1] / PX, p[2] / PX + MID)
+
+
+def texture_and_uvs(bones):
+    sys.path.insert(0, HERE)
+    import uv_atlas as ua
+    import paint_zumwalt as pz
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted={"paint"})
+    for b in bones:
+        m = b.get("_mesh")
+        if m is not None:
+            m.mats = [material_for(b["name"])] * len(m.polys)
+            atlas.add_mesh(b["name"], m)
+    atlas.pack()
+    pz.paint(atlas, os.path.join(OUT_DIR, 'zumwalt.png'))
+    print(f"atlas: {len(atlas.charts)} charts, {atlas.fill:.0%} of {TEX_W}x{TEX_H} used")
+    for b in bones:
+        m = b.pop("_mesh", None)
+        if m is not None:
+            b["poly_mesh"] = m.to_json()
 
 
 def build():
@@ -775,12 +818,14 @@ def build():
                                    mesh=offset_mesh(blade, side * PROP_X)), rotation=[0, 0, 360.0 * i / PROP_BLADES]))
         bones.append(bone(f"move_rudder{tag}", "root", pivot=stock, mesh=build_rudder(side)))
     bones += weapon_bones()
+    os.makedirs(OUT_DIR, exist_ok=True)
+    texture_and_uvs(bones)
     geo = {
         "format_version": "1.12.0",
         "minecraft:geometry": [{
             "description": {
                 "identifier": "geometry.zumwalt",
-                "texture_width": 1024, "texture_height": 1024,
+                "texture_width": TEX_W, "texture_height": TEX_H,
                 "visible_bounds_width": 36, "visible_bounds_height": 10,
                 "visible_bounds_offset": [0, 1, 0],
             },

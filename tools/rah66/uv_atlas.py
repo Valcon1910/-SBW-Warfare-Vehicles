@@ -54,8 +54,12 @@ class Chart:
 
 
 class Atlas:
-    def __init__(self, width, height, density):
+    def __init__(self, width, height, density, metric=None, painted=None):
+        """``metric`` maps a geo-px position to the painter's metre frame (x side, y up, z aft);
+        ``painted`` is the set of materials that get their own painted charts."""
         self.W, self.H, self.D = width, height, density
+        self._metric = metric or _metric
+        self.painted = painted or PAINTED
         self.charts = []
         self.solid = {}            # material -> shared solid Chart
         self._meshes = []          # (mesh, [(chart, poly index list)])
@@ -87,7 +91,7 @@ class Atlas:
         for share in edges.values():
             for i in share:
                 for j in share:
-                    if i < j and mesh.mats[i] == mesh.mats[j] and mesh.mats[i] in PAINTED \
+                    if i < j and mesh.mats[i] == mesh.mats[j] and mesh.mats[i] in self.painted \
                             and _dot(normals[i], normals[j]) > 0.9995:
                         parent[find(i)] = find(j)
         groups = {}
@@ -97,7 +101,7 @@ class Atlas:
         assigned = []
         for idxs in groups.values():
             mat = mesh.mats[idxs[0]]
-            if mat not in PAINTED:
+            if mat not in self.painted:
                 assigned.append((self.solid_chart(mat), idxs))
                 continue
             chart = self._flatten(bone, mat, mesh, polys, idxs, normals[idxs[0]])
@@ -119,7 +123,7 @@ class Atlas:
         return vs
 
     def _flatten(self, bone, mat, mesh, polys, idxs, normal):
-        pts = {pi: _metric(mesh.positions[pi]) for i in idxs for pi in polys[i]}
+        pts = {pi: self._metric(mesh.positions[pi]) for i in idxs for pi in polys[i]}
         n = _norm(tuple(normal))
         # u axis along the chart's longest edge keeps long strips thin in the texture
         best, eu = -1.0, None
