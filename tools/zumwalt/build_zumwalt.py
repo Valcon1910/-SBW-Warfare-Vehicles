@@ -138,12 +138,62 @@ def build_hull(underwater):
                 m.face_from(inside, *q)
     if underwater:
         return m
-    # transom: flat stern face
-    last = secs[-1]
-    ring = last + [[-p[0], p[1], p[2]] for p in reversed(last[1:-1])]
-    centre = P(LENGTH, (top(LENGTH) - depth(LENGTH)) / 2)
-    for i in range(len(ring)):
-        m.face(centre, ring[i], ring[(i + 1) % len(ring)], out=[0, 0, 1])
+    build_transom(m)
+    return m
+
+
+# Stern boat bay (two 11 m RHIBs launch over a stern ramp): opening in the transom
+BOAT_DOOR_W = 4.0                 # half-width of the transom opening
+BOAT_DOOR_H = (0.8, 6.0)          # bottom / top above the waterline
+BOAT_BAY_LEN = 22.0               # bay runs forward under the flight deck
+
+
+def transom_half_w(h):
+    """Half-breadth of the transom outline at height h (single-valued from keel to deck)."""
+    pts = section(LENGTH)
+    for (h0, w0), (h1, w1) in zip(pts[1:-1], pts[2:-1]):
+        lo, hi = sorted((h0, h1))
+        if lo <= h <= hi and hi > lo:
+            return w0 + (w1 - w0) * (h - h0) / (h1 - h0)
+    return pts[1][1] if h <= pts[1][0] else pts[-2][1]
+
+
+def build_transom(m):
+    """Flat transom face in horizontal bands, leaving the stern boat-door opening."""
+    pts = section(LENGTH)
+    hs = sorted({h for h, _ in pts[1:-1]} | set(BOAT_DOOR_H))
+    for h0, h1 in zip(hs, hs[1:]):
+        cut = BOAT_DOOR_H[0] <= h0 and h1 <= BOAT_DOOR_H[1]
+        w0, w1 = transom_half_w(h0), transom_half_w(h1)
+        cols = [(-w0, -w1), (w0, w1)] if not cut else [(-w0, -w1), (-BOAT_DOOR_W, -BOAT_DOOR_W),
+                                                         (BOAT_DOOR_W, BOAT_DOOR_W), (w0, w1)]
+        for (la, lb), (ra, rb) in zip(cols[::2], cols[1::2]):
+            m.face(P(LENGTH, h0, la), P(LENGTH, h0, ra), P(LENGTH, h1, rb), P(LENGTH, h1, lb), out=[0, 0, 1])
+
+
+def build_boat_bay():
+    """Boat bay interior behind the stern door (faces look into the bay)."""
+    m = Mesh()
+    d0 = LENGTH - BOAT_BAY_LEN
+    h0, h1 = BOAT_DOOR_H
+    w = BOAT_DOOR_W
+    c = P(LENGTH - BOAT_BAY_LEN / 2, (h0 + h1) / 2)
+    for q in ([P(d0, h0, -w), P(LENGTH, h0, -w), P(LENGTH, h0, w), P(d0, h0, w)],      # floor
+              [P(d0, h1, -w), P(LENGTH, h1, -w), P(LENGTH, h1, w), P(d0, h1, w)],      # ceiling
+              [P(d0, h0, w), P(LENGTH, h0, w), P(LENGTH, h1, w), P(d0, h1, w)],        # port wall
+              [P(d0, h0, -w), P(LENGTH, h0, -w), P(LENGTH, h1, -w), P(d0, h1, -w)],    # starboard wall
+              [P(d0, h0, -w), P(d0, h0, w), P(d0, h1, w), P(d0, h1, -w)]):             # forward bulkhead
+        mid = centroid(q)
+        m.face(*q, out=[c[k] - mid[k] for k in range(3)])
+    return m
+
+
+def build_stern_door():
+    """Stern door (local to move_sternDoor): hinged on its bottom edge, folds aft into a ramp."""
+    m = Mesh()
+    h0, h1 = BOAT_DOOR_H
+    w = BOAT_DOOR_W - 0.04
+    box(m, LENGTH - 0.2, LENGTH - 0.02, h0, h1 - 0.04, -w, w)
     return m
 
 
@@ -156,11 +206,12 @@ def deck_edge(d):
     raise ValueError(d)
 
 
-def build_deck(holes):
-    """Flat deck from the stem top aft, with rectangular openings ``holes`` = (d0, d1, w0, w1)
-    (w signed, port positive) under the weapon hatches."""
+def build_deck(holes, d_from, d_to):
+    """Flat deck between stations d_from..d_to, with rectangular openings ``holes`` =
+    (d0, d1, w0, w1) (w signed, port positive) under hatches and doors."""
     m = Mesh()
-    breaks = sorted({d for d in STATIONS if d >= STEM_DECK_D} | {x for h in holes for x in h[:2]})
+    breaks = sorted({d for d in STATIONS if d_from <= d <= d_to} | {d_from, d_to}
+                    | {x for h in holes for x in h[:2] if d_from <= x <= d_to})
     for da, db in zip(breaks, breaks[1:]):
         live = [h for h in holes if h[0] <= da and db <= h[1]]
         cuts = sorted({x for h in live for x in h[2:]})
@@ -256,6 +307,11 @@ LOWER_SLOPE = math.radians(10.0)  # deckhouse sides up to the hangar roof (same 
 UPPER_SLOPE = math.radians(12.0)  # tower sides above it lean in more (photos)
 
 
+HANGAR_DOOR_W = 4.5              # half-width of the hangar door (2 x SH-60)
+HANGAR_DOOR_H = 6.0
+HANGAR_DEPTH = 14.0               # hangar interior, forward from the door
+
+
 def dh_half_w(y):
     """Deckhouse side half-width at height y above the deck."""
     if y <= HANGAR_H:
@@ -293,12 +349,35 @@ def build_deckhouse():
         inset_panel(m, arrays, quad, 0.12, 0.88, 0.48, 0.88, depth=0.3 * PX)
     # hangar block behind the tower, sides in the same planes as the tower's lower part
     hang = []
-    for y, rake in ((0.0, 0.0), (HANGAR_H, 0.6)):
+    for y, rake in ((0.0, 0.0), (HANGAR_H, 0.0)):
         w = dh_half_w(y)
         h = DECK_H + y
         hang.append([P(TOWER_AFT, h, w), P(DH_AFT - rake, h, w), P(DH_AFT - rake, h, -w), P(TOWER_AFT, h, -w)])
-    loft_rings(m, hang, skip=lambda i, j: j == 3)        # front side is inside the tower
-    return m, arrays
+    # front side is inside the tower; the aft face is built with the hangar-door opening
+    loft_rings(m, hang, skip=lambda i, j: j in (1, 3))
+    w0, w9 = dh_half_w(0.0), dh_half_w(HANGAR_H)
+    face = [P(DH_AFT, DECK_H, w0), P(DH_AFT, DECK_H, -w0), P(DH_AFT, DECK_H + HANGAR_H, -w9),
+            P(DH_AFT, DECK_H + HANGAR_H, w9)]
+    if Mesh._normal(face)[2] < 0:                      # outward (aft, +z) for the recess maths
+        face = [face[1], face[0], face[3], face[2]]
+    def frac(w, h):                                    # door rectangle as (u, v) on the face
+        return 0.5 - w / (2 * w0), h / HANGAR_H
+    u0, v0 = frac(HANGAR_DOOR_W, 0.0)
+    u1, v1 = frac(-HANGAR_DOOR_W, HANGAR_DOOR_H)
+    if face[0][0] < 0:
+        u0, u1 = 1 - u1, 1 - u0
+    interior = Mesh()
+    inset_panel(m, interior, face, u0, u1, v0, v1, depth=HANGAR_DEPTH * PX)
+    return m, arrays, interior
+
+
+def build_hangar_door():
+    """Hangar door (local to move_hangarDoor): hinged along its top edge, swings up and aft
+    into an awning over the flight deck."""
+    m = Mesh()
+    w = HANGAR_DOOR_W - 0.04
+    box(m, DH_AFT - 0.2, DH_AFT - 0.04, DECK_H + 0.02, DECK_H + HANGAR_DOOR_H - 0.03, -w, w)
+    return m
 
 
 def build_mast():
@@ -632,6 +711,7 @@ def weapon_bones():
 
 def deck_holes():
     holes = [cps_hole(d, w) for _, d, w in cps_tubes()]
+    holes.append((DH_AFT - HANGAR_DEPTH, DH_AFT, -HANGAR_DOOR_W, HANGAR_DOOR_W))   # hangar floor
     holes += [pvls_hole(d, w) for _, _, d, w, _ in pvls_modules()]
     return holes
 
@@ -658,12 +738,19 @@ def build():
         bone("root"),
         bone("hull", "root", mesh=build_hull(False)),
         bone("hull_underwater", "hull", mesh=build_hull(True)),
-        bone("hull_deck", "hull", mesh=build_deck(deck_holes())),
+        bone("hull_deck", "hull", mesh=build_deck(deck_holes(), STEM_DECK_D, DH_AFT)),
+        bone("flightDeck", "hull", mesh=build_deck(deck_holes(), DH_AFT, LENGTH)),
+        bone("boatBay", "hull", mesh=build_boat_bay()),
+        dict(bone("move_sternDoor", "hull", pivot=P(LENGTH, BOAT_DOOR_H[0], 0.0), mesh=build_stern_door()),
+             **({"rotation": [-100, 0, 0]} if OPEN else {})),
     ]
-    deckhouse, arrays = build_deckhouse()
+    deckhouse, arrays, hangar = build_deckhouse()
     bones += [
         bone("deckhouse", "root", mesh=deckhouse),
         bone("deckhouse_arrays", "deckhouse", mesh=arrays),
+        bone("hangar", "deckhouse", mesh=hangar),
+        dict(bone("move_hangarDoor", "deckhouse", pivot=P(DH_AFT, DECK_H + HANGAR_DOOR_H, 0.0),
+                  mesh=build_hangar_door()), **({"rotation": [90, 0, 0]} if OPEN else {})),
         bone("mast", "deckhouse", mesh=build_mast()),
         bone("hull_sonar", "hull_underwater", mesh=build_sonar_bulge()),
     ]
