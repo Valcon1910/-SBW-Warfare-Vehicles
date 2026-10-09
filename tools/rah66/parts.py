@@ -72,8 +72,10 @@ def mirror(v):
 
 
 # Placeholder swatches in the 512x512 texture (stage 5 replaces them with real UVs)
-SWATCH = {name: ((i * 32 + 16) / 512.0, 16 / 512.0) for i, name in enumerate(
-    ["hull", "canopy", "well", "metal", "rubber", "missile", "lens", "rotor", "seeker", "hub", "radar", "light"])}
+SWATCH_NAMES = ["hull", "canopy", "well", "metal", "rubber", "missile", "lens", "rotor", "seeker", "hub", "radar",
+                "light", "glass", "frame", "seat", "interior", "panel", "screen", "stick", "navRed", "navGreen",
+                "navWhite"]
+SWATCH = {name: ((i % 16 * 32 + 16) / 512.0, (i // 16 * 32 + 16) / 512.0) for i, name in enumerate(SWATCH_NAMES)}
 
 
 class Part:

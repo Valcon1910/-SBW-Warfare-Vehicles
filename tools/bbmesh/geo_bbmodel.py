@@ -12,7 +12,8 @@ real polygon facets are edited as Generic Model projects and converted back here
 Coordinates follow Blockbench's Bedrock codec: X is mirrored and bone X/Y rotations
 negated between the file and the editor, so pivots and rotations look the same as for
 any other Bedrock model. Bones become groups, poly_mesh bones become one mesh element
-each, cubes become cube elements (per-face UV).
+each, cubes become cube elements (per-face UV). poly_mesh UVs have their origin at the
+bottom-left (as SimpleBedrockModel reads them); Blockbench mesh UVs are pixels from the top-left.
 """
 import base64
 import json
@@ -64,7 +65,8 @@ def geo_to_bbmodel(geo_path, tex_path, out_path):
                 uv = {}
                 for vi, ui in idx:
                     u, v = pm["uvs"][ui]
-                    uv[_key(vi)] = [u * tw, v * th] if norm_uv else [u, v]
+                    # poly_mesh v runs bottom-up (Bedrock); Blockbench mesh UVs are pixels from the top
+                    uv[_key(vi)] = [u * tw, (1 - v) * th] if norm_uv else [u, th - v]
                 faces[f"f{fi}"] = {"uv": uv, "vertices": [_key(vi) for vi, _ in idx], "texture": 0}
             elements.append({"name": b["name"] + "_mesh", "color": 0, "origin": list(origin), "rotation": [0, 0, 0],
                              "export": True, "visibility": True, "locked": False, "render_order": "default",
@@ -184,7 +186,7 @@ def bbmodel_to_geo(bb_path, out_path, identifier=None):
                             if key not in pos_index:
                                 pos_index[key] = len(positions)
                                 positions.append(list(key))
-                            uvs.append([f["uv"][k][0] / tw, f["uv"][k][1] / th])
+                            uvs.append([f["uv"][k][0] / tw, 1 - f["uv"][k][1] / th])
                             poly.append([pos_index[key], ni, len(uvs) - 1])
                         if len(poly) == 3:
                             poly.append(poly[2])

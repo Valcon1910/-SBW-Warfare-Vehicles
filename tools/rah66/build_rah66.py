@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import parts as pt  # noqa: E402
+import cockpit as ck  # noqa: E402
 
 PX = 16.0                      # model px per metre
 ROTOR_STATION = 5.40           # rotor axis, metres behind the nose tip
@@ -98,7 +99,8 @@ class Mesh:
         n_idx = len(self.normals)
         self.normals.append(self._normal(clean))
         u_idx = len(self.uvs)
-        self.uvs.append(list(self.uv))
+        # Bedrock poly_mesh UVs have their origin at the bottom-left (SimpleBedrockModel bakes v = 1 - v)
+        self.uvs.append([self.uv[0], round(1.0 - self.uv[1], 6)])
         poly = [[self._pos(p), n_idx, u_idx] for p in clean]
         if len(poly) == 3:
             poly.append(poly[2])          # SBW/Bedrock store triangles as degenerate quads
@@ -127,11 +129,13 @@ class Mesh:
                 "uvs": self.uvs, "polys": self.polys}
 
 
-def loft(mesh, sections, close_front=True, close_back=True):
+def loft(mesh, sections, close_front=True, close_back=True, open_top=None):
     """
     Lofts a list of half cross-sections (right side, ordered bottom-centre -> top-centre)
     into a closed, mirrored, flat-faceted hull. Each section is a list of [x,y,z] points;
     first point has x=0 (keel centre) and last has x=0 (top centre).
+    ``open_top=(first_panel, z0, z1)`` leaves out panels ``first_panel``.. between model
+    z0 and z1 (the cockpit opening under the canopy).
     """
     def axis(sec):
         ys = [p[1] for p in sec]
@@ -141,6 +145,8 @@ def loft(mesh, sections, close_front=True, close_back=True):
         inside = [0.0, (ax[1] + bx[1]) / 2, (ax[2] + bx[2]) / 2]
         for i in range(len(a) - 1):
             p0, p1, q1, q0 = a[i], a[i + 1], b[i + 1], b[i]
+            if open_top and i >= open_top[0] and open_top[1] - 1e-3 <= p0[2] and q0[2] <= open_top[2] + 1e-3:
+                continue
             if i == 0:          # bottom panel spans both halves
                 mesh.face_from(inside, [-p0[0], p0[1], p0[2]], [-q0[0], q0[1], q0[2]], q0, p0)
             mesh.mirrored_face(p0, q0, q1, p1, inside=inside)
@@ -167,6 +173,7 @@ FUSELAGE = [
     (0.35, (0.57, 0.37), (1.04, 0.62), (1.32, 0.50), (1.42, 0.32)),
     (0.70, (0.56, 0.42), (1.09, 0.70), (1.44, 0.53), (1.54, 0.36)),
     (1.18, (0.56, 0.47), (1.15, 0.78), (1.58, 0.55), (1.66, 0.42)),
+    (1.70, (0.56, 0.51), (1.20, 0.84), (1.70, 0.57), (1.76, 0.48)),   # interpolated: cockpit opening edge
     (1.90, (0.56, 0.52), (1.22, 0.86), (1.74, 0.58), (1.80, 0.50)),
     (3.00, (0.56, 0.57), (1.28, 0.95), (1.84, 0.62), (1.88, 0.56)),
     (4.20, (0.56, 0.58), (1.30, 0.97), (1.92, 0.64), (1.96, 0.58)),
@@ -193,38 +200,28 @@ def section(row):
     return pts
 
 
+COCKPIT_OPENING = (1.70, 4.20)   # fuselage top removed between these stations (under the canopy)
+
+
 def build_fuselage():
-    m = Mesh(uv=(0.10, 0.10))
-    loft(m, [section(r) for r in FUSELAGE])
+    m = Mesh(uv=pt.SWATCH["hull"])
+    z0, z1 = (P(d, 0)[2] for d in COCKPIT_OPENING)
+    loft(m, [section(r) for r in FUSELAGE], open_top=(3, z0, z1))
     return m
 
 
-# ── Canopy (stage 2: solid tinted shape; becomes glass + frame in stage 4) ───
-CANOPY = [
-    # d, sill (h, w) = fuselage shoulder,  upper chine (h, w),  roof (h, w)
-    (1.18, (1.58, 0.55), (1.64, 0.48), (1.68, 0.34)),
-    (2.20, (1.76, 0.59), (2.25, 0.52), (2.48, 0.30)),
-    (2.90, (1.82, 0.61), (2.32, 0.55), (2.56, 0.30)),
-    (3.60, (1.86, 0.63), (2.35, 0.56), (2.58, 0.30)),
-    (4.30, (1.93, 0.64), (2.36, 0.56), (2.56, 0.30)),
-    (4.62, (1.97, 0.64), (2.45, 0.54), (2.64, 0.32)),
-]
-
-
-def build_canopy():
-    m = Mesh(uv=(0.30, 0.10))
-    secs = []
-    for d, sill, mid, roof in CANOPY:
-        secs.append([P(d, corr(d, sill[0]), 0.0), P(d, corr(d, sill[0]), sill[1]),
-                     P(d, corr(d, mid[0]), mid[1]), P(d, corr(d, roof[0]), roof[1]),
-                     P(d, corr(d, roof[0]), 0.0)])
-    loft(m, secs)
-    return m
+def shoulder_at(d):
+    """(half width, height) of the fuselage shoulder line (= canopy sill) at station d."""
+    for a, b in zip(FUSELAGE, FUSELAGE[1:]):
+        if a[0] <= d <= b[0]:
+            t = (d - a[0]) / (b[0] - a[0])
+            return a[3][1] + (b[3][1] - a[3][1]) * t, corr(d, a[3][0] + (b[3][0] - a[3][0]) * t)
+    raise ValueError(d)
 
 
 # ── Rotor pylon fairing (static part of the mast; hub/blades are stage 3) ───
 def build_pylon():
-    m = Mesh(uv=(0.10, 0.10))
+    m = Mesh(uv=pt.SWATCH["hull"])
     rows = [   # rotor pylon tower rising from the deck behind the canopy
         (4.40, (1.98, 0.30), (2.10, 0.50), (2.15, 0.36)),
         (4.65, (2.00, 0.58), (2.70, 0.48), (2.90, 0.36)),
@@ -275,7 +272,7 @@ def outer_radius(angle_deg):
 
 
 def build_shroud():
-    m = Mesh(uv=(0.10, 0.10))
+    m = Mesh(uv=pt.SWATCH["hull"])
     n = 24
     edge_t = SHROUD_HALF_T * 0.72        # chamfered rim: flat sides, faceted edge
     for i in range(n):
@@ -324,7 +321,7 @@ def slab(m, outline, half_t, centre_w=0.0, bevel=0.6):
 
 
 def build_fin():
-    m = Mesh(uv=(0.10, 0.10))
+    m = Mesh(uv=pt.SWATCH["hull"])
     # photo-attitude coordinates: leading edge from the boom top to the T-tail
     fin = [(10.34, 1.73), (12.06, 3.36), (13.00, 3.38), (12.35, 2.28), (11.60, 2.02)]
     slab(m, [(d, corr(d, h)) for d, h in fin], 0.10, bevel=0.7)
@@ -332,7 +329,7 @@ def build_fin():
 
 
 def build_t_tail():
-    m = Mesh(uv=(0.10, 0.10))
+    m = Mesh(uv=pt.SWATCH["hull"])
     d0, d1, h = 12.30, 13.06, 3.38
     span = 1.40                      # half span (2.8 m)
     ht = 0.05
@@ -341,12 +338,12 @@ def build_t_tail():
     for w, sweep in ((-span, 0.10), (span, 0.10)):
         sec.append((w, sweep))
     # top and bottom planes with a raised centre ridge
-    def pt(d, w, dy=0.0):
+    def tp(d, w, dy=0.0):
         return P(d, corr(d, h) + dy, w)
     for s in (1, -1):
         w_tip = s * span
-        m.face(pt(d0, 0, ht * 1.6), pt(d0 + 0.10, w_tip), pt(d1 + 0.10, w_tip), pt(d1, 0, ht * 1.6), out=[0, 1, 0])
-        m.face(pt(d0, 0, -ht), pt(d1, 0, -ht), pt(d1 + 0.10, w_tip), pt(d0 + 0.10, w_tip), out=[0, -1, 0])
+        m.face(tp(d0, 0, ht * 1.6), tp(d0 + 0.10, w_tip), tp(d1 + 0.10, w_tip), tp(d1, 0, ht * 1.6), out=[0, 1, 0])
+        m.face(tp(d0, 0, -ht), tp(d1, 0, -ht), tp(d1 + 0.10, w_tip), tp(d0 + 0.10, w_tip), out=[0, -1, 0])
         # endplate fins, canted outward and down
         cant = math.radians(30)
         def ep(dd, up):
@@ -356,6 +353,26 @@ def build_t_tail():
         m.face(*poly)
         m.face(*poly, flip=True)
     return m
+
+
+# ── Canopy hoods ──────────────────────────────────────────────────────────────
+def hood_bones(M, name, front, rear, lower_front=None):
+    """A hood that swings up and over to the right about its right sill.
+
+    move_canopy<name>Axis only carries the bind rotation that lines its local z axis up with
+    the (sloped) hinge; move_canopy<name> is the bone to animate (z rotation, negative opens)
+    and move_canopy<name>Glass holds its glazing. Geometry is stored in the hinge frame."""
+    a, b = ck.hinge(rear, (lower_front or front)["sill"])
+    rx, ry = ck.axis_rotation(a, b)
+    pivot = pt.to_px(a)
+    frame = ck.unrotate_mesh(ck.hood_frame(M, front, rear, lower_front).to_json(), pivot, rx, ry)
+    glass = ck.unrotate_mesh(ck.hood_glass(M, front, rear, lower_front).to_json(), pivot, rx, ry)
+    axis = dict(bone(f"move_canopy{name}Axis", "canopy", pivot=pivot), rotation=[round(rx, 4), round(ry, 4), 0])
+    hood = bone(f"move_canopy{name}", axis["name"], pivot=pivot)
+    hood["poly_mesh"] = frame
+    pane = bone(f"move_canopy{name}Glass", hood["name"], pivot=pivot)
+    pane["poly_mesh"] = glass
+    return [axis, hood, pane]
 
 
 # ── Assemble ──────────────────────────────────────────────────────────────────
@@ -388,8 +405,18 @@ def build():
         bone("body_gearWellL", "body", mesh=pt.build_main_gear_well(M, 1)),
         bone("body_gearWellR", "body", mesh=pt.build_main_gear_well(M, -1)),
         bone("body_gearWellT", "body", mesh=pt.build_tail_gear_well(M)),
-        bone("canopy", "root"),
-        bone("canopy_shape", "canopy", mesh=build_canopy()),
+        # Cockpit (stage 4): tub, seats, controls, panels; MFD screens are cubes for the emissive pass
+        bone("cockpit", "root", mesh=ck.build_tub(M, shoulder_at)),
+        bone("cockpit_crew", "cockpit", mesh=ck.build_cockpit(M, shoulder_at)),
+        bone("cockpit_screens", "cockpit", cubes=ck.build_screens()),
+
+        # Canopy: fixed windscreen and aft fairing; one hood per crew station hinged on the
+        # right sill. Bones ending in "Glass" are drawn in the addon's late translucent pass.
+        bone("canopy", "root", mesh=ck.windscreen_frame(M)),
+        bone("canopy_fairing", "canopy", mesh=ck.build_rear_fairing(M, loft)),
+        bone("move_windscreenGlass", "root", mesh=ck.windscreen_glass(M)),
+    ] + hood_bones(M, "Front", ck.WS_TOP, ck.DIVIDER, lower_front=ck.FRONT) \
+      + hood_bones(M, "Rear", ck.DIVIDER, ck.REAR) + [
 
         # Main rotor: mast tilted 5 deg forward; move_propeller spins about its local Y
         dict(bone("propellerBase", "root", pivot=px(pt.rotor_base_pivot()), mesh=pt.build_mast(M)),
@@ -434,6 +461,10 @@ def build():
              rotation=[0, 0, -pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
         dict(bone("move_gearDoorT", "root", pivot=px((0.0, 0.665, 10.05)), mesh=pt.build_tail_gear_door(M)),
              rotation=[0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ]),
+
+        # External lights (cubes: lit by the emissive texture); the beacon has its own bone to blink
+        bone("navLights", "root", cubes=ck.nav_light_cubes()),
+        bone("move_beacon", "root", cubes=ck.beacon_cubes()),
     ]
     geo = {
         "format_version": "1.12.0",
