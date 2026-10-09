@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": {
+      "item": "superbwarfare:seeker"
+    },
+    "b": {
+      "item": "superbwarfare:epic_material_pack"
+    },
+    "c": {
+      "item": "superbwarfare:monitor"
+    },
+    "d": {
+      "tag": "forge:ingots/steel"
+    }
+  },
+  "pattern": [
+    "ddd",
+    "abc",
+    "ddd"
+  ],
+  "result": {
+    "item": "warfare_vehicles:radar_module"
+  },
+  "show_notification": true
+}

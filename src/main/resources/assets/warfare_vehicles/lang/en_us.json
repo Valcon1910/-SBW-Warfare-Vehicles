@@ -18,5 +18,6 @@
   "entity.warfare_vehicles.rim_174_missile": "RIM-174 Standard ERAM",
   "entity.warfare_vehicles.vl_asroc_missile": "RUM-139 VL-ASROC",
   "weapon.warfare_vehicles.rim_162_essm": "RIM-162 ESSM",
-  "menu.warfare_vehicles.heli_spawner": "Helipad Assembler"
+  "menu.warfare_vehicles.heli_spawner": "Helipad Assembler",
+  "item.warfare_vehicles.radar_module": "Radar Module"
 }

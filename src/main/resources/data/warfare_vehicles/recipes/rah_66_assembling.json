@@ -7,7 +7,8 @@
     "superbwarfare:heavy_armament_module",
     "5 #forge:storage_blocks/steel",
     "3 superbwarfare:wheel",
-    "superbwarfare:large_motor"
+    "superbwarfare:large_motor",
+    "warfare_vehicles:radar_module"
   ],
   "result": {
     "entity": "warfare_vehicles:rah_66"
