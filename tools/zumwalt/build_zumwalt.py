@@ -43,8 +43,8 @@ TUMBLEHOME = math.radians(10.0)    # sides lean inward above the waterline
 DECK_H = 8.5                       # freeboard at the deck edge (flat, no sheer)
 STEM_DECK_D = 15.0                 # inverted bow: stem rakes aft from the WL tip to the deck here
 FOREFOOT_D = 14.0                  # below water the forefoot rakes aft and reaches full draft here
-STERN_LIFT_D = 150.0               # the bottom rises from here toward the transom
-TRANSOM_DEPTH = 2.6                # transom bottom below the waterline
+STERN_LIFT_D = 120.0               # the bottom rises from here toward the transom (clears the props)
+TRANSOM_DEPTH = 2.2                # transom bottom below the waterline
 FLAT_KEEL = 0.30                   # flat bottom half-width as a fraction of the waterline half-breadth
 
 
@@ -79,12 +79,27 @@ def depth(d):
         return DRAFT * (d / FOREFOOT_D) ** 0.5
     if d > STERN_LIFT_D:
         t = (d - STERN_LIFT_D) / (LENGTH - STERN_LIFT_D)
-        return DRAFT + (TRANSOM_DEPTH - DRAFT) * t ** 1.4
+        return DRAFT + (TRANSOM_DEPTH - DRAFT) * t ** 0.7
     return DRAFT
 
 
 # Below-water section shape as (fraction of depth, fraction of waterline half-breadth)
 BILGE = [(0.0, 1.0), (0.30, 1.0), (0.55, 0.97), (0.72, 0.90), (0.84, 0.76), (0.93, 0.55), (1.0, FLAT_KEEL)]
+
+
+def hull_bottom(d, w):
+    """Depth of the hull surface below the waterline at station d, half-breadth w."""
+    wl = waterplane(d)
+    dep = depth(d)
+    k = abs(w) / wl if wl > 0 else 1.0
+    pts = list(reversed(BILGE))                       # (f, k) from the keel outwards
+    if k <= pts[0][1]:
+        return dep
+    for (f0, k0), (f1, k1) in zip(pts, pts[1:]):
+        if k0 <= k <= k1:
+            t = (k - k0) / (k1 - k0) if k1 > k0 else 0.0
+            return dep * (f0 + (f1 - f0) * t)
+    return 0.0
 
 
 def section(d):
@@ -102,7 +117,7 @@ def section(d):
 
 
 STATIONS = [0.0, 1.0, 2.5, 4.5, 7.0, 10.0, 15.0, 20.0, 26.0, 33.0, 41.0, 48.0, 54.0, 60.0, 66.0, 72.0,
-            95.0, 110.0, 125.0, 140.0, 150.0, 160.0, 170.0, 178.0, 185.0, LENGTH]
+            95.0, 110.0, 120.0, 128.0, 136.0, 145.0, 155.0, 165.0, 174.0, 182.0, LENGTH]
 
 
 def build_hull(underwater):
@@ -254,13 +269,134 @@ def build_mast():
     return m
 
 
+# ── Underwater: shafts, brackets, propellers, rudders, sonar bulge ──────────
+PROP_BLADES = 5                   # change here: blades are one mesh placed by bone rotation
+PROP_D = 176.0                    # propeller disc station
+PROP_X = 5.4                      # shaft half-spacing
+PROP_DEPTH = 5.9                  # shaft axis below the waterline (horizontal shafts)
+PROP_R = 2.3                      # 4.6 m diameter
+HUB_R = 0.70
+SHAFT_FROM = 136.0                # shafts leave the hull here
+SHAFT_R = 0.32
+RUDDER_D = 183.5                  # rudder stock station (quarter chord)
+
+
+def prism_z(m, d0, d1, h, w, r0, r1=None, n=10):
+    """Faceted cylinder/cone along the ship axis (d0 -> d1) centred at (h, w), capped."""
+    r1 = r0 if r1 is None else r1
+    rings = []
+    for d, r in ((d0, r0), (d1, r1)):
+        rings.append([P(d, h + r * math.sin(2 * math.pi * (i + 0.5) / n), w + r * math.cos(2 * math.pi * (i + 0.5) / n))
+                      for i in range(n)])
+    loft_rings(m, rings, cap_top=r1 > 1e-3, cap_bottom=r0 > 1e-3)
+
+
+def build_shafting(side):
+    """Shaft, two V-brackets and the hub fairing for one side (static, part of the hull)."""
+    m = Mesh()
+    w = side * PROP_X
+    prism_z(m, SHAFT_FROM, PROP_D - 0.9, -PROP_DEPTH, w, SHAFT_R)
+    for d in (152.0, PROP_D - 3.2):                    # intermediate and main V-brackets
+        for lean in (-1, 1):
+            foot_w = w + lean * 1.6 * side
+            foot_h = -hull_bottom(d, foot_w)
+            top = P(d, foot_h + 0.6, foot_w)
+            legs = [P(d - 0.9, -PROP_DEPTH, w), P(d + 0.9, -PROP_DEPTH, w)]
+            # thin streamlined leg: a flat quad pair from the shaft up into the hull
+            a, b = legs
+            c = P(d + 0.9, foot_h + 0.6, foot_w)
+            dd = P(d - 0.9, foot_h + 0.6, foot_w)
+            t = [0.12 * PX, 0, 0]
+            q1 = [a, b, c, dd]
+            q2 = [[p[0] + t[0], p[1], p[2]] for p in q1]
+            loft_rings(m, [q1, q2], cap_top=True, cap_bottom=True)
+        prism_z(m, d - 1.0, d + 1.0, -PROP_DEPTH, w, SHAFT_R + 0.18)    # bracket boss
+    return m
+
+
+def build_hub():
+    """Spinning hub with its tail cone (local to move_propeller*, centred on the shaft axis)."""
+    m = Mesh()
+    prism_z(m, PROP_D - 0.9, PROP_D + 0.7, -PROP_DEPTH, 0.0, HUB_R, n=10)
+    prism_z(m, PROP_D + 0.7, PROP_D + 1.9, -PROP_DEPTH, 0.0, HUB_R, 0.05, n=10)
+    return m
+
+
+def build_blade(hand):
+    """One blade, pointing straight up from the hub, skewed and pitched; ``hand`` = +1/-1 mirrors
+    the pitch for the opposite-turning propeller. Placed around the hub by bone rotation."""
+    m = Mesh()
+    radii = [HUB_R * 0.9, 1.1, 1.6, 2.0, PROP_R]
+    chord = [0.9, 1.25, 1.4, 1.2, 0.35]
+    skew = [0.0, 0.05, 0.18, 0.35, 0.55]               # tip swept back against rotation
+    pitch = [math.radians(a) for a in (52, 42, 33, 28, 24)]
+    thick = [0.20, 0.14, 0.10, 0.07, 0.04]
+    face, back = [], []
+    for r, c, sk, ph, th in zip(radii, chord, skew, pitch, thick):
+        # chord line in the (w, d) plane at height r: rotated by the pitch angle about the radius
+        lead = (-hand * (c / 2) * math.cos(ph) + hand * sk, -(c / 2) * math.sin(ph))
+        trail = (hand * (c / 2) * math.cos(ph) + hand * sk, (c / 2) * math.sin(ph))
+        nrm = (math.sin(ph) * hand, -math.cos(ph))     # blade-face normal in (w, d)
+        for side_pts, sgn in ((face, 1), (back, -1)):
+            off = (nrm[0] * th / 2 * sgn, nrm[1] * th / 2 * sgn)
+            side_pts.append([P(PROP_D + lead[1] + off[1], -PROP_DEPTH + r, lead[0] + off[0]),
+                             P(PROP_D + trail[1] + off[1], -PROP_DEPTH + r, trail[0] + off[0])])
+    inside = P(PROP_D, -PROP_DEPTH + 1.5, 0.0)
+    for i in range(len(radii) - 1):
+        for strip in (face, back):
+            m.face_from(inside, strip[i][0], strip[i][1], strip[i + 1][1], strip[i + 1][0])
+        for k in (0, 1):                              # leading / trailing edges
+            m.face_from(inside, face[i][k], face[i + 1][k], back[i + 1][k], back[i][k])
+    for k in (0, -1):                                 # root and tip caps
+        m.face_from(inside, face[k][0], face[k][1], back[k][1], back[k][0])
+    return m
+
+
+def build_rudder(side):
+    """Spade rudder (local to move_rudder*, stock at its quarter chord)."""
+    m = Mesh()
+    w = side * PROP_X
+    top_h = -min(hull_bottom(RUDDER_D - 1.0, w), hull_bottom(RUDDER_D + 3.0, w)) + 0.3   # into the hull
+    bot_h = -7.2
+    chord_top, chord_bot = 4.0, 3.2
+    rings = []
+    for h, c in ((top_h, chord_top), (bot_h, chord_bot)):
+        le, te, t = RUDDER_D - 0.25 * c, RUDDER_D + 0.75 * c, 0.28
+        rings.append([P(le, h, w), P(le + 0.3 * c, h, w + t), P(te, h, w), P(le + 0.3 * c, h, w - t)])
+    loft_rings(m, rings, cap_top=True, cap_bottom=True)
+    return m
+
+
+def build_sonar_bulge():
+    """Subtle bow sonar bulge: a smooth low swelling of the forefoot, fully below the waterline."""
+    m = Mesh()
+    rings = []
+    for d, r in ((6.0, 0.0), (6.4, 0.7), (7.2, 1.05), (8.5, 1.25), (11.0, 1.3), (16.0, 1.3)):
+        n = 10
+        rings.append([P(d, -6.6 + r * 0.85 * math.sin(2 * math.pi * (i + 0.5) / n),
+                        r * math.cos(2 * math.pi * (i + 0.5) / n)) for i in range(n)])
+    loft_rings(m, rings[1:], cap_top=False, cap_bottom=False)
+    tip = P(6.0, -6.6)
+    inside = P(10.0, -6.6)
+    for i in range(10):
+        m.face_from(inside, tip, rings[1][i], rings[1][(i + 1) % 10])
+    return m
+
+
 # ── Assemble ──────────────────────────────────────────────────────────────────
+def offset_mesh(mesh, w):
+    """Copy of a mesh built on the centreline, moved sideways by w metres."""
+    out = json.loads(json.dumps(mesh.to_json()))
+    out["positions"] = [[round(p[0] + w * PX, 4), p[1], p[2]] for p in out["positions"]]
+    return out
+
+
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
     if parent:
         b["parent"] = parent
     if mesh:
-        b["poly_mesh"] = mesh.to_json()
+        b["poly_mesh"] = mesh if isinstance(mesh, dict) else mesh.to_json()
     return b
 
 
@@ -275,6 +411,24 @@ def build():
         bone("deckhouse", "root", mesh=deckhouse),
         bone("deckhouse_arrays", "deckhouse", mesh=arrays),
         bone("mast", "deckhouse", mesh=build_mast()),
+        bone("hull_sonar", "hull_underwater", mesh=build_sonar_bulge()),
+    ]
+    for side, tag in ((1, "L"), (-1, "R")):
+        hub_pivot = P(PROP_D, -PROP_DEPTH, side * PROP_X)
+        stock = P(RUDDER_D, 0.0, side * PROP_X)
+        hub = build_hub()
+        hub_pos = [hub_pivot[0], 0, 0]
+        bones += [
+            bone(f"shaft{tag}", "hull_underwater", mesh=build_shafting(side)),
+            # spins about its local Z (the shaft axis); the mesh is built centred on the axis
+            dict(bone(f"move_propeller{tag}", "root", pivot=hub_pivot, mesh=offset_mesh(hub, side * PROP_X))),
+        ]
+        blade = build_blade(side)
+        for i in range(PROP_BLADES):
+            bones.append(dict(bone(f"propeller{tag}_blade{i}", f"move_propeller{tag}", pivot=hub_pivot,
+                                   mesh=offset_mesh(blade, side * PROP_X)), rotation=[0, 0, 360.0 * i / PROP_BLADES]))
+        bones.append(bone(f"move_rudder{tag}", "root", pivot=stock, mesh=build_rudder(side)))
+    bones += [
     ]
     geo = {
         "format_version": "1.12.0",
