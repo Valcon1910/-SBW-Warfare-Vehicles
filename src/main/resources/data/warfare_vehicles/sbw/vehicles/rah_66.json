@@ -27,6 +27,7 @@
   "Seats": [
     {
       "Transform": "Vehicle",
+      "IsEnclosed": true,
       "Position": [0, 0.3, 3.15],
       "Sensitivity": [0, 0, 0],
       "CameraPos": {
@@ -49,6 +50,7 @@
     },
     {
       "Transform": "Vehicle",
+      "IsEnclosed": true,
       "Position": [0, 0.4, 1.9],
       "Sensitivity": [0.59, 0.8, 0.9],
       "CameraPos": {

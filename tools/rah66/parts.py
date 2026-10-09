@@ -74,7 +74,7 @@ def mirror(v):
 # Placeholder swatches in the 512x512 texture (stage 5 replaces them with real UVs)
 SWATCH_NAMES = ["hull", "canopy", "well", "metal", "rubber", "missile", "lens", "rotor", "seeker", "hub", "radar",
                 "light", "glass", "frame", "seat", "interior", "panel", "screen", "stick", "navRed", "navGreen",
-                "navWhite"]
+                "navWhite", "missileBand", "missileMotor", "rotorTip"]
 SWATCH = {name: ((i % 16 * 32 + 16) / 512.0, (i // 16 * 32 + 16) / 512.0) for i, name in enumerate(SWATCH_NAMES)}
 
 
@@ -223,13 +223,14 @@ def build_blades(Mesh):
             sec = [rot_y(q, az, c) for q in (le, top, te, bot)]
             if prev:
                 inside = rot_y((r, h + droop, ROTOR_STATION), az, c)
+                tip = "rotorTip" if r > 5.71 else None          # light tip caps (blade tracking)
                 for i in range(4):
                     j = (i + 1) % 4
-                    p.face([prev[i], prev[j], sec[j], sec[i]], inside=inside)
+                    p.face([prev[i], prev[j], sec[j], sec[i]], inside=inside, swatch=tip)
             else:
                 p.face(sec, out=rot_y((-1, 0, 0), az))
             prev = sec
-        p.face(prev, out=rot_y((1, 0, 0), az))
+        p.face(prev, out=rot_y((1, 0, 0), az), swatch="rotorTip")
     return p.m
 
 
@@ -443,8 +444,11 @@ def build_bay_door(Mesh, side):
 def hellfire(p, front, axis, r=0.089, length=1.63):
     """Hellfire round (body, seeker dome, mid and tail fins) from its front point along axis."""
     axis = norm(axis)
-    tail = add(front, mul(axis, length))
-    p.prism(add(front, mul(axis, 0.12)), tail, r, n=8, swatch="missile")
+    # body with the standard munition bands: yellow = high-explosive warhead, brown = rocket motor
+    stations = [(0.12, "missile"), (0.30, "missileBand"), (0.36, "missile"), (0.95, "missileMotor"),
+                (1.01, "missile"), (length, None)]
+    for (z0, sw), (z1, _) in zip(stations, stations[1:]):
+        p.prism(add(front, mul(axis, z0)), add(front, mul(axis, z1)), r, n=8, swatch=sw, caps=z1 == length)
     p.prism(front, add(front, mul(axis, 0.12)), 0.035, n=8, r_b=r, swatch="seeker")
     ref = (0, 1, 0) if abs(axis[1]) < 0.9 else (1, 0, 0)
     u0 = norm(cross(axis, ref))

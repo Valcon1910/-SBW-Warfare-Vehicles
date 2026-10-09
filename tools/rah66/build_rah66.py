@@ -23,6 +23,8 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import parts as pt  # noqa: E402
 import cockpit as ck  # noqa: E402
+import uv_atlas as ua  # noqa: E402
+import paint as pa  # noqa: E402
 
 PX = 16.0                      # model px per metre
 ROTOR_STATION = 5.40           # rotor axis, metres behind the nose tip
@@ -32,12 +34,16 @@ HUB_TOP = 3.37                 # overall height (spec)
 OUT = os.path.join(os.path.dirname(__file__), '..', '..',
                    'src/main/resources/assets/warfare_vehicles/models/bedrock/vehicle/rah_66.geo.json')
 
-TEX_W = TEX_H = 512
+TEX_W = TEX_H = 1024
+TEXELS_PER_M = 32            # texture density on painted surfaces (2x Minecraft's block texels)
 
 
 def P(d, h, w=0.0):
     """Station coords (d m behind nose, h m above ground, w m to the side) -> model px."""
     return [round(w * PX, 4), round(h * PX, 4), round((d - ROTOR_STATION) * PX, 4)]
+
+
+MAT_BY_UV = {tuple(v): k for k, v in pt.SWATCH.items()}
 
 
 # ── Mesh builder ──────────────────────────────────────────────────────────────
@@ -47,6 +53,7 @@ class Mesh:
 
     def __init__(self, uv=(0.5, 0.5)):
         self.positions, self.normals, self.uvs, self.polys = [], [], [], []
+        self.mats = []                     # material (swatch name) of each poly, for the UV atlas
         self._pos_index = {}
         self.uv = uv
 
@@ -105,6 +112,7 @@ class Mesh:
         if len(poly) == 3:
             poly.append(poly[2])          # SBW/Bedrock store triangles as degenerate quads
         self.polys.append(poly)
+        self.mats.append(MAT_BY_UV.get(tuple(self.uv), "hull"))
 
     def face_from(self, inside, *pts):
         """Adds a face oriented away from ``inside`` (a point inside the solid)."""
@@ -183,8 +191,9 @@ FUSELAGE = [
     (6.90, (0.60, 0.56), (1.33, 0.94), (1.94, 0.58), (1.98, 0.44)),
     (8.20, (0.63, 0.44), (1.32, 0.73), (1.80, 0.44), (1.88, 0.30)),
     (9.40, (0.65, 0.31), (1.30, 0.52), (1.74, 0.34), (1.84, 0.20)),
-    (10.60, (0.66, 0.19), (1.28, 0.32), (1.70, 0.24), (1.78, 0.12)),
-    (11.30, (0.64, 0.16), (1.25, 0.26), (1.62, 0.22), (1.70, 0.10)),
+    (10.15, (0.66, 0.22), (1.29, 0.36), (1.71, 0.27), (1.80, 0.14)),   # shroud leading edge
+    (10.60, (0.66, 0.17), (1.28, 0.25), (1.69, 0.21), (1.77, 0.11)),   # tapered into the shroud's thickness
+    (10.78, (0.67, 0.14), (1.27, 0.21), (1.66, 0.18), (1.74, 0.09)),   # boom ends just ahead of the fan duct (lip at 10.83)
 ]
 
 
@@ -350,8 +359,17 @@ def build_t_tail():
             return P(dd, corr(dd, h) - up * math.cos(cant), s * (span + up * math.sin(cant)))
         a0, a1 = d0 + 0.08, d1 + 0.14
         poly = [ep(a0, 0.0), ep(a0 + 0.14, 0.38), ep(a1, 0.38), ep(a1, 0.0)]
-        m.face(*poly)
-        m.face(*poly, flip=True)
+        # thin plate (a double-sided sheet would z-fight with itself in game)
+        nrm = Mesh._normal(poly)
+        half = 0.012 * PX
+        outer = [[q[k] + nrm[k] * half for k in range(3)] for q in poly]
+        inner = [[q[k] - nrm[k] * half for k in range(3)] for q in poly]
+        centre = [sum(q[k] for q in poly) / 4 for k in range(3)]
+        m.face(*outer, out=nrm)
+        m.face(*inner, out=[-c for c in nrm])
+        for i in range(4):
+            j = (i + 1) % 4
+            m.face_from(centre, outer[i], outer[j], inner[j], inner[i])
     return m
 
 
@@ -365,13 +383,11 @@ def hood_bones(M, name, front, rear, lower_front=None):
     a, b = ck.hinge(rear, (lower_front or front)["sill"])
     rx, ry = ck.axis_rotation(a, b)
     pivot = pt.to_px(a)
-    frame = ck.unrotate_mesh(ck.hood_frame(M, front, rear, lower_front).to_json(), pivot, rx, ry)
-    glass = ck.unrotate_mesh(ck.hood_glass(M, front, rear, lower_front).to_json(), pivot, rx, ry)
     axis = dict(bone(f"move_canopy{name}Axis", "canopy", pivot=pivot), rotation=[round(rx, 4), round(ry, 4), 0])
-    hood = bone(f"move_canopy{name}", axis["name"], pivot=pivot)
-    hood["poly_mesh"] = frame
-    pane = bone(f"move_canopy{name}Glass", hood["name"], pivot=pivot)
-    pane["poly_mesh"] = glass
+    hood = bone(f"move_canopy{name}", axis["name"], pivot=pivot, mesh=ck.hood_frame(M, front, rear, lower_front))
+    pane = bone(f"move_canopy{name}Glass", hood["name"], pivot=pivot, mesh=ck.hood_glass(M, front, rear, lower_front))
+    for b in (hood, pane):
+        b["_unrotate"] = (pivot, rx, ry)    # applied after the UV atlas (which works in model space)
     return [axis, hood, pane]
 
 
@@ -381,7 +397,7 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None, cubes=None):
     if parent:
         b["parent"] = parent
     if mesh:
-        b["poly_mesh"] = mesh.to_json()
+        b["_mesh"] = mesh
     if cubes:
         b["cubes"] = cubes
     return b
@@ -463,9 +479,29 @@ def build():
              rotation=[0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ]),
 
         # External lights (cubes: lit by the emissive texture); the beacon has its own bone to blink
-        bone("navLights", "root", cubes=ck.nav_light_cubes()),
-        bone("move_beacon", "root", cubes=ck.beacon_cubes()),
+        bone("navLights", "root", cubes=ck.nav_light_cubes() + ck.beacon_base_cubes()),
+        bone("move_beaconStrobe", "root", cubes=ck.beacon_cubes()),
     ]
+
+    # Texture: UV atlas over every mesh and cube, then paint from the 3D positions
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M)
+    for b in bones:
+        if "_mesh" in b:
+            atlas.add_mesh(b["name"], b["_mesh"])
+        for c in b.get("cubes", []):
+            atlas.add_cube(b["name"], c)
+    atlas.pack()
+    tex_dir = os.path.join(os.path.dirname(OUT), '..', '..', '..', 'textures', 'bedrock', 'vehicle')
+    pa.paint(atlas, os.path.join(tex_dir, 'rah_66.png'), os.path.join(tex_dir, 'rah_66_e.png'))
+    print(f"atlas: {len(atlas.charts)} charts, {atlas.fill:.0%} of {TEX_W}x{TEX_H} used")
+    for b in bones:
+        mesh = b.pop("_mesh", None)
+        unrot = b.pop("_unrotate", None)
+        if mesh:
+            b["poly_mesh"] = mesh.to_json()
+            if unrot:
+                ck.unrotate_mesh(b["poly_mesh"], *unrot)
+
     geo = {
         "format_version": "1.12.0",
         "minecraft:geometry": [{

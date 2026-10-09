@@ -1,0 +1,230 @@
+"""
+UV atlas for the generated RAH-66 model.
+
+Every painted surface (hull, cockpit interior, seats, panels) gets its own area of the
+texture: coplanar, edge-connected polys of one material form a chart, which is laid flat
+in its own plane at a fixed texel density and shelf-packed into the texture. Paint is
+then computed per texel from the chart's 3D position (paint.py), so panel lines and
+markings line up across charts no matter where the charts end up in the texture.
+
+Materials that are a single colour (missiles, blades, tyres, frames, glass...) and charts
+too small to carry detail share one solid cell per material instead.
+
+Coordinates: meshes are in geo pixels (x = aircraft left, y up, z aft of the rotor axis);
+charts record their planes in metres in the parts.py frame (z = metres aft of the nose).
+"""
+import math
+
+ROTOR_STATION = 5.40
+PAINTED = {"hull", "interior", "seat", "panel", "well"}
+PAD = 2                     # texels of padding around each chart
+SOLID = 4                   # size of a solid-colour cell
+
+
+def _metric(p):
+    return (p[0] / 16.0, p[1] / 16.0, p[2] / 16.0 + ROTOR_STATION)
+
+
+def _sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _norm(a):
+    length = math.sqrt(_dot(a, a)) or 1.0
+    return (a[0] / length, a[1] / length, a[2] / length)
+
+
+class Chart:
+    def __init__(self, bone, mat, solid=False):
+        self.bone, self.mat, self.solid = bone, mat, solid
+        self.polys2d = []          # polygons in chart metres (s, t)
+        self.x = self.y = 0
+        self.w = self.h = SOLID
+
+    def texel(self, s, t, density):
+        return self.x + PAD + (s - self.smin) * density, self.y + PAD + (t - self.tmin) * density
+
+
+class Atlas:
+    def __init__(self, width, height, density):
+        self.W, self.H, self.D = width, height, density
+        self.charts = []
+        self.solid = {}            # material -> shared solid Chart
+        self._meshes = []          # (mesh, [(chart, poly index list)])
+        self._cubes = []           # (bone, cube)
+        self.screens = {}          # art name -> Chart for MFD screen faces
+
+    # ── charts ────────────────────────────────────────────────────────────────
+    def solid_chart(self, mat):
+        if mat not in self.solid:
+            c = Chart(None, mat, solid=True)
+            self.solid[mat] = c
+            self.charts.append(c)
+        return self.solid[mat]
+
+    def add_mesh(self, bone, mesh):
+        polys = [self._unique(p) for p in mesh.polys]
+        parent = list(range(len(polys)))
+
+        def find(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+        edges = {}
+        for i, vs in enumerate(polys):
+            for a, b in zip(vs, vs[1:] + vs[:1]):
+                edges.setdefault((min(a, b), max(a, b)), []).append(i)
+        normals = [mesh.normals[p[0][1]] for p in mesh.polys]
+        for share in edges.values():
+            for i in share:
+                for j in share:
+                    if i < j and mesh.mats[i] == mesh.mats[j] and mesh.mats[i] in PAINTED \
+                            and _dot(normals[i], normals[j]) > 0.9995:
+                        parent[find(i)] = find(j)
+        groups = {}
+        for i in range(len(polys)):
+            groups.setdefault(find(i), []).append(i)
+
+        assigned = []
+        for idxs in groups.values():
+            mat = mesh.mats[idxs[0]]
+            if mat not in PAINTED:
+                assigned.append((self.solid_chart(mat), idxs))
+                continue
+            chart = self._flatten(bone, mat, mesh, polys, idxs, normals[idxs[0]])
+            if chart is None:
+                assigned.append((self.solid_chart(mat), idxs))
+            else:
+                self.charts.append(chart)
+                assigned.append((chart, idxs))
+        self._meshes.append((mesh, polys, assigned))
+
+    @staticmethod
+    def _unique(poly):
+        vs = []
+        for pi, _, _ in poly:
+            if not vs or vs[-1] != pi:
+                vs.append(pi)
+        if len(vs) > 1 and vs[0] == vs[-1]:
+            vs.pop()
+        return vs
+
+    def _flatten(self, bone, mat, mesh, polys, idxs, normal):
+        pts = {pi: _metric(mesh.positions[pi]) for i in idxs for pi in polys[i]}
+        n = _norm(tuple(normal))
+        # u axis along the chart's longest edge keeps long strips thin in the texture
+        best, eu = -1.0, None
+        for i in idxs:
+            vs = polys[i]
+            for a, b in zip(vs, vs[1:] + vs[:1]):
+                d = _sub(pts[b], pts[a])
+                d = _sub(d, tuple(n[k] * _dot(d, n) for k in range(3)))
+                length = _dot(d, d)
+                if length > best:
+                    best, eu = length, _norm(d)
+        if best <= 0:
+            return None
+        ev = _norm(_cross(n, eu))
+        p0 = next(iter(pts.values()))
+        st = {pi: (_dot(_sub(p, p0), eu), _dot(_sub(p, p0), ev)) for pi, p in pts.items()}
+        ss = [v[0] for v in st.values()]
+        ts = [v[1] for v in st.values()]
+        smin, smax, tmin, tmax = min(ss), max(ss), min(ts), max(ts)
+        if (smax - smin) * self.D < 2.0 or (tmax - tmin) * self.D < 2.0:
+            return None
+        c = Chart(bone, mat)
+        c.p0, c.eu, c.ev, c.n = p0, eu, ev, n
+        c.smin, c.tmin = smin, tmin
+        c.st = st
+        c.w = int(math.ceil((smax - smin) * self.D)) + 2 * PAD
+        c.h = int(math.ceil((tmax - tmin) * self.D)) + 2 * PAD
+        c.polys2d = [[st[pi] for pi in polys[i]] for i in idxs]
+        return c
+
+    # ── cubes (MFD screens, lights) ───────────────────────────────────────────
+    def add_cube(self, bone, cube):
+        self._cubes.append((bone, cube))
+
+    def _cube_material(self, cube):
+        from parts import SWATCH
+        u, v = cube["uv"]["north"]["uv"]
+        for name, (su, sv) in SWATCH.items():
+            if abs(su * 512 - 0.5 - u) < 1e-3 and abs(sv * 512 - 0.5 - v) < 1e-3:
+                return name
+        return "panel"
+
+    def _screen_chart(self, art):
+        if art not in self.screens:
+            c = Chart(None, "screen", solid=True)
+            c.art = art
+            c.w, c.h = (26, 32) if art != "small" else (14, 12)
+            self.screens[art] = c
+            self.charts.append(c)
+        return self.screens[art]
+
+    # ── packing ───────────────────────────────────────────────────────────────
+    def pack(self):
+        # cube materials need their cells before packing
+        cube_mats = []
+        for bone, cube in self._cubes:
+            mat = self._cube_material(cube)
+            if mat == "screen":
+                w = cube["size"][0]
+                art = "small" if w < 2.0 else ("flight" if cube["origin"][0] + w / 2 > 0 else "map")
+                cube_mats.append(("screen", self._screen_chart(art)))
+                self.solid_chart("panel")          # bezel sides
+            else:
+                cube_mats.append((mat, self.solid_chart(mat)))
+
+        order = sorted(self.charts, key=lambda c: (-c.h, -c.w))
+        x = y = shelf = 0
+        for c in order:
+            if x + c.w > self.W:
+                x, y, shelf = 0, y + shelf, 0
+            c.x, c.y = x, y
+            x += c.w
+            shelf = max(shelf, c.h)
+        used_h = y + shelf
+        if used_h > self.H:
+            raise RuntimeError(f"atlas overflow: needs {used_h} of {self.H} rows; lower the texel density")
+        self.fill = sum(c.w * c.h for c in self.charts) / float(self.W * self.H)
+
+        # write mesh UVs (Bedrock poly_mesh v runs bottom-up)
+        for mesh, polys, assigned in self._meshes:
+            uvs, uv_index = [], {}
+            new_polys = [None] * len(mesh.polys)
+            for chart, idxs in assigned:
+                for i in idxs:
+                    poly = []
+                    for pi, ni, _ in mesh.polys[i]:
+                        if chart.solid:
+                            tx, ty = chart.x + SOLID / 2, chart.y + SOLID / 2
+                        else:
+                            tx, ty = chart.texel(*chart.st[pi], self.D)
+                        key = (round(tx / self.W, 6), round(1 - ty / self.H, 6))
+                        if key not in uv_index:
+                            uv_index[key] = len(uvs)
+                            uvs.append(list(key))
+                        poly.append([pi, ni, uv_index[key]])
+                    new_polys[i] = poly
+            mesh.uvs, mesh.polys = uvs, new_polys
+
+        # cube faces: screens get their artwork on the face toward the crew (south), else solid
+        for (bone, cube), (mat, chart) in zip(self._cubes, cube_mats):
+            uv = {}
+            for face in ("north", "south", "east", "west", "up", "down"):
+                if mat == "screen" and face == "south":
+                    uv[face] = {"uv": [chart.x, chart.y], "uv_size": [chart.w, chart.h]}
+                else:
+                    cell = chart if mat != "screen" else self.solid_chart("panel")
+                    uv[face] = {"uv": [cell.x + 1, cell.y + 1], "uv_size": [2, 2]}
+            cube["uv"] = uv

@@ -2,7 +2,8 @@
   "Models": [
     {
       "Model": "warfare_vehicles:models/bedrock/vehicle/rah_66.geo.json",
-      "Texture": "warfare_vehicles:textures/bedrock/vehicle/rah_66.png"
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/rah_66.png",
+      "EmissiveTexture": "warfare_vehicles:textures/bedrock/vehicle/rah_66_e.png"
     }
   ]
 }

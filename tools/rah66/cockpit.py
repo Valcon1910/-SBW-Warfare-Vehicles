@@ -486,7 +486,11 @@ def nav_light_cubes():
     ]
 
 
+def beacon_base_cubes():
+    return [cube((0.0, 3.43, 12.62), (0.10, 0.03, 0.14), 0, "frame")]
+
+
 def beacon_cubes():
-    """Red anti-collision beacon on top of the T-tail (blinks; own bone so it can be toggled)."""
-    return [cube((0.0, 3.47, 12.62), (0.07, 0.06, 0.10), 0, "navRed"),
-            cube((0.0, 3.43, 12.62), (0.10, 0.03, 0.14), 0, "frame")]
+    """Red anti-collision beacon lens on top of the T-tail. Its bone name ends in "Strobe", so
+    the addon only lets the emissive texture light it during flashes."""
+    return [cube((0.0, 3.47, 12.62), (0.07, 0.06, 0.10), 0, "navRed")]
