@@ -442,39 +442,32 @@ def build_fin():
 
 
 def build_t_tail():
-    m = Mesh(uv=pt.SWATCH["hull"])
-    d0, d1, h = 11.95, 13.06, 3.38   # root chord covers the whole fin top
-    span = 1.40                      # half span (2.8 m)
-    ht = 0.05
-    # horizontal stabiliser: thin faceted plate, slight sweep, knife edges
-    sec = []
-    for w, sweep in ((-span, 0.10), (span, 0.10)):
-        sec.append((w, sweep))
-    # top and bottom planes with a raised centre ridge
-    def tp(d, w, dy=0.0):
-        return P(d, corr(d, h) + dy, w)
+    """Horizontal stabiliser on the fin top with canted endplate fins at its tips (photos).
+    Every piece is a closed solid with real thickness, so no face is ever seen edge-on."""
+    p = pt.Part(Mesh, "hull")
+    h = 3.38
+    span = 1.40                                   # half span (2.8 m)
+    root = (12.10, 13.02, 0.10)                   # leading edge, trailing edge, thickness
+    tip = (12.38, 13.06, 0.06)
     for s in (1, -1):
-        w_tip = s * span
-        m.face(tp(d0, 0, ht * 1.6), tp(d0 + 0.10, w_tip), tp(d1 + 0.10, w_tip), tp(d1, 0, ht * 1.6), out=[0, 1, 0])
-        m.face(tp(d0, 0, -ht), tp(d1, 0, -ht), tp(d1 + 0.10, w_tip), tp(d0 + 0.10, w_tip), out=[0, -1, 0])
-        # endplate fins standing above and below the tips, leaning slightly outward (photos)
-        cant = math.radians(12)
-        def ep(dd, up):
-            return P(dd, corr(dd, h) + up * math.cos(cant), s * (span + up * math.sin(cant)))
-        a0, a1 = d0 + 0.20, d1 + 0.12
-        poly = [ep(a0 + 0.10, -0.30), ep(a0, 0.45), ep(a1 - 0.08, 0.45), ep(a1, -0.30)]
-        # thin plate (a double-sided sheet would z-fight with itself in game)
-        nrm = Mesh._normal(poly)
-        half = 0.012 * PX
-        outer = [[q[k] + nrm[k] * half for k in range(3)] for q in poly]
-        inner = [[q[k] - nrm[k] * half for k in range(3)] for q in poly]
-        centre = [sum(q[k] for q in poly) / 4 for k in range(3)]
-        m.face(*outer, out=nrm)
-        m.face(*inner, out=[-c for c in nrm])
-        for i in range(4):
-            j = (i + 1) % 4
-            m.face_from(centre, outer[i], outer[j], inner[j], inner[i])
-    return m
+        def stab(w, c, up):
+            return (s * w, h + up * c[2] / 2, c[0]), (s * w, h + up * c[2] / 2, c[1])
+        r_le_b, r_te_b = stab(0.0, root, -1)
+        t_le_b, t_te_b = stab(span, tip, -1)
+        r_le_t, r_te_t = stab(0.0, root, 1)
+        t_le_t, t_te_t = stab(span, tip, 1)
+        p.hexa([r_le_b, t_le_b, t_te_b, r_te_b, r_le_t, t_le_t, t_te_t, r_te_t])
+        # endplate: narrow, tall, swept, leaning out 10 degrees
+        cant = math.radians(10)
+        half_t = 0.035
+
+        def ep(d, up, off):
+            w = span + up * math.sin(cant) + off * math.cos(cant)
+            return (s * w, h + up * math.cos(cant) - off * math.sin(cant), d)
+        lo, hi = -0.38, 0.62
+        outline = [(12.36, lo), (12.98, lo), (13.10, hi), (12.56, hi)]
+        p.hexa([ep(d, u, -half_t) for d, u in outline] + [ep(d, u, half_t) for d, u in outline])
+    return p.m
 
 
 # ── Canopy hoods ──────────────────────────────────────────────────────────────
