@@ -200,12 +200,12 @@ public class ZumwaltHeliSpawnerMenu extends VehicleAssemblingMenu {
             }
         }
 
-        // Position on the helipad (local [0, 3.0, -3.5] → world coords).
+        // Position on the landing circle (ZumwaltEntity.HELIPAD_Y / HELIPAD_Z → world coords).
         double yawRad = Math.toRadians(currentShip.getYRot());
-        double localZ = -3.5;
+        double localZ = ZumwaltEntity.HELIPAD_Z;
         double worldX = currentShip.getX() - localZ * Math.sin(yawRad);
         double worldZ = currentShip.getZ() + localZ * Math.cos(yawRad);
-        newEntity.moveTo(worldX, currentShip.getY() + 3.0, worldZ,
+        newEntity.moveTo(worldX, currentShip.getY() + ZumwaltEntity.HELIPAD_Y, worldZ,
                 currentShip.getYRot(), 0f);
 
         if (player.level() instanceof ServerLevel sl) {

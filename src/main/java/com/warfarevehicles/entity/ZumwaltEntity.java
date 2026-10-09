@@ -48,6 +48,12 @@ public class ZumwaltEntity extends VehicleEntity {
     /** Detection range for incoming missiles (blocks). */
     private static final double INTERCEPT_RANGE = 96.0;
 
+    /** Flight-deck landing circle and deck height in the ship's local frame (blocks; origin on the
+     *  waterline, +z forward). From tools/zumwalt/update_data.py. */
+    public static final double HELIPAD_Z = -11.167;
+    public static final double HELIPAD_Y = 1.617;
+    public static final double DECK_Y = 1.617;
+
     /** How often to scan for threats (ticks). */
     private static final int SCAN_INTERVAL = 10;
 
@@ -183,12 +189,12 @@ public class ZumwaltEntity extends VehicleEntity {
             return;
         }
 
-        // Still parked — pin it to the helipad (local [0, 3.0, -3.5]).
+        // Still parked — pin it to the landing circle on the flight deck (local [0, HELIPAD_Y, HELIPAD_Z]).
         double yawRad = Math.toRadians(this.getYRot());
-        double localZ = -3.5;
+        double localZ = HELIPAD_Z;
         double worldX = this.getX() - localZ * Math.sin(yawRad);
         double worldZ = this.getZ() + localZ * Math.cos(yawRad);
-        attached.setPos(worldX, this.getY() + 3.0, worldZ);
+        attached.setPos(worldX, this.getY() + HELIPAD_Y, worldZ);
         attached.setDeltaMovement(Vec3.ZERO);
         attached.setYRot(this.getYRot());
     }
@@ -360,7 +366,7 @@ public class ZumwaltEntity extends VehicleEntity {
 
         // Random VLS cell position on deck
         double spawnX = this.getX() + (this.random.nextDouble() - 0.5) * VLS_SPREAD;
-        double spawnY = this.getY() + 4.5;
+        double spawnY = this.getY() + DECK_Y + 0.3;
         double spawnZ = this.getZ() + (this.random.nextDouble() - 0.5) * VLS_SPREAD;
         rim162.setPos(spawnX, spawnY, spawnZ);
 

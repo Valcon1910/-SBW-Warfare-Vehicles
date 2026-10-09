@@ -4,110 +4,130 @@
   "MaxEnergy": 8000000,
   "OBB": [
     {
-      "Size": [3.0, 2.0, 8.0],
-      "Position": [0, 1.5, 0]
+      "Size": [1.983, 1.408, 14.583],
+      "Position": [0.0, 0.208, -1.25]
     },
     {
-      "Size": [2.0, 1.5, 3.0],
-      "Position": [0, 3.0, 2.0]
+      "Size": [0.583, 1.268, 1.25],
+      "Position": [0.0, 0.348, 14.583]
+    },
+    {
+      "Size": [1.267, 1.75, 3.542],
+      "Position": [0.0, 3.367, -1.958]
+    },
+    {
+      "Size": [1.367, 0.75, 1.208],
+      "Position": [0.0, 2.367, -6.708]
     }
   ],
   "Seats": [
     {
-      "__comment": "Driver — helm, controls the ship",
+      "__comment": "Driver — helm on the bridge, controls the ship",
       "Transform": "Vehicle",
-      "Position": [-0.4, 3.8, 2.5],
+      "Position": [0.25, 1.95, -0.833],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [0.0, 4.45, 0.5],
+        "UseFixedCameraPos": true
+      },
+      "IsEnclosed": true,
       "MinYaw": -120,
       "MaxYaw": 120,
       "MinPitch": -30,
       "MaxPitch": 30,
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [-2.5, 1.0, 2.5]
+        "Position": [1.634, 1.633, -0.833]
       }
     },
     {
-      "__comment": "Co-Pilot — secondary helm",
+      "__comment": "Co-Pilot — secondary helm on the bridge",
       "Transform": "Vehicle",
-      "Position": [0.4, 3.8, 2.5],
+      "Position": [-0.25, 1.95, -0.833],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [0.0, 4.45, 0.5],
+        "UseFixedCameraPos": true
+      },
+      "IsEnclosed": true,
       "MinYaw": -120,
       "MaxYaw": 120,
       "MinPitch": -30,
       "MaxPitch": 30,
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [2.5, 1.0, 2.5]
+        "Position": [-1.634, 1.633, -0.833]
       }
     },
     {
-      "__comment": "Gunner Front — forward VLS / ESSM launcher",
+      "__comment": "Gunner Front — ESSM from the forward PVLS (combat information centre)",
       "Transform": "Vehicle",
-      "Position": [0, 3.0, 0.5],
+      "Position": [0.0, 1.95, -2.167],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [0.0, 5.533, -0.333],
+        "UseFixedCameraPos": true
+      },
+      "IsEnclosed": true,
       "MinYaw": -180,
       "MaxYaw": 180,
       "MinPitch": -30,
       "MaxPitch": 80,
-      "Weapons": ["ESSM"],
+      "Weapons": [
+        "Essm"
+      ],
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [2.5, 1.0, 0.5]
+        "Position": [1.634, 1.633, -0.833]
       }
     },
     {
-      "__comment": "Gunner Back Left — aft port station",
+      "__comment": "Gunner Back Left — port Mk 46 station on the hangar roof",
       "Transform": "Vehicle",
-      "Position": [-1.0, 3.0, -2.5],
+      "Position": [0.633, 3.117, -7.0],
       "MinYaw": -180,
-      "MaxYaw": 0,
-      "MinPitch": -30,
-      "MaxPitch": 60,
-      "DismountInfo": {
-        "Transform": "Vehicle",
-        "Position": [-2.5, 1.0, -2.5]
-      }
-    },
-    {
-      "__comment": "Gunner Back Right — aft starboard station",
-      "Transform": "Vehicle",
-      "Position": [1.0, 3.0, -2.5],
-      "MinYaw": 0,
       "MaxYaw": 180,
       "MinPitch": -30,
-      "MaxPitch": 60,
+      "MaxPitch": 30,
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [2.5, 1.0, -2.5]
+        "Position": [0.833, 1.633, -8.5]
+      }
+    },
+    {
+      "__comment": "Gunner Back Right — starboard Mk 46 station on the hangar roof",
+      "Transform": "Vehicle",
+      "Position": [-0.633, 3.117, -7.0],
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -30,
+      "MaxPitch": 30,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [-0.833, 1.633, -8.5]
       }
     },
     {
       "__comment": "Vehicle Spawner — sitting here opens the aircraft assembler",
       "Transform": "Vehicle",
-      "Position": [0, 3.0, -3.5],
-      "MinYaw": -90,
-      "MaxYaw": 90,
-      "MinPitch": -30,
-      "MaxPitch": 30,
+      "Position": [0.25, 1.617, -8.5],
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [2.5, 1.0, -3.5]
+        "Position": [0.5, 1.633, -9.0]
       }
     },
     {
       "__comment": "Auto-Mount — boarding this seat transfers you into the parked aircraft",
       "Transform": "Vehicle",
-      "Position": [0.8, 3.0, -3.5],
-      "MinYaw": -90,
-      "MaxYaw": 90,
-      "MinPitch": -30,
-      "MaxPitch": 30,
+      "Position": [-0.25, 1.617, -8.5],
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [2.5, 1.0, -3.5]
+        "Position": [-0.5, 1.633, -9.0]
       }
     }
   ],
   "Weapons": {
-    "ESSM": {
+    "Essm": {
       "AmmoType": "superbwarfare:medium_anti_air_missile",
       "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ru_9m336.png",
       "DefaultFireMode": "Semi",
@@ -133,14 +153,37 @@
       },
       "ShootPos": {
         "Transform": "Vehicle",
-        "ShootPositionForHud": [0, 4.0, 0],
+        "ShootPositionForHud": [0.0, 5.533, -0.333],
         "Positions": [
-          [-1.0, 4.0,  1.5], [ 0.0, 4.0,  1.5], [ 1.0, 4.0,  1.5],
-          [-1.0, 4.0,  0.0], [ 0.0, 4.0,  0.0], [ 1.0, 4.0,  0.0],
-          [-1.0, 4.0, -1.5], [ 0.0, 4.0, -1.5], [ 1.0, 4.0, -1.5]
+          [1.262, 1.667, 7.246],
+          [1.421, 1.667, 7.246],
+          [1.262, 1.667, 7.087],
+          [1.421, 1.667, 7.087],
+          [1.38, 1.667, 6.312],
+          [1.538, 1.667, 6.312],
+          [1.38, 1.667, 6.154],
+          [1.538, 1.667, 6.154],
+          [1.46, 1.667, 5.379],
+          [1.618, 1.667, 5.379],
+          [1.46, 1.667, 5.221],
+          [1.618, 1.667, 5.221],
+          [-1.421, 1.667, 7.246],
+          [-1.262, 1.667, 7.246],
+          [-1.421, 1.667, 7.087],
+          [-1.262, 1.667, 7.087],
+          [-1.538, 1.667, 6.312],
+          [-1.38, 1.667, 6.312],
+          [-1.538, 1.667, 6.154],
+          [-1.38, 1.667, 6.154],
+          [-1.618, 1.667, 5.379],
+          [-1.46, 1.667, 5.379],
+          [-1.618, 1.667, 5.221],
+          [-1.46, 1.667, 5.221]
         ],
         "BoundUpWithAmmoAmount": true,
-        "Directions": [[0, 1, 0]]
+        "Directions": [
+          [0, 1, 0]
+        ]
       },
       "SoundInfo": {
         "Fire1P": "superbwarfare:bomb_release",
@@ -164,18 +207,28 @@
     "MaxBackwardSpeedRate": 0.2,
     "Increment": 0.03,
     "Decrement": 0.015,
-    "SteeringSpeed": 0.10,
+    "SteeringSpeed": 0.1,
     "BodyPitchRate": 0.5,
     "BodyPitchRoll": 0.4
   },
   "RotateOffsetHeight": 1.5,
   "InertiaRotateRate": 5,
   "TerrainCompat": [
-    [-1.5, 0, -4.0], [0, 0, -4.0], [1.5, 0, -4.0],
-    [-1.5, 0, -2.0], [0, 0, -2.0], [1.5, 0, -2.0],
-    [-1.5, 0,  0.0], [0, 0,  0.0], [1.5, 0,  0.0],
-    [-1.5, 0,  2.0], [0, 0,  2.0], [1.5, 0,  2.0],
-    [-1.5, 0,  4.0], [0, 0,  4.0], [1.5, 0,  4.0]
+    [-1.5, 0, -13.0],
+    [0, 0, -13.0],
+    [1.5, 0, -13.0],
+    [-1.5, 0, -6.5],
+    [0, 0, -6.5],
+    [1.5, 0, -6.5],
+    [-1.5, 0, 0.0],
+    [0, 0, 0.0],
+    [1.5, 0, 0.0],
+    [-1.5, 0, 6.5],
+    [0, 0, 6.5],
+    [1.5, 0, 6.5],
+    [-1.5, 0, 13.0],
+    [0, 0, 13.0],
+    [1.5, 0, 13.0]
   ],
   "TerrainCompatRotateRate": 0.08,
   "Mass": 0.95,
@@ -186,7 +239,7 @@
   "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
   "HUDColor": "0x00AAFF",
   "HudType": "@Default",
-  "ThirdPersonCameraPos": [0, 4.0, 16.0],
+  "ThirdPersonCameraPos": [0, 5.0, 14.0],
   "DamageModifiers": [
     "minecraft:arrow * 0.05",
     "minecraft:mob_attack * 0.1",

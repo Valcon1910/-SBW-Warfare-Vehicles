@@ -5,8 +5,8 @@ SBW, from the real dimensions, so the tumblehome hull and faceted deckhouse stay
 can be regenerated after tweaks.
 
 Scale 1:6 (1 block = 6 m). Real ship: length 190 m, beam 24.6 m, draft 8.4 m.
-Model axes (Bedrock / SBW convention): +Y up, bow toward -Z, origin on the waterline at
-mid-length on the centreline.
+Model axes (Bedrock / SBW convention): +Y up, bow toward -Z, origin at mid-length on the
+centreline, FLOAT_RAISE below the waterline (where SBW's ship physics floats the entity).
 
 Ship frame used below (metres): d = distance aft of the stem's waterline point (0 .. 190),
 h = height above the waterline (negative below), w = half-breadth (port positive).
@@ -29,13 +29,26 @@ BEAM = 24.6
 DRAFT = 8.4
 MID = LENGTH / 2
 
-OUT_DIR = os.path.join(HERE, 'out')
-OUT = os.path.join(OUT_DIR, os.environ.get('OUT_NAME', 'zumwalt.geo.json'))
+ASSETS = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'warfare_vehicles'))
+OUT_DIR = os.path.join(HERE, 'out')                 # previews (OPEN=1 / OUT_NAME) go here
+PREVIEW = os.environ.get("OPEN") == "1" or "OUT_NAME" in os.environ
+OUT = (os.path.join(OUT_DIR, os.environ.get('OUT_NAME', 'zumwalt.geo.json')) if PREVIEW
+       else os.path.join(ASSETS, 'models', 'bedrock', 'vehicle', 'zumwalt.geo.json'))
+TEX_OUT = (os.path.join(OUT_DIR, 'zumwalt.png') if PREVIEW
+           else os.path.join(ASSETS, 'textures', 'bedrock', 'vehicle', 'zumwalt.png'))
+ANIM_OUT = os.path.join(ASSETS, 'animations', 'bedrock', 'vehicle', 'zumwalt.animation.json')
+BBMODEL_OUT = os.path.join(HERE, 'zumwalt.bbmodel')
+
+
+# SBW's ship physics floats the entity with its origin ~0.2 blocks below the water surface
+# (measured in game), so the model sits this much above the origin to put the waterline on
+# the water.
+FLOAT_RAISE = 1.2                  # metres
 
 
 def P(d, h, w=0.0):
     """Ship coords (metres) -> model px."""
-    return [round(w * PX, 4), round(h * PX, 4), round((d - MID) * PX, 4)]
+    return [round(w * PX, 4), round((h + FLOAT_RAISE) * PX, 4), round((d - MID) * PX, 4)]
 
 
 # ── Hull form ─────────────────────────────────────────────────────────────────
@@ -428,8 +441,11 @@ def build_shafting(side):
         for lean in (-1, 1):
             foot_w = w + lean * 1.6 * side
             foot_h = -hull_bottom(d, foot_w)
-            top = P(d, foot_h + 0.6, foot_w)
-            legs = [P(d - 0.9, -PROP_DEPTH, w), P(d + 0.9, -PROP_DEPTH, w)]
+            # each leg starts just inside the bracket boss (r 0.5) on its own side of the shaft
+            dx, dy = foot_w - w, (foot_h + 0.6) + PROP_DEPTH
+            k = 0.42 / math.hypot(dx, dy)
+            root_w, root_h = w + dx * k, -PROP_DEPTH + dy * k
+            legs = [P(d - 0.9, root_h, root_w), P(d + 0.9, root_h, root_w)]
             # thin streamlined leg: a flat quad pair from the shaft up into the hull
             a, b = legs
             c = P(d + 0.9, foot_h + 0.6, foot_w)
@@ -437,7 +453,8 @@ def build_shafting(side):
             t = [0.12 * PX, 0, 0]
             q1 = [a, b, c, dd]
             q2 = [[p[0] + t[0], p[1], p[2]] for p in q1]
-            loft_rings(m, [q1, q2], cap_top=True, cap_bottom=True)
+            # the edge on the shaft axis is buried in the shaft (and shared by both legs): no face
+            loft_rings(m, [q1, q2], cap_top=True, cap_bottom=True, skip=lambda i, j: j == 0)
         prism_z(m, d - 1.0, d + 1.0, -PROP_DEPTH, w, SHAFT_R + 0.18)    # bracket boss
     return m
 
@@ -591,6 +608,12 @@ def pvls_modules():
     return out
 
 
+def essm_cell_modules():
+    """(PVLS module, side) for each ESSM launch position, in data ShootPos order (4 cells per
+    module); update_data.py writes the positions in the same order."""
+    return [(mi, side) for mi, _, _, _, side in pvls_modules() if mi in ESSM_MODULES for _ in range(4)]
+
+
 def pvls_hole(d, w):
     h = PVLS_MOD / 2
     return (d - h, d + h, w - h, w + h)
@@ -722,6 +745,55 @@ def deck_holes():
 
 
 # ── Assemble ──────────────────────────────────────────────────────────────────
+# ── Animations ────────────────────────────────────────────────────────────────
+# Rotations are added to each bone's rest rotation; positions are in model px. Opening clips
+# hold their last frame; play them forward to open and backward to close.
+ESSM_MODULES = (0, 1, 2, 6, 7, 8)          # PVLS modules the ESSM launches from (data ShootPos)
+
+
+def _keys(t1, v, t0=0.0, steps=6):
+    out = {}
+    for i in range(steps + 1):
+        f = i / steps
+        e = f * f * (3 - 2 * f)
+        out[f"{t0 + (t1 - t0) * f:.3f}".rstrip("0").rstrip(".") or "0"] = [round(x * e, 3) for x in v]
+    return out
+
+
+def animations():
+    anims = {}
+    cps = {}
+    for i, _, w in cps_tubes():
+        rot = [0, 0, (1 if w > 0 else -1) * CPS_HATCH_OPEN]
+        anims[f"animation.cps_hatch{i}.open"] = {"loop": "hold_on_last_frame", "animation_length": 1.2,
+                                                 "bones": {f"move_cpsHatch{i}": {"rotation": _keys(1.2, rot)}}}
+        cps[f"move_cpsHatch{i}"] = {"rotation": _keys(1.2, rot)}
+    anims["animation.cps.open"] = {"loop": "hold_on_last_frame", "animation_length": 1.2, "bones": cps}
+    groups = {}
+    for mi, group, _, _, side in pvls_modules():
+        rot = [0, 0, side * PVLS_HATCH_OPEN]
+        anims[f"animation.pvls_hatch{mi}.open"] = {"loop": "hold_on_last_frame", "animation_length": 0.8,
+                                                   "bones": {f"move_pvlsHatch{mi}": {"rotation": _keys(0.8, rot)}}}
+        groups.setdefault(group, {})[f"move_pvlsHatch{mi}"] = {"rotation": _keys(0.8, rot)}
+    for group, bones in groups.items():
+        anims[f"animation.{group}.open"] = {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": bones}
+    # SBW plays animation.<weapon>.fire.<i> for a shot from launch position i (plain .fire for
+    # i = 0): the hatch over that ESSM cell pops open while the missile leaves, then shuts
+    for i, (mi, side) in enumerate(essm_cell_modules()):
+        a = side * PVLS_HATCH_OPEN
+        clip = {"animation_length": 1.8, "bones": {f"move_pvlsHatch{mi}": {"rotation": {
+            "0": [0, 0, 0], "0.25": [0, 0, a], "1.4": [0, 0, a], "1.8": [0, 0, 0]}}}}
+        anims["animation.essm.fire" + (f".{i}" if i else "")] = clip
+    # hangar door: the two leaves slide apart sideways into the wall pockets
+    slide = HANGAR_LEAF_SLIDE * PX
+    anims["animation.hangar_door.open"] = {"loop": "hold_on_last_frame", "animation_length": 2.5, "bones": {
+        "move_hangarDoorL": {"position": _keys(2.5, [slide, 0, 0])},
+        "move_hangarDoorR": {"position": _keys(2.5, [-slide, 0, 0])}}}
+    anims["animation.stern_door.open"] = {"loop": "hold_on_last_frame", "animation_length": 3.0, "bones": {
+        "move_sternDoor": {"rotation": _keys(3.0, [-100, 0, 0])}}}
+    return {"format_version": "1.8.0", "animations": anims}
+
+
 def offset_mesh(mesh, w):
     """Copy of a mesh built on the centreline, moved sideways by w metres."""
     out = Mesh()
@@ -759,7 +831,7 @@ def material_for(bone_name):
 
 def metric(p):
     """Geo px -> painter frame in metres: x = half-breadth (port +), y = height, z = station d."""
-    return (p[0] / PX, p[1] / PX, p[2] / PX + MID)
+    return (p[0] / PX, p[1] / PX - FLOAT_RAISE, p[2] / PX + MID)
 
 
 def texture_and_uvs(bones):
@@ -773,7 +845,8 @@ def texture_and_uvs(bones):
             m.mats = [material_for(b["name"])] * len(m.polys)
             atlas.add_mesh(b["name"], m)
     atlas.pack()
-    pz.paint(atlas, os.path.join(OUT_DIR, 'zumwalt.png'))
+    os.makedirs(os.path.dirname(TEX_OUT), exist_ok=True)
+    pz.paint(atlas, TEX_OUT)
     print(f"atlas: {len(atlas.charts)} charts, {atlas.fill:.0%} of {TEX_W}x{TEX_H} used")
     for b in bones:
         m = b.pop("_mesh", None)
@@ -832,11 +905,22 @@ def build():
             "bones": bones,
         }],
     }
-    os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as f:
         json.dump(geo, f, separators=(',', ':'))
     polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
     print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+    if PREVIEW:
+        return
+    os.makedirs(os.path.dirname(ANIM_OUT), exist_ok=True)
+    with open(ANIM_OUT, 'w') as f:
+        json.dump(animations(), f, indent=1)
+    print(f"wrote {os.path.relpath(ANIM_OUT)}")
+    # Blockbench project (Generic Model format: the only Blockbench format with meshes)
+    sys.path.insert(0, os.path.join(HERE, '..', 'bbmesh'))
+    import geo_bbmodel
+    geo_bbmodel.geo_to_bbmodel(OUT, TEX_OUT, BBMODEL_OUT)
+    print(f"wrote {os.path.relpath(BBMODEL_OUT)}")
 
 
 if __name__ == '__main__':
