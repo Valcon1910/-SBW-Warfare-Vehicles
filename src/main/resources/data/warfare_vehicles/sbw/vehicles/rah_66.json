@@ -62,7 +62,7 @@
         "Transform": "Vehicle",
         "UseFixedCameraPos": true,
         "Position": [0, 2.15, 1.9],
-        "ZoomPosition": [0, 0.28, 4.6],
+        "ZoomPosition": [0, 0.45, 6.75],
         "ZoomDirection": "Barrel"
       },
       "MinPitch": -60,
