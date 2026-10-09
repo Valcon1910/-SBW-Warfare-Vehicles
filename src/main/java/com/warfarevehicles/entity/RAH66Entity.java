@@ -156,6 +156,7 @@ public class RAH66Entity extends VehicleEntity {
     @Override
     public void tick() {
         super.tick();
+        updateGear();
         shutDownWhenLanded();
         if (this.level().isClientSide()) return;
         int ticks = getStealthTicks();
@@ -241,8 +242,35 @@ public class RAH66Entity extends VehicleEntity {
         super.vehicleShoot(living, uuid, targetPos);
     }
 
+    /** The XM301 is stowed in stealth; the bay doors can't open (no Hellfire) with the gear down. */
     private boolean gunStowed(@Nullable String weaponName) {
-        return CANNON_WEAPON.equals(weaponName) && isStealthActive();
+        return CANNON_WEAPON.equals(weaponName) && isStealthActive()
+                || HELLFIRE_WEAPON.equals(weaponName) && !isGearUp();
+    }
+
+    // ── Landing gear: up above GEAR_UP_HEIGHT, down again below GEAR_DOWN_HEIGHT ──
+    public static final double GEAR_UP_HEIGHT = 6.0;
+    public static final double GEAR_DOWN_HEIGHT = 4.5;
+    private boolean gearUp;
+    private double heightAboveGround;
+
+    /** Same on server and every client: derived from the helicopter's position each tick. */
+    private void updateGear() {
+        Vec3 from = position();
+        Vec3 to = from.add(0, -(GEAR_UP_HEIGHT + 1), 0);
+        var hit = level().clip(new net.minecraft.world.level.ClipContext(from, to,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, this));
+        heightAboveGround = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? GEAR_UP_HEIGHT + 1 : from.y - hit.getLocation().y;
+        if (heightAboveGround < GEAR_DOWN_HEIGHT) gearUp = false;
+        else if (heightAboveGround > GEAR_UP_HEIGHT) gearUp = true;
+    }
+
+    public boolean isGearUp() {
+        return gearUp;
+    }
+
+    public double getHeightAboveGround() {
+        return heightAboveGround;
     }
 
     private void stealthFromWeapon(@Nullable LivingEntity living, String weaponName) {

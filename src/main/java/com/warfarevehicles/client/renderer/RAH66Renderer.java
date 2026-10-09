@@ -6,6 +6,7 @@ import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.warfarevehicles.entity.RAH66Entity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -34,6 +35,14 @@ public class RAH66Renderer extends BasicVehicleRenderer {
             setVisible(instance, "move_efams", rah66.hasEfams());
         }
         if (entity.isWreck()) return;
+
+        // The gunner's camera sits at the turret under the nose: keep the gun and sensor turret
+        // from filling the screen while that player looks through it in first person
+        Minecraft mc = Minecraft.getInstance();
+        boolean gunnerView = mc.player != null && mc.options.getCameraType().isFirstPerson()
+                && mc.player.getVehicle() == entity && entity.getSeatIndex(mc.player) == 1;
+        setVisible(instance, "turret", !gunnerView);
+        setVisible(instance, "move_flirPitch", !gunnerView);
 
         // Bay Hellfires: SBW launches position (ammo - 1) first, so missile i is still on its rail
         // while i < ammo; spent ones reappear when the weapon is reloaded.
