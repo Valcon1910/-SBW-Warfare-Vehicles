@@ -147,9 +147,14 @@ public class RAH66Entity extends VehicleEntity {
         return this.entityData.get(STEALTH_COOLDOWN);
     }
 
+    /** Ticks the helicopter has to sit still on the ground before the engine shuts down. */
+    public static final int LANDED_TICKS = 20;
+    private int landedTicks;
+
     @Override
     public void tick() {
         super.tick();
+        shutDownWhenLanded();
         if (this.level().isClientSide()) return;
         int ticks = getStealthTicks();
         if (ticks > 0) {
@@ -158,6 +163,22 @@ public class RAH66Entity extends VehicleEntity {
         }
         int cooldown = getStealthCooldown();
         if (cooldown > 0) this.entityData.set(STEALTH_COOLDOWN, cooldown - 1);
+    }
+
+    /**
+     * Once it has landed (on the ground, still, pilot not pulling the collective) the engine
+     * winds down and every rotor stops; pulling the collective starts it again as usual.
+     */
+    private void shutDownWhenLanded() {
+        boolean landed = onGround() && getDeltaMovement().horizontalDistance() < 0.05 && !forwardInputDown();
+        landedTicks = landed ? landedTicks + 1 : 0;
+        if (landedTicks <= LANDED_TICKS) return;
+        setPower(getPower() * 0.85f);
+        if (getPower() < 0.002f) {
+            setPower(0f);
+            setEngineStart(false);
+            setEngineStartOver(false);
+        }
     }
 
     @Override

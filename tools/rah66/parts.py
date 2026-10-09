@@ -423,13 +423,17 @@ def hinge_point(side, z):
     return (side * HINGE[0], HINGE[1], z)
 
 
-def build_bay_door(Mesh, side):
-    p = Part(Mesh, "hull")
+# Bone pivots of the doors (metres), filled in by the generator from the hull surface
+BAY_PIVOT = {}
+MAIN_DOOR_PIVOT = {}
+
+
+def build_bay_rails(Mesh, side):
+    """Stiffeners / missile rail beams on the inside of a bay door (the skin is cut from the hull)."""
+    p = Part(Mesh, "metal")
     s, n = bay_frame(side)
     L = math.dist(HINGE, DOOR_FOOT)
-    a0, a1 = hinge_point(side, BAY_Z0), hinge_point(side, BAY_Z1)
-    b0, b1 = add(a0, mul(s, L)), add(a1, mul(s, L))
-    p.plate([a0, a1, b1, b0], n, 0.035)
+    a0 = hinge_point(side, BAY_Z0)
     # inner stiffeners / missile rail beams
     for t in (0.20, 0.47, 0.74):
         r0 = add(add(a0, mul(s, L * t)), mul(n, 0.035))
@@ -492,7 +496,7 @@ def build_bay_missile(Mesh, side, slot):
 def bay_missile_open_front(side, slot):
     """Nose of a Hellfire with the door open (metres, parts frame): its launch point."""
     _, centre = bay_missile_centre(side, slot)
-    hx, hy = side * HINGE[0], HINGE[1]
+    hx, hy = BAY_PIVOT[side][0], BAY_PIVOT[side][1]
     ang = math.radians(BAY_OPEN_DEG) * side
     x, y = centre[0] - hx, centre[1] - hy
     return (hx + x * math.cos(ang) - y * math.sin(ang), hy + x * math.sin(ang) + y * math.cos(ang), centre[2])
@@ -504,8 +508,9 @@ def build_bay_well(Mesh, side):
     s, n = bay_frame(side)
     L = math.dist(HINGE, DOOR_FOOT)
     depth = 0.46
-    a0, a1 = hinge_point(side, BAY_Z0), hinge_point(side, BAY_Z1)
-    b0, b1 = add(a0, mul(s, L)), add(a1, mul(s, L))
+    top = BAY_PIVOT[side]
+    a0, a1 = (top[0], top[1], BAY_Z0), (top[0], top[1], BAY_Z1)
+    b0, b1 = add(hinge_point(side, BAY_Z0), mul(s, L)), add(hinge_point(side, BAY_Z1), mul(s, L))
     back = [add(q, mul(n, depth)) for q in (a0, a1, b1, b0)]
     front = [a0, a1, b1, b0]
     centre = mul(add(add(back[0], back[2]), add(front[0], front[2])), 0.25)
@@ -583,21 +588,6 @@ def build_tail_gear(Mesh):
 
 
 MAIN_DOOR_Z = (2.05, 3.05)
-
-
-def main_door_hinge(side):
-    return (side * 0.955, 1.26, MAIN_DOOR_Z[0])
-
-
-def build_main_gear_door(Mesh, side):
-    """Door over the main gear well, hinged at the chine like the bay doors."""
-    p = Part(Mesh, "hull")
-    s, n = bay_frame(side)
-    L = math.dist(HINGE, DOOR_FOOT) * 1.0
-    a0 = (side * 0.955, 1.26, MAIN_DOOR_Z[0])
-    a1 = (side * 0.955, 1.26, MAIN_DOOR_Z[1])
-    p.plate([a0, a1, add(a1, mul(s, L)), add(a0, mul(s, L))], n, 0.03)
-    return p.m
 
 
 def build_main_gear_well(Mesh, side):

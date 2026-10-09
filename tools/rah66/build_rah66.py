@@ -193,8 +193,8 @@ def loft(mesh, sections, close_front=True, close_back=True, open_top=None, holes
                 continue
             cut = [h[1:] for h in holes if h[0] == i]
             if i == 0:          # flat keel panel spans both halves
-                m0, n0 = [-p0[0], p0[1], p0[2]], [-q0[0], q0[1], q0[2]]
-                for quad in pieces(m0, p0, n0, q0, cut):
+                m1, n1 = [-p1[0], p1[1], p1[2]], [-q1[0], q1[1], q1[2]]
+                for quad in pieces(p1, m1, q1, n1, cut):
                     mesh.face_from(inside, *quad)
                 continue
             for quad in pieces(p0, p1, q0, q1, cut):
@@ -257,8 +257,9 @@ COCKPIT_OPENING = (1.70, 4.20)   # fuselage top removed between these stations (
 def build_fuselage():
     m = Mesh(uv=pt.SWATCH["hull"])
     z0, z1 = (P(d, 0)[2] for d in COCKPIT_OPENING)
-    wells = [(1, *pt.MAIN_DOOR_Z, 0.19, 1.0), (1, pt.BAY_Z0, pt.BAY_Z1, 0.19, 1.0),
-             (0, *pt.TAIL_WELL_Z, 0.25, 0.75)]
+    wells = [(p, *pt.MAIN_DOOR_Z, t0, t1) for p, t0, t1 in MAIN_DOOR_PANELS] \
+        + [(p, pt.BAY_Z0, pt.BAY_Z1, t0, t1) for p, t0, t1 in BAY_PANELS] \
+        + [(0, *pt.TAIL_WELL_Z, 0.25, 0.75)]
     loft(m, [section(r) for r in FUSELAGE], open_top=(3, z0, z1), holes=wells)
     return m
 
@@ -279,6 +280,56 @@ def shoulder_at(d):
             t = (d - a[0]) / (b[0] - a[0])
             return a[3][1] + (b[3][1] - a[3][1]) * t, corr(d, a[3][0] + (b[3][0] - a[3][0]) * t)
     raise ValueError(d)
+
+
+BAY_PANELS = ((1, 0.19, 1.0), (2, 0.0, 0.35))   # bay door: lower side wall + a strip above the chine
+MAIN_DOOR_PANELS = ((1, 0.19, 1.0),)
+
+
+def section_at(d):
+    """Half cross-section of the hull (model px) at station d, as the loft interpolates it."""
+    for a, b in zip(FUSELAGE, FUSELAGE[1:]):
+        if a[0] <= d <= b[0]:
+            t = (d - a[0]) / (b[0] - a[0])
+            sa, sb = section(a), section(b)
+            return [[p[k] + (q[k] - p[k]) * t for k in range(3)] for p, q in zip(sa, sb)]
+    raise ValueError(d)
+
+
+def hull_point(d, panel, t, side=1):
+    """Model px point on hull panel ``panel`` (t across it, 0 = lower edge) at station d."""
+    sec = section_at(d)
+    p = [sec[panel][k] + (sec[panel + 1][k] - sec[panel][k]) * t for k in range(3)]
+    return [p[0] * side, p[1], p[2]]
+
+
+def hull_patch(panels, d0, d1, side):
+    """The piece of hull skin cut out by a door: same facets as the hull, so it closes flush."""
+    m = Mesh(uv=pt.SWATCH["hull"])
+    ds = [d0] + [r[0] for r in FUSELAGE if d0 < r[0] < d1] + [d1]
+    for da, db in zip(ds, ds[1:]):
+        for panel, t0, t1 in panels:
+            quad = [hull_point(da, panel, t0, side), hull_point(db, panel, t0, side),
+                    hull_point(db, panel, t1, side), hull_point(da, panel, t1, side)]
+            mid = hull_point((da + db) / 2, panel, (t0 + t1) / 2, side)
+            m.face(*quad, out=[mid[0], mid[1] - 20.0, 0.0])
+    return m
+
+
+def door_hinge(panels, d0, d1, side):
+    """Metric hinge point on the door's top edge (bone pivot; the hinge axis runs along z)."""
+    panel, _, t1 = panels[-1]
+    a, b = hull_point(d0, panel, t1, side), hull_point(d1, panel, t1, side)
+    return ((a[0] + b[0]) / 2 / PX, (a[1] + b[1]) / 2 / PX, d0)
+
+
+def merge(*meshes):
+    out = Mesh(uv=pt.SWATCH["hull"])
+    for m in meshes:
+        for poly, mat in zip(m.polys, m.mats):
+            out.uv = pt.SWATCH[mat]
+            out.face(*[m.positions[v[0]] for v in poly])
+    return out
 
 
 # ── Rotor pylon fairing (static part of the mast; hub/blades are stage 3) ───
@@ -459,6 +510,11 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None, cubes=None):
 def build():
     M = Mesh
     px = pt.to_px
+    for side in (1, -1):
+        pt.BAY_PIVOT[side] = door_hinge(BAY_PANELS, pt.BAY_Z0, pt.BAY_Z1, side)
+        pt.MAIN_DOOR_PIVOT[side] = door_hinge(MAIN_DOOR_PANELS, *pt.MAIN_DOOR_Z, side)
+    bay_door = {side: merge(hull_patch(BAY_PANELS, pt.BAY_Z0, pt.BAY_Z1, side), pt.build_bay_rails(M, side))
+                for side in (1, -1)}
     bones = [
         bone("root"),
         bone("body", "root"),
@@ -479,12 +535,11 @@ def build():
         bone("cockpit_crew", "cockpit", mesh=ck.build_cockpit(M, shoulder_at)),
         bone("cockpit_screens", "cockpit", cubes=ck.build_screens()),
 
-        # Canopy: fixed windscreen and aft fairing; one hood per crew station hinged on the
+        # Canopy: aft fairing; one hood per crew station (the pilot's includes the windscreen), hinged on the
         # right sill. Bones ending in "Glass" are drawn in the addon's late translucent pass.
-        bone("canopy", "root", mesh=ck.windscreen_frame(M)),
+        bone("canopy", "root"),
         bone("canopy_fairing", "canopy", mesh=ck.build_rear_fairing(M, loft)),
-        bone("move_windscreenGlass", "root", mesh=ck.windscreen_glass(M)),
-    ] + hood_bones(M, "Front", ck.WS_TOP, ck.DIVIDER, lower_front=ck.FRONT) \
+    ] + hood_bones(M, "Front", ck.FRONT, ck.DIVIDER) \
       + hood_bones(M, "Rear", ck.DIVIDER, ck.REAR) + [
 
         # Main rotor: mast tilted 5 deg forward; move_propeller spins about its local Y
@@ -508,12 +563,12 @@ def build():
         bone("move_gunBarrels", "barrel", pivot=px(pt.barrel_pivot()), mesh=pt.build_gun_barrels(M)),
         bone("flare", "barrel", pivot=px((0, pt.TRUNNION_H, pt.MUZZLE_Z))),
 
-        # IRAMS bays: doors hinge on the chine; missiles ride on the inside of each door
-        bone("move_bayDoorL", "root", pivot=px(pt.hinge_point(1, pt.BAY_Z0)), mesh=pt.build_bay_door(M, 1)),
-        bone("move_bayDoorR", "root", pivot=px(pt.hinge_point(-1, pt.BAY_Z0)), mesh=pt.build_bay_door(M, -1)),
+        # IRAMS bays: doors (lower wall + strip above the chine) hinge on their top edge; missiles ride on the inside of each door
+        bone("move_bayDoorL", "root", pivot=px(pt.BAY_PIVOT[1]), mesh=bay_door[1]),
+        bone("move_bayDoorR", "root", pivot=px(pt.BAY_PIVOT[-1]), mesh=bay_door[-1]),
     ] + [
         bone(f"move_hellfire{i}", "move_bayDoorL" if side > 0 else "move_bayDoorR",
-             pivot=px(pt.hinge_point(side, pt.BAY_Z0)), mesh=pt.build_bay_missile(M, side, slot))
+             pivot=px(pt.BAY_PIVOT[side]), mesh=pt.build_bay_missile(M, side, slot))
         for i, (side, slot) in enumerate(pt.HELLFIRE_ORDER)
     ] + [
 
@@ -527,9 +582,9 @@ def build():
         bone("move_gearMainR", "root", pivot=px(pt.mirror(pt.MAIN_PIVOT)), mesh=pt.build_main_gear(M, -1)),
         bone("move_gearTail", "root", pivot=px(pt.TAIL_PIVOT), mesh=pt.build_tail_gear(M)),
         # bind pose = gear down, so the well doors rest open
-        dict(bone("move_gearDoorL", "root", pivot=px(pt.main_door_hinge(1)), mesh=pt.build_main_gear_door(M, 1)),
+        dict(bone("move_gearDoorL", "root", pivot=px(pt.MAIN_DOOR_PIVOT[1]), mesh=hull_patch(MAIN_DOOR_PANELS, *pt.MAIN_DOOR_Z, 1)),
              rotation=[0, 0, pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
-        dict(bone("move_gearDoorR", "root", pivot=px(pt.main_door_hinge(-1)), mesh=pt.build_main_gear_door(M, -1)),
+        dict(bone("move_gearDoorR", "root", pivot=px(pt.MAIN_DOOR_PIVOT[-1]), mesh=hull_patch(MAIN_DOOR_PANELS, *pt.MAIN_DOOR_Z, -1)),
              rotation=[0, 0, -pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
         dict(bone("move_gearDoorTL", "root", pivot=px(pt.tail_door_hinge(1, keel_at)),
                   mesh=pt.build_tail_gear_door(M, 1, keel_at)), rotation=[0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ_LEFT]),

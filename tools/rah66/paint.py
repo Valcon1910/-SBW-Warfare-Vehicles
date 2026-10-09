@@ -142,13 +142,55 @@ def crisp(field, value=0.0):
     return (f >= -thr) & (f < thr)
 
 
+def _snap(g, field, value, keep=None):
+    """Where a level line runs (almost) along a texel row or column of the chart, returns that
+    row/column index ("row"/"col", k); otherwise None. Charts are planar with u along the
+    fuselage, so height and station lines are straight in the texture: drawing them as one exact
+    row/column keeps them free of the 1-texel step a slightly sloping level line would get."""
+    m = crisp(field, value)
+    if keep is not None:
+        m &= keep
+    if not m.any():
+        return None
+    for kind, idx in (("row", g.iy), ("col", g.ix)):
+        v = idx[m]
+        if v.max() - v.min() <= 2:
+            return kind, int(round(float(np.median(v))))
+    return None
+
+
+def straight(g, field, value, keep=None):
+    """crisp() snapped to one texel row/column when the line runs along the chart axes."""
+    s = _snap(g, field, value, keep)
+    m = crisp(field, value) if keep is None else crisp(field, value) & keep
+    if s is None or not m.any():
+        return m
+    kind, k = s
+    idx, other = (g.iy, g.ix) if kind == "row" else (g.ix, g.iy)
+    lo, hi = other[m].min(), other[m].max()
+    return (idx == k) & (other >= lo) & (other <= hi)
+
+
 def rect_outline(g, d0, d1, h0, h1, side):
-    """Outline of an access panel given in (station, height) on a fuselage side."""
+    """Outline of an access panel given in (station, height) on a fuselage side, drawn as an
+    exact texel rectangle where the chart allows it."""
     z, y = g.z, g.y
+    ok = side_ok(g, side)
     zin = (z > d0) & (z < d1)
     yin = (y > h0) & (y < h1)
+    snaps = [_snap(g, y, h0, zin & ok), _snap(g, y, h1, zin & ok), _snap(g, z, d0, yin & ok), _snap(g, z, d1, yin & ok)]
+    if all(s is not None for s in snaps):
+        kinds = {s[0] for s in snaps[:2]}, {s[0] for s in snaps[2:]}
+        if len(kinds[0]) == 1 and len(kinds[1]) == 1 and kinds[0] != kinds[1]:
+            (hk, r0), (_, r1), (_, c0), (_, c1) = snaps
+            rows, cols = (g.iy, g.ix) if hk == "row" else (g.ix, g.iy)
+            r0, r1 = sorted((r0, r1))
+            c0, c1 = sorted((c0, c1))
+            inr = (rows >= r0) & (rows <= r1)
+            inc = (cols >= c0) & (cols <= c1)
+            return (((rows == r0) | (rows == r1)) & inc) | (((cols == c0) | (cols == c1)) & inr)
     m = ((crisp(y, h0) | crisp(y, h1)) & zin) | ((crisp(z, d0) | crisp(z, d1)) & yin)
-    return m & side_ok(g, side)
+    return m & ok
 
 
 def stamp(g, centre, right, normal, bitmap, scale=1, max_depth=0.3):
@@ -204,7 +246,7 @@ PYLON_JOINTS = [4.95, 6.20]
 ACCESS_PANELS = [   # (d0, d1, h0, h1, side)
     (0.50, 1.05, 0.76, 1.06, 0),      # nose avionics bays
     (3.25, 4.05, 0.74, 1.14, 0),      # ammunition / avionics bay
-    (4.75, 6.10, 1.42, 1.78, 0),      # engine bay access above the weapon bays
+    (4.75, 6.10, 1.64, 1.86, 0),      # engine bay access above the weapon bays
     (7.00, 7.75, 1.36, 1.68, 0),
     (8.60, 9.60, 1.36, 1.64, 0),
     (2.10, 2.95, 1.30, 1.62, 0),      # cockpit side panel under the sill
@@ -236,22 +278,21 @@ def hull(g, bone):
     rivets = np.zeros(x.shape, bool)
     joints = {"body_fuselage": FUSELAGE_JOINTS, "body_pylon": PYLON_JOINTS}.get(bone, [])
     for d in joints:
-        lines |= crisp(z, d)
+        lines |= straight(g, z, d)
         for off in (-0.04, 0.04):                       # rivet rows beside the joints, every 4 texels
-            rivets |= crisp(z, d + off) & (g.iy % 4 == 0)
+            rivets |= straight(g, z, d + off) & (g.iy % 4 == 0)
     if bone == "body_fuselage":
         for d0, d1, h0, h1, side in ACCESS_PANELS:
             for s in ((LEFT, RIGHT) if side == 0 else (side,)):
                 lines |= rect_outline(g, d0, d1, h0, h1, s)
         # longitudinal joints along the lower side and the boom
-        lines |= crisp(y, 1.02) & (z > 0.7) & (z < 4.30) & side_ok(g, 0)
-        lines |= crisp(y, 1.05) & (z > 6.90) & (z < 10.6) & side_ok(g, 0)
+        lines |= straight(g, y, 1.02, (z > 0.7) & (z < 4.30) & side_ok(g, 0))
+        lines |= straight(g, y, 1.05, (z > 6.90) & (z < 10.6) & side_ok(g, 0))
     if bone.startswith("move_bayDoor"):
         side = LEFT if bone.endswith("L") else RIGHT
         out = (n[0] * side > 0.2)
-        lines |= rect_outline(g, 4.38, 6.37, 0.78, 1.20, side) & out
-        for d in (5.04, 5.72):
-            lines |= crisp(z, d) & out & (y > 0.78) & (y < 1.20)
+        for d in (5.04, 5.72):                          # door stiffener joints
+            lines |= straight(g, z, d, out)
     col[lines] *= 0.62
     col[rivets & ~lines] *= 1.06
 
@@ -269,13 +310,8 @@ def hull(g, bone):
             col[slot] = np.array([18, 18, 17])
     if bone == "body_fin":
         for s in (LEFT, RIGHT):
-            m = stamp(g, (s * 0.1, 2.66, 11.80), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("94-0327", FONT3x5), scale=2)
+            m = stamp(g, (s * 0.1, 2.66, 11.80), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("025", FONT3x5), scale=3)
             col[m] = MARKING
-    if bone == "body_shroud":
-        # subdued red warning ring around the fan duct, both sides
-        r = np.hypot(z - 11.53, y - 1.35)
-        ring = crisp(r, 0.80) & side_ok(g, 0)
-        col[ring] = np.array([120, 40, 34])
     for centre, side, wpx, nlines, seed in STENCILS:
         if bone != "body_fuselage":
             continue

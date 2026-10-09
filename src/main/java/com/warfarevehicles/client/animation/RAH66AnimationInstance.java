@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@code animation.gear.retract}: up above {@value #GEAR_UP_HEIGHT} m, down again below
  *       {@value #GEAR_DOWN_HEIGHT} m.</li>
  *   <li>{@code animation.canopy_front.open} / {@code animation.canopy_rear.open}: both hoods stand
- *       open while the helicopter is parked (on the ground, still, rotor stopped); otherwise the
+ *       open once the helicopter has landed (on the ground and still for a second); otherwise the
  *       hood over a seat opens for a moment when someone gets in or out of it.</li>
  * </ul>
  */
@@ -35,10 +35,9 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
     static final double GEAR_UP_HEIGHT = 6.0;
     static final double GEAR_DOWN_HEIGHT = 4.5;
     private static final int CANOPY_OPEN_TICKS = 50;
-    /** Parked = on the ground, not moving, rotor (nearly) stopped: both canopies stand open. */
+    /** Landed = on the ground and still for a second: both canopies open (the engine shuts down too). */
     private static final double PARKED_HEIGHT = 0.5;
-    private static final double PARKED_SPEED = 0.02;
-    private static final float PARKED_ROTOR = 0.05f;
+    private static final double PARKED_SPEED = 0.05;
     private static final int PILOT = 0;
     private static final int GUNNER = 1;
 
@@ -48,6 +47,7 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
     private boolean gearUp;
     private final Entity[] seated = new Entity[2];
     private final int[] canopyTimer = new int[2];
+    private int stillTicks;
 
     public RAH66AnimationInstance(VehicleEntity vehicle, ResourceLocation location) {
         super(vehicle, location);
@@ -80,9 +80,9 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
         else if (height > GEAR_UP_HEIGHT) gearUp = true;
         setState(GEAR_RETRACT, gearUp, instant);
 
-        boolean parked = height < PARKED_HEIGHT
-                && vehicle.getDeltaMovement().horizontalDistance() < PARKED_SPEED
-                && Math.abs(vehicle.getSynchedPropellerRot()) < PARKED_ROTOR;
+        boolean still = height < PARKED_HEIGHT && vehicle.getDeltaMovement().horizontalDistance() < PARKED_SPEED;
+        stillTicks = still ? stillTicks + 1 : 0;
+        boolean parked = still && (instant || stillTicks > RAH66Entity.LANDED_TICKS);
         updateCanopy(PILOT, pilot, CANOPY_FRONT, parked, instant);
         updateCanopy(GUNNER, gunner, CANOPY_REAR, parked, instant);
     }

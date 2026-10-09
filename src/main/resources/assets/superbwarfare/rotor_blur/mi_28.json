@@ -1,6 +1,0 @@
-{
-  "rotors": [
-    { "bone": "move_propeller", "axis": "y", "radius": 122.4, "inner": 12, "offset": [0, 6.8, 0] },
-    { "bone": "move_tailPropeller", "axis": "x", "radius": 28.6, "inner": 3, "offset": [-9.1, 0, 0], "alpha": 0.6 }
-  ]
-}
