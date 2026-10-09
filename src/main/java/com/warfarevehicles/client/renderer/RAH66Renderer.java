@@ -28,7 +28,7 @@ public class RAH66Renderer extends BasicVehicleRenderer {
                                          float entityYaw, float partialTicks) {
         super.transformCustomModelPart(entity, instance, poseStack, entityYaw, partialTicks);
 
-        // Optional fits, toggled per helicopter (NBT MastRadar / Efams)
+        // Optional fits, toggled per helicopter (NBT MastRadar / NoEfams)
         if (entity instanceof RAH66Entity rah66) {
             setVisible(instance, "move_mastRadar", rah66.hasMastRadar());
             setVisible(instance, "move_efams", rah66.hasEfams());

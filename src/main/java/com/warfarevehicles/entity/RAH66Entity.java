@@ -43,7 +43,7 @@ public class RAH66Entity extends VehicleEntity {
     private static final EntityDataAccessor<Integer> STEALTH_COOLDOWN =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.INT);
 
-    /** Optional fits: Longbow mast radar and EFAMS stub wings (NBT "MastRadar" / "Efams"). */
+    /** Optional fits: Longbow mast radar and EFAMS stub wings, fitted by default (NBT "MastRadar" / "NoEfams"). */
     private static final EntityDataAccessor<Boolean> MAST_RADAR =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> EFAMS =
@@ -100,7 +100,7 @@ public class RAH66Entity extends VehicleEntity {
         this.entityData.define(STEALTH_TICKS, 0);
         this.entityData.define(STEALTH_COOLDOWN, 0);
         this.entityData.define(MAST_RADAR, false);
-        this.entityData.define(EFAMS, false);
+        this.entityData.define(EFAMS, true);
         stealthDataDefined = true;
     }
 
@@ -125,14 +125,14 @@ public class RAH66Entity extends VehicleEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.entityData.set(MAST_RADAR, tag.getBoolean("MastRadar"));
-        this.entityData.set(EFAMS, tag.getBoolean("Efams"));
+        this.entityData.set(EFAMS, !tag.getBoolean("NoEfams"));
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("MastRadar", hasMastRadar());
-        tag.putBoolean("Efams", hasEfams());
+        tag.putBoolean("NoEfams", !hasEfams());
     }
 
     public boolean isStealthActive() {
