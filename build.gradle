@@ -161,6 +161,9 @@ dependencies {
     implementation fg.deobf("blank:cloth-config-forge:11.1.106")
     implementation fg.deobf("blank:simplebedrockmodel:2.5.1-forge-mc1.20.1")
     minecraftLibrary "blank:rhino:1.8.1-SNAPSHOT"
+    // MAE (animation maths) is bundled inside SimpleBedrockModel and loaded from there at runtime;
+    // only needed to compile against SBW's Bedrock model classes.
+    compileOnly "blank:mae:1.1.4"
     // SuperB Warfare 0.8.9+ is written in Kotlin and needs Kotlin for Forge at runtime.
     implementation 'thedarkcolour:kotlinforforge:4.12.0'
 

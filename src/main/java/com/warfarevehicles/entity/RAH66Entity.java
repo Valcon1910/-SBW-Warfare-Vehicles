@@ -3,7 +3,7 @@ package com.warfarevehicles.entity;
 import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.SeatInfo;
-import com.atsuishio.superbwarfare.entity.vehicle.base.GeoVehicleEntity;
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.init.ModEntities;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-public class RAH66Entity extends GeoVehicleEntity {
+public class RAH66Entity extends VehicleEntity {
 
     /** Badge drawn on this vehicle's container (crate) item. */
     @Override
@@ -41,6 +41,12 @@ public class RAH66Entity extends GeoVehicleEntity {
     /** Lock-on / radar detection range multiplier while stealthed (SW's stealth mechanic). */
     private static final double STEALTH_TRACK_MULTIPLIER = 0.05;
 
+    /**
+     * SW's VehicleEntity calls {@link #computed()} from inside defineSynchedData, before our
+     * own data entries exist. Left false (no initializer) until they are defined.
+     */
+    private boolean stealthDataDefined;
+
     private DefaultVehicleData trackedData;
     private double baseTrackMultiplier = 1.0;
 
@@ -59,6 +65,7 @@ public class RAH66Entity extends GeoVehicleEntity {
         this.entityData.define(STEALTH, false);
         this.entityData.define(STEALTH_TICKS, 0);
         this.entityData.define(STEALTH_COOLDOWN, 0);
+        stealthDataDefined = true;
     }
 
     /** Activates stealth if it is off cooldown. Server side only. */
@@ -108,6 +115,7 @@ public class RAH66Entity extends GeoVehicleEntity {
     @Override
     public DefaultVehicleData computed() {
         DefaultVehicleData data = super.computed();
+        if (!stealthDataDefined) return data;
         if (data != trackedData) {
             trackedData = data;
             baseTrackMultiplier = data.trackDistanceMultiply;

@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""
+Generates the RAH-66 Comanche Bedrock model (SBW bedrock vehicle format) from
+measured cross-sections, so the faceted stealth shape stays exact and can be
+regenerated after tweaks.
+
+Units: 1 block = 1 m = 16 model px (real size).
+Model axes (Bedrock / SBW convention): +Y up, nose toward -Z, origin on the
+ground directly under the main-rotor axis.
+
+Stations come from the dimensioned Boeing-Sikorsky three-view (fuselage
+13.064 m, overall 14.295 m, max width 1.94 m, fan 1.37 m, rotor 11.9 m),
+measured off the drawing at 52.4 px/m relative to the static ground line, and
+cross-checked against the reference photos.
+
+Run:  python3 tools/rah66/build_rah66.py
+"""
+import json
+import math
+import os
+
+PX = 16.0                      # model px per metre
+ROTOR_STATION = 5.40           # rotor axis, metres behind the nose tip
+FUSELAGE_LENGTH = 13.064
+HUB_TOP = 3.37                 # overall height (spec)
+
+OUT = os.path.join(os.path.dirname(__file__), '..', '..',
+                   'src/main/resources/assets/warfare_vehicles/models/bedrock/vehicle/rah_66.geo.json')
+
+TEX_W = TEX_H = 512
+
+
+def P(d, h, w=0.0):
+    """Station coords (d m behind nose, h m above ground, w m to the side) -> model px."""
+    return [round(w * PX, 4), round(h * PX, 4), round((d - ROTOR_STATION) * PX, 4)]
+
+
+# ── Mesh builder ──────────────────────────────────────────────────────────────
+
+class Mesh:
+    """Collects quads/triangles for one bone's poly_mesh with flat normals."""
+
+    def __init__(self, uv=(0.5, 0.5)):
+        self.positions, self.normals, self.uvs, self.polys = [], [], [], []
+        self._pos_index = {}
+        self.uv = uv
+
+    def _pos(self, p):
+        key = tuple(round(c, 4) for c in p)
+        if key not in self._pos_index:
+            self._pos_index[key] = len(self.positions)
+            self.positions.append(list(key))
+        return self._pos_index[key]
+
+    @staticmethod
+    def _normal(pts):
+        # Newell's method: robust for slightly non-planar quads.
+        nx = ny = nz = 0.0
+        for i, a in enumerate(pts):
+            b = pts[(i + 1) % len(pts)]
+            nx += (a[1] - b[1]) * (a[2] + b[2])
+            ny += (a[2] - b[2]) * (a[0] + b[0])
+            nz += (a[0] - b[0]) * (a[1] + b[1])
+        n = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        return [round(nx / n, 5), round(ny / n, 5), round(nz / n, 5)]
+
+    def face(self, *pts, flip=False, out=None):
+        """
+        Adds a polygon. ``out`` is a rough outward direction (or a point inside the solid,
+        when given as ``inside=``-style tuple via outward_from); the winding is flipped so the
+        flat normal points along it. Minecraft lights faces by these normals, so they must
+        face out of the surface.
+        """
+        pts = list(pts)
+        if flip:
+            pts.reverse()
+        if out is not None:
+            n = self._normal(pts)
+            if n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0:
+                pts.reverse()
+        # drop consecutive duplicates (degenerate nose/tail tips)
+        clean = []
+        for p in pts:
+            if not clean or any(abs(a - b) > 1e-4 for a, b in zip(p, clean[-1])):
+                clean.append(p)
+        if len(clean) > 1 and all(abs(a - b) < 1e-4 for a, b in zip(clean[0], clean[-1])):
+            clean.pop()
+        if len(clean) < 3:
+            return
+        if len(clean) > 4:
+            for i in range(1, len(clean) - 1):
+                self.face(clean[0], clean[i], clean[i + 1], out=out)
+            return
+        n_idx = len(self.normals)
+        self.normals.append(self._normal(clean))
+        u_idx = len(self.uvs)
+        self.uvs.append(list(self.uv))
+        poly = [[self._pos(p), n_idx, u_idx] for p in clean]
+        if len(poly) == 3:
+            poly.append(poly[2])          # SBW/Bedrock store triangles as degenerate quads
+        self.polys.append(poly)
+
+    def face_from(self, inside, *pts):
+        """Adds a face oriented away from ``inside`` (a point inside the solid)."""
+        c = [sum(p[k] for p in pts) / len(pts) for k in range(3)]
+        self.face(*pts, out=[c[k] - inside[k] for k in range(3)])
+
+    def mirrored_face(self, *pts, inside=None):
+        """Adds a face and its mirror across the centre plane (x -> -x)."""
+        mirror = [[-p[0], p[1], p[2]] for p in pts]
+        if inside is None:
+            self.face(*pts)
+            self.face(*mirror, flip=True)
+        else:
+            self.face_from(inside, *pts)
+            self.face_from([-inside[0], inside[1], inside[2]], *mirror)
+
+    def to_json(self):
+        return {"normalized_uvs": True, "positions": self.positions, "normals": self.normals,
+                "uvs": self.uvs, "polys": self.polys}
+
+
+def loft(mesh, sections, close_front=True, close_back=True):
+    """
+    Lofts a list of half cross-sections (right side, ordered bottom-centre -> top-centre)
+    into a closed, mirrored, flat-faceted hull. Each section is a list of [x,y,z] points;
+    first point has x=0 (keel centre) and last has x=0 (top centre).
+    """
+    def axis(sec):
+        ys = [p[1] for p in sec]
+        return [0.0, (min(ys) + max(ys)) / 2, sum(p[2] for p in sec) / len(sec)]
+    for a, b in zip(sections, sections[1:]):
+        ax, bx = axis(a), axis(b)
+        inside = [0.0, (ax[1] + bx[1]) / 2, (ax[2] + bx[2]) / 2]
+        for i in range(len(a) - 1):
+            p0, p1, q1, q0 = a[i], a[i + 1], b[i + 1], b[i]
+            if i == 0:          # bottom panel spans both halves
+                mesh.face_from(inside, [-p0[0], p0[1], p0[2]], [-q0[0], q0[1], q0[2]], q0, p0)
+            mesh.mirrored_face(p0, q0, q1, p1, inside=inside)
+    def cap(sec, flip):
+        ring = sec[:] + [[-p[0], p[1], p[2]] for p in reversed(sec[1:-1])]
+        centre = [0.0, sum(p[1] for p in ring) / len(ring), sum(p[2] for p in ring) / len(ring)]
+        for i in range(len(ring)):
+            mesh.face(centre, ring[i], ring[(i + 1) % len(ring)], out=[0, 0, -1 if flip else 1])
+    if close_front:
+        cap(sections[0], True)
+    if close_back:
+        cap(sections[-1], False)
+
+
+# ── Fuselage stations ─────────────────────────────────────────────────────────
+# Each row: d, (h_keel, w_keel), (h_chine, w_chine), (h_shoulder, w_shoulder), (h_top, w_top)
+# h = height above ground (gear down), w = half-width.  The chine is the sharp
+# outermost edge that runs nose-to-tail; the faces above it lean inward
+# (tumblehome) and the faces below it lean inward to the narrow flat keel.
+ATTITUDE = 0.0    # drawing is referenced to the static ground line
+
+FUSELAGE = [
+    (0.00, (0.62, 0.30), (0.98, 0.50), (1.18, 0.42), (1.28, 0.28)),
+    (0.35, (0.57, 0.37), (1.04, 0.62), (1.32, 0.50), (1.42, 0.32)),
+    (0.70, (0.56, 0.42), (1.09, 0.70), (1.44, 0.53), (1.54, 0.36)),
+    (1.18, (0.56, 0.47), (1.15, 0.78), (1.58, 0.55), (1.66, 0.42)),
+    (1.90, (0.56, 0.52), (1.22, 0.86), (1.74, 0.58), (1.80, 0.50)),
+    (3.00, (0.56, 0.57), (1.28, 0.95), (1.84, 0.62), (1.88, 0.56)),
+    (4.20, (0.56, 0.58), (1.30, 0.97), (1.92, 0.64), (1.96, 0.58)),
+    (4.55, (0.56, 0.58), (1.31, 0.97), (1.96, 0.64), (2.02, 0.56)),
+    (5.40, (0.56, 0.58), (1.32, 0.97), (1.98, 0.64), (2.04, 0.54)),
+    (6.30, (0.58, 0.58), (1.33, 0.97), (1.96, 0.62), (2.02, 0.50)),
+    (6.90, (0.60, 0.56), (1.33, 0.94), (1.94, 0.58), (1.98, 0.44)),
+    (8.20, (0.63, 0.44), (1.32, 0.73), (1.80, 0.44), (1.88, 0.30)),
+    (9.40, (0.65, 0.31), (1.30, 0.52), (1.74, 0.34), (1.84, 0.20)),
+    (10.60, (0.66, 0.19), (1.28, 0.32), (1.70, 0.24), (1.78, 0.12)),
+    (11.30, (0.64, 0.16), (1.25, 0.26), (1.62, 0.22), (1.70, 0.10)),
+]
+
+
+def corr(d, h):
+    return h + (d - ROTOR_STATION) * ATTITUDE
+
+
+def section(row):
+    d, keel, chine, shoulder, top = row
+    pts = [P(d, corr(d, keel[0]), 0.0), P(d, corr(d, keel[0]), keel[1]),
+           P(d, corr(d, chine[0]), chine[1]), P(d, corr(d, shoulder[0]), shoulder[1]),
+           P(d, corr(d, top[0]), top[1]), P(d, corr(d, top[0]), 0.0)]
+    return pts
+
+
+def build_fuselage():
+    m = Mesh(uv=(0.10, 0.10))
+    loft(m, [section(r) for r in FUSELAGE])
+    return m
+
+
+# ── Canopy (stage 2: solid tinted shape; becomes glass + frame in stage 4) ───
+CANOPY = [
+    # d, sill (h, w) = fuselage shoulder,  upper chine (h, w),  roof (h, w)
+    (1.18, (1.58, 0.55), (1.64, 0.48), (1.68, 0.34)),
+    (2.20, (1.76, 0.59), (2.25, 0.52), (2.48, 0.30)),
+    (2.90, (1.82, 0.61), (2.32, 0.55), (2.56, 0.30)),
+    (3.60, (1.86, 0.63), (2.35, 0.56), (2.58, 0.30)),
+    (4.30, (1.93, 0.64), (2.36, 0.56), (2.56, 0.30)),
+    (4.62, (1.97, 0.64), (2.45, 0.54), (2.64, 0.32)),
+]
+
+
+def build_canopy():
+    m = Mesh(uv=(0.30, 0.10))
+    secs = []
+    for d, sill, mid, roof in CANOPY:
+        secs.append([P(d, corr(d, sill[0]), 0.0), P(d, corr(d, sill[0]), sill[1]),
+                     P(d, corr(d, mid[0]), mid[1]), P(d, corr(d, roof[0]), roof[1]),
+                     P(d, corr(d, roof[0]), 0.0)])
+    loft(m, secs)
+    return m
+
+
+# ── Rotor pylon fairing (static part of the mast; hub/blades are stage 3) ───
+def build_pylon():
+    m = Mesh(uv=(0.10, 0.10))
+    rows = [   # rotor pylon tower rising from the deck behind the canopy
+        (4.40, (1.98, 0.30), (2.10, 0.50), (2.15, 0.36)),
+        (4.65, (2.00, 0.58), (2.70, 0.48), (2.90, 0.36)),
+        (5.00, (2.00, 0.60), (2.80, 0.48), (2.97, 0.40)),
+        (5.80, (2.00, 0.60), (2.80, 0.48), (2.97, 0.40)),
+        (6.20, (1.98, 0.56), (2.62, 0.42), (2.78, 0.32)),
+        (6.90, (1.96, 0.48), (2.12, 0.36), (2.22, 0.24)),
+        (7.60, (1.86, 0.34), (1.96, 0.26), (2.01, 0.16)),
+        (8.20, (1.84, 0.24), (1.88, 0.18), (1.90, 0.10)),
+    ]
+    secs = []
+    for d, low, mid, top in rows:
+        secs.append([P(d, corr(d, low[0]), 0.0), P(d, corr(d, low[0]), low[1]),
+                     P(d, corr(d, mid[0]), mid[1]), P(d, corr(d, top[0]), top[1]),
+                     P(d, corr(d, top[0]), 0.0)])
+    loft(m, secs)
+    return m
+
+
+# ── Fan-in-fin shroud ─────────────────────────────────────────────────────────
+# The shroud is a thick faired disc around the fan duct that blends forward into
+# the boom and up into the fin. Its side-view outline is given as (angle, radius)
+# around the duct centre: angle 0 = straight up, increasing toward the tail.
+SHROUD_D = 11.53          # duct centre, metres behind nose
+SHROUD_H = 1.35           # duct centre height (photo attitude; corrected below)
+SHROUD_RI = 0.70          # duct radius (fan ~1.24 m)
+SHROUD_HALF_T = 0.27      # half thickness at the duct lips
+SHROUD_OUTLINE = [        # (deg, outer radius m), measured off the three-view
+    (0, 1.00), (42, 1.22), (70, 1.36), (90, 1.49), (112, 1.20), (139, 0.96),
+    (180, 0.84), (225, 1.10), (255, 1.45), (287, 1.30), (327, 1.12),
+]
+
+
+def shroud_point(angle_deg, r, w):
+    a = math.radians(angle_deg)
+    d = SHROUD_D + r * math.sin(a)
+    h = corr(d, SHROUD_H + r * math.cos(a))
+    return P(d, h, w)
+
+
+def outer_radius(angle_deg):
+    pts = SHROUD_OUTLINE + [(360, SHROUD_OUTLINE[0][1])]
+    for (a0, r0), (a1, r1) in zip(pts, pts[1:]):
+        if a0 <= angle_deg <= a1:
+            t = (angle_deg - a0) / (a1 - a0)
+            return r0 + (r1 - r0) * t
+    return pts[0][1]
+
+
+def build_shroud():
+    m = Mesh(uv=(0.10, 0.10))
+    n = 24
+    edge_t = SHROUD_HALF_T * 0.72        # chamfered rim: flat sides, faceted edge
+    for i in range(n):
+        a0, a1 = 360.0 * i / n, 360.0 * (i + 1) / n
+        r0, r1 = outer_radius(a0), outer_radius(a1)
+        for side in (1, -1):
+            # outer rim band
+            am = math.radians((a0 + a1) / 2)
+            radial = [0.0, math.cos(am), math.sin(am)]
+            m.face(shroud_point(a0, r0, side * edge_t), shroud_point(a1, r1, side * edge_t),
+                   shroud_point(a1, r1, 0), shroud_point(a0, r0, 0),
+                   out=[side * 0.3, radial[1], radial[2]])
+            # side face from rim to duct lip
+            m.face(shroud_point(a0, SHROUD_RI, side * SHROUD_HALF_T), shroud_point(a1, SHROUD_RI, side * SHROUD_HALF_T),
+                   shroud_point(a1, r1, side * edge_t), shroud_point(a0, r0, side * edge_t), out=[side, 0, 0])
+        # duct wall, facing the fan axis
+        am = math.radians((a0 + a1) / 2)
+        m.face(shroud_point(a0, SHROUD_RI, -SHROUD_HALF_T), shroud_point(a1, SHROUD_RI, -SHROUD_HALF_T),
+               shroud_point(a1, SHROUD_RI, SHROUD_HALF_T), shroud_point(a0, SHROUD_RI, SHROUD_HALF_T),
+               out=[0.0, -math.cos(am), -math.sin(am)])
+    return m
+
+
+# ── Vertical fin and T-tail ───────────────────────────────────────────────────
+def slab(m, outline, half_t, centre_w=0.0, bevel=0.6):
+    """
+    Thin faceted plate: outline is a list of (d, h) points (clockwise in side view).
+    Edges are bevelled to a knife edge, giving the angular low-observable look.
+    """
+    inner = []
+    cx = sum(p[0] for p in outline) / len(outline)
+    cy = sum(p[1] for p in outline) / len(outline)
+    for d, h in outline:
+        inner.append((cx + (d - cx) * bevel, cy + (h - cy) * bevel))
+    k = len(outline)
+    for side in (1, -1):
+        w = centre_w + side * half_t
+        core = [P(d, h, w) for d, h in inner]
+        centre = P(cx, cy, centre_w)
+        m.face(*core, out=[side, 0, 0])
+        for i in range(k):
+            a, b = outline[i], outline[(i + 1) % k]
+            ia, ib = inner[i], inner[(i + 1) % k]
+            m.face_from(centre, P(a[0], a[1], centre_w), P(b[0], b[1], centre_w),
+                        P(ib[0], ib[1], w), P(ia[0], ia[1], w))
+
+
+def build_fin():
+    m = Mesh(uv=(0.10, 0.10))
+    # photo-attitude coordinates: leading edge from the boom top to the T-tail
+    fin = [(10.34, 1.73), (12.06, 3.36), (13.00, 3.38), (12.35, 2.28), (11.60, 2.02)]
+    slab(m, [(d, corr(d, h)) for d, h in fin], 0.10, bevel=0.7)
+    return m
+
+
+def build_t_tail():
+    m = Mesh(uv=(0.10, 0.10))
+    d0, d1, h = 12.30, 13.06, 3.38
+    span = 1.40                      # half span (2.8 m)
+    ht = 0.05
+    # horizontal stabiliser: thin faceted plate, slight sweep, knife edges
+    sec = []
+    for w, sweep in ((-span, 0.10), (span, 0.10)):
+        sec.append((w, sweep))
+    # top and bottom planes with a raised centre ridge
+    def pt(d, w, dy=0.0):
+        return P(d, corr(d, h) + dy, w)
+    for s in (1, -1):
+        w_tip = s * span
+        m.face(pt(d0, 0, ht * 1.6), pt(d0 + 0.10, w_tip), pt(d1 + 0.10, w_tip), pt(d1, 0, ht * 1.6), out=[0, 1, 0])
+        m.face(pt(d0, 0, -ht), pt(d1, 0, -ht), pt(d1 + 0.10, w_tip), pt(d0 + 0.10, w_tip), out=[0, -1, 0])
+        # endplate fins, canted outward and down
+        cant = math.radians(30)
+        def ep(dd, up):
+            return P(dd, corr(dd, h) - up * math.cos(cant), s * (span + up * math.sin(cant)))
+        a0, a1 = d0 + 0.08, d1 + 0.14
+        poly = [ep(a0, 0.0), ep(a0 + 0.14, 0.38), ep(a1, 0.38), ep(a1, 0.0)]
+        m.face(*poly)
+        m.face(*poly, flip=True)
+    return m
+
+
+# ── Assemble ──────────────────────────────────────────────────────────────────
+def bone(name, parent=None, pivot=(0, 0, 0), mesh=None, cubes=None):
+    b = {"name": name, "pivot": list(pivot)}
+    if parent:
+        b["parent"] = parent
+    if mesh:
+        b["poly_mesh"] = mesh.to_json()
+    if cubes:
+        b["cubes"] = cubes
+    return b
+
+
+def build():
+    bones = [
+        bone("root"),
+        bone("body", "root"),
+        bone("body_fuselage", "body", mesh=build_fuselage()),
+        bone("body_pylon", "body", mesh=build_pylon()),
+        bone("body_shroud", "body", pivot=P(SHROUD_D, corr(SHROUD_D, SHROUD_H)), mesh=build_shroud()),
+        bone("body_fin", "body", mesh=build_fin()),
+        bone("body_t_tail", "body", mesh=build_t_tail()),
+        bone("canopy", "root"),
+        bone("canopy_shape", "canopy", mesh=build_canopy()),
+    ]
+    geo = {
+        "format_version": "1.12.0",
+        "minecraft:geometry": [{
+            "description": {
+                "identifier": "geometry.rah_66",
+                "texture_width": TEX_W,
+                "texture_height": TEX_H,
+                "visible_bounds_width": 16,
+                "visible_bounds_height": 6,
+                "visible_bounds_offset": [0, 1.5, 0],
+            },
+            "bones": bones,
+        }],
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, 'w') as f:
+        json.dump(geo, f, separators=(',', ':'))
+    polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
+    print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+
+
+if __name__ == '__main__':
+    build()

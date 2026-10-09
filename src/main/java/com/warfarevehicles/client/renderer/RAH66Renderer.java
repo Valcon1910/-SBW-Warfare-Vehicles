@@ -1,22 +1,39 @@
 package com.warfarevehicles.client.renderer;
 
+import com.atsuishio.superbwarfare.client.model.entity.VehicleModelInstance;
+import com.atsuishio.superbwarfare.client.renderer.entity.BasicVehicleRenderer;
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.warfarevehicles.client.model.RAH66Model;
-import com.warfarevehicles.entity.RAH66Entity;
-import com.atsuishio.superbwarfare.client.renderer.entity.VehicleRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
+import net.minecraft.util.Mth;
 
-public class RAH66Renderer extends VehicleRenderer<RAH66Entity> {
+/**
+ * Renders the RAH-66 through SBW's Bedrock vehicle pipeline. The model, texture and
+ * animation file come from {@code assets/warfare_vehicles/sbw/vehicles/rah_66.json};
+ * this class only drives the parts SBW doesn't move on its own (same pattern as
+ * SBW's Mi-28 renderer).
+ */
+public class RAH66Renderer extends BasicVehicleRenderer {
 
     public RAH66Renderer(EntityRendererProvider.Context context) {
-        super(context, new RAH66Model());
+        super(context);
     }
 
     @Override
-    public void scaleModelForRender(float widthScale, float heightScale, PoseStack poseStack,
-                                    RAH66Entity animatable, BakedGeoModel model,
-                                    boolean isReRender, float partialTick, int packedLight, int packedOverlay) {
-        poseStack.scale(2.0f, 2.0f, 2.0f);
+    public void transformCustomModelPart(VehicleEntity entity, VehicleModelInstance instance, PoseStack poseStack,
+                                         float entityYaw, float partialTicks) {
+        super.transformCustomModelPart(entity, instance, poseStack, entityYaw, partialTicks);
+        if (entity.isWreck()) return;
+
+        float rotor = Mth.lerp(partialTicks, entity.getPropellerRotO(), entity.getPropellerRot());
+
+        // Main rotor turns counter-clockwise seen from above (US convention).
+        BoneState mainRotor = instance.getBone("move_propeller");
+        if (mainRotor != null) mainRotor.rotation.rotateY(-rotor);
+
+        // Fan-in-fin: fan axis is lateral; the fan runs ~4.5x main-rotor speed.
+        BoneState fan = instance.getBone("move_tailPropeller");
+        if (fan != null) fan.rotation.rotateX(4.5f * rotor);
     }
 }
