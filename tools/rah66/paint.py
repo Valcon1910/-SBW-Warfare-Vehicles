@@ -313,7 +313,7 @@ def hull(g, bone):
             col[slot] = np.array([18, 18, 17])
     if bone == "body_fin":
         for s in (LEFT, RIGHT):
-            m = stamp(g, (s * 0.1, 2.62, 11.66), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("025", FONT3x5), scale=3)
+            m = stamp(g, (s * 0.1, 2.98, 12.22), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("025", FONT3x5), scale=2)
             col[m] = MARKING
     for centre, side, wpx, nlines, seed in STENCILS:
         if bone != "body_fuselage":
