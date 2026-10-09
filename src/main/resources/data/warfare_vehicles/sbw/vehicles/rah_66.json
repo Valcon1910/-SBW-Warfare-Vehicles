@@ -173,25 +173,15 @@
       }
     },
     "StealthMode": {
-      "AmmoType": "superbwarfare:small_rocket",
       "Icon": "warfare_vehicles:textures/overlay/vehicle/weapon/icons/stealth_mode.png",
+      "Name": "weapon.warfare_vehicles.stealth_mode",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
-      "Magazine": 1,
-      "EmptyReloadTime": 300,
-      "Projectile": "superbwarfare:small_rocket",
-      "Name": "weapon.warfare_vehicles.stealth_mode",
-      "Damage": 0,
-      "ExplosionDamage": 0,
-      "ExplosionRadius": 0,
-      "Velocity": 1,
+      "AmmoCostPerShoot": 0,
       "RPM": 60,
-      "Spread": 0,
       "SoundInfo": {
         "Fire1P": "superbwarfare:into_missile",
         "Fire3P": "superbwarfare:into_missile",
-        "VehicleReload3p": "superbwarfare:missile_reload",
-        "VehicleReloadSoundTime": 5,
         "Change": "superbwarfare:into_missile"
       },
       "ShootPos": {

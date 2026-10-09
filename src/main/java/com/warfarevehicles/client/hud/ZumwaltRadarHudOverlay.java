@@ -2,6 +2,7 @@ package com.warfarevehicles.client.hud;
 
 import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -89,6 +90,7 @@ public class ZumwaltRadarHudOverlay {
                          || ve.getVehicleType() == VehicleType.AIRPLANE
                          || ve.getVehicleType() == VehicleType.DRONE
                          || ve.getVehicleType() == VehicleType.BOAT)
+                        && !(e instanceof RAH66Entity rah && rah.isStealthActive())
                         && e != vehicle && !passengers.contains(e));
 
         for (Entity entity : entities) {

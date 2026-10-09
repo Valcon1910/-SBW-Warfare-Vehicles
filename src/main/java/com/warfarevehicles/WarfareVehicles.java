@@ -12,20 +12,16 @@ import com.warfarevehicles.client.renderer.projectile.Rim174MissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.TomahawkMissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.VlAsrocMissileRenderer;
 import com.warfarevehicles.client.screens.ZumwaltHeliSpawnerScreen;
-import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.init.ModCreativeTabs;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.init.ModItems;
 import com.warfarevehicles.init.ModMenuTypes;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -58,31 +54,6 @@ public class WarfareVehicles {
         event.add(ModEntities.JETSKI);
         event.add(ModEntities.RAH66);
         event.add(ModEntities.ZUMWALT);
-    }
-
-    @SuppressWarnings("unused")
-    @Mod.EventBusSubscriber(modid = MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-    public static class ForgeEvents {
-
-        /**
-         * Intercepts projectiles fired by the RAH-66's Stealth Mode weapon.
-         * The weapon shoots upward from ShootPos [0, 3.0, 0] in vehicle space,
-         * so the projectile's Y will be ≥ 2.5 blocks above the vehicle — well above
-         * any other weapon on the helicopter. We cancel the spawn and activate stealth.
-         */
-        @SubscribeEvent
-        public static void onEntityJoin(EntityJoinLevelEvent event) {
-            if (event.getLevel().isClientSide()) return;
-            Entity entity = event.getEntity();
-            if (!(entity instanceof Projectile projectile)) return;
-            Entity owner = projectile.getOwner();
-            if (!(owner instanceof RAH66Entity rah66)) return;
-            double relativeY = entity.getY() - owner.getY();
-            if (relativeY > 2.0) {
-                event.setCanceled(true);
-                rah66.activateStealth();
-            }
-        }
     }
 
     @SuppressWarnings({"SpellCheckingInspection", "unused"})
