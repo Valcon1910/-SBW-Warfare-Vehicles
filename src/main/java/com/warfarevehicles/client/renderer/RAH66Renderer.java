@@ -8,6 +8,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.warfarevehicles.entity.RAH66Entity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+import com.warfarevehicles.client.animation.RAH66AnimationInstance;
 
 /**
  * Renders the RAH-66 through SBW's Bedrock vehicle pipeline. The model, texture and
@@ -33,6 +35,15 @@ public class RAH66Renderer extends BasicVehicleRenderer {
         }
         if (entity.isWreck()) return;
 
+        // While the XM301 swings aft into its fairing it stops following the gunner's aim
+        if (entity.getAnimationInstance() instanceof RAH66AnimationInstance anim) {
+            float stowed = Mth.clamp(anim.gunStowed() * 3f, 0f, 1f);
+            if (stowed > 0f) {
+                straighten(instance.getBone("turret"), stowed);
+                straighten(instance.getBone("barrel"), stowed);
+            }
+        }
+
         float rotor = Mth.lerp(partialTicks, entity.getPropellerRotO(), entity.getPropellerRot());
 
         // Main rotor turns counter-clockwise seen from above (US convention); blades are
@@ -43,6 +54,10 @@ public class RAH66Renderer extends BasicVehicleRenderer {
         // Fan-in-fin: fan axis is lateral; the fan runs ~4.5x main-rotor speed.
         BoneState fan = instance.getBone("move_tailPropeller");
         if (fan != null) fan.rotation.rotateX(4.5f * rotor);
+    }
+
+    private static void straighten(BoneState bone, float amount) {
+        if (bone != null) bone.rotation.slerp(new Quaternionf(), amount);
     }
 
     private static void setVisible(VehicleModelInstance instance, String bone, boolean visible) {

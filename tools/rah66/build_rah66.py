@@ -25,6 +25,7 @@ import parts as pt  # noqa: E402
 import cockpit as ck  # noqa: E402
 import uv_atlas as ua  # noqa: E402
 import paint as pa  # noqa: E402
+import animations as an  # noqa: E402
 
 PX = 16.0                      # model px per metre
 ROTOR_STATION = 5.40           # rotor axis, metres behind the nose tip
@@ -521,6 +522,11 @@ def build():
         json.dump(geo, f, separators=(',', ':'))
     polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
     print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+
+    anim_path = os.path.join(os.path.dirname(OUT), '..', '..', '..', 'animations', 'bedrock', 'vehicle',
+                             'rah_66.animation.json')
+    an.write(os.path.normpath(anim_path))
+    print(f"wrote {os.path.relpath(os.path.normpath(anim_path))}")
 
     # Blockbench project (Generic Model format: the only Blockbench format with meshes).
     # Edit it in Blockbench and convert back with tools/bbmesh/geo_bbmodel.py to-geo.

@@ -3,6 +3,7 @@ package com.warfarevehicles.entity;
 import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.SeatInfo;
+import com.atsuishio.superbwarfare.client.animation.entity.VehicleAnimationInstance;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.init.ModEntities;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 public class RAH66Entity extends VehicleEntity {
 
@@ -56,6 +58,26 @@ public class RAH66Entity extends VehicleEntity {
 
     private DefaultVehicleData trackedData;
     private double baseTrackMultiplier = 1.0;
+
+    /**
+     * Creates the client-side animation instance (moving gun, bays, gear, canopy). Set by the
+     * client setup so this common class never loads client-only classes on a server.
+     */
+    public static Function<VehicleEntity, VehicleAnimationInstance<VehicleEntity>> clientAnimationFactory;
+    private VehicleAnimationInstance<VehicleEntity> stateAnimations;
+    private boolean stateAnimationsCreated;
+
+    @Override
+    public VehicleAnimationInstance<VehicleEntity> getAnimationInstance() {
+        if (level().isClientSide() && clientAnimationFactory != null) {
+            if (!stateAnimationsCreated) {
+                stateAnimationsCreated = true;
+                stateAnimations = clientAnimationFactory.apply(this);
+            }
+            if (stateAnimations != null) return stateAnimations;
+        }
+        return super.getAnimationInstance();
+    }
 
     public RAH66Entity(EntityType<?> type, Level level) {
         super(type, level);

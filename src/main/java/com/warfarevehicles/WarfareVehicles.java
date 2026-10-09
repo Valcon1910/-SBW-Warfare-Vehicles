@@ -28,6 +28,10 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import com.atsuishio.superbwarfare.resource.vehicle.VehicleResource;
+import com.warfarevehicles.client.animation.RAH66AnimationInstance;
+import com.warfarevehicles.entity.RAH66Entity;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
@@ -88,6 +92,10 @@ public class WarfareVehicles {
         @SubscribeEvent
         @SuppressWarnings({"unchecked", "rawtypes"})
         public static void onClientSetup(FMLClientSetupEvent event) {
+            RAH66Entity.clientAnimationFactory = vehicle -> {
+                ResourceLocation animation = VehicleResource.compute(vehicle).getAnimation();
+                return animation == null ? null : new RAH66AnimationInstance(vehicle, animation);
+            };
             event.enqueueWork(() -> {
                 // Screen registration — a lambda (not a method reference) sidesteps the
                 // generic gap. ZumwaltHeliSpawnerScreen inherits
