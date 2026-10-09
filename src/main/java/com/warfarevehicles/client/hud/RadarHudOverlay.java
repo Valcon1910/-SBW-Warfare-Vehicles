@@ -141,27 +141,7 @@ public class RadarHudOverlay {
         graphics.drawString(mc.font, "RADAR", centerX - RADAR_RADIUS, labelY, applyAlpha(0xFF00FF55), false);
         graphics.drawString(mc.font, rangeLabel,
                 centerX + RADAR_RADIUS - mc.font.width(rangeLabel), labelY, applyAlpha(0x8800FF55), false);
-
-        // Stealth status
-        String stealth;
-        int stealthColor;
-        if (rah66.isStealthActive()) {
-            stealth = "STEALTH " + seconds(rah66.getStealthTicks());
-            stealthColor = 0xFF66CCFF;
-        } else if (rah66.getStealthCooldown() > 0) {
-            stealth = "STEALTH " + seconds(rah66.getStealthCooldown());
-            stealthColor = 0x8800FF55;
-        } else {
-            stealth = "STEALTH READY";
-            stealthColor = 0xFF00FF55;
-        }
-        graphics.drawString(mc.font, stealth, centerX - mc.font.width(stealth) / 2,
-                labelY + mc.font.lineHeight + 1, applyAlpha(stealthColor), false);
     };
-
-    private static String seconds(int ticks) {
-        return ((ticks + 19) / 20) + "s";
-    }
 
     /** Multiplies the alpha channel of an ARGB color by the current radarAlpha. */
     private static int applyAlpha(int color) {

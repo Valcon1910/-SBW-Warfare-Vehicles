@@ -28,8 +28,6 @@ public class RAH66Entity extends VehicleEntity {
         return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/aircraft.png");
     }
 
-    /** Weapon name in rah_66.json that toggles stealth instead of firing. */
-    public static final String STEALTH_WEAPON = "StealthMode";
     /** Bay missile weapon and how many rounds the doors carry (one model per round). */
     public static final String HELLFIRE_WEAPON = "Hellfire";
     public static final int BAY_HELLFIRES = 6;
@@ -51,8 +49,9 @@ public class RAH66Entity extends VehicleEntity {
     private static final EntityDataAccessor<Boolean> EFAMS =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
 
-    public static final int STEALTH_DURATION = 250; // ~12.5 seconds
-    public static final int STEALTH_COOLDOWN_TICKS = 300; // 15 s, counted from activation
+    public static final int STEALTH_DURATION = 600; // 30 s
+    /** Counted from activation: 30 s active, then 120 s before it can be used again. */
+    public static final int STEALTH_COOLDOWN_TICKS = STEALTH_DURATION + 2400;
 
     /** Lock-on / radar detection range multiplier while stealthed (SW's stealth mechanic). */
     private static final double STEALTH_TRACK_MULTIPLIER = 0.05;
@@ -209,25 +208,31 @@ public class RAH66Entity extends VehicleEntity {
         return data;
     }
 
-    // ── Stealth Mode weapon: activate stealth instead of firing a projectile ──
+    // ── Flare key (SBW's decoy key) switches stealth on instead of releasing flares ──
+
+    @Override
+    public void processInput(short keys) {
+        boolean decoyPressed = (keys & 0x40) != 0 && !decoyInputDown();
+        super.processInput(keys);
+        if (decoyPressed) activateStealth();
+    }
+
+    @Override
+    public void releaseDecoy() {
+        // no flares: the decoy key switches stealth on (processInput)
+    }
+
+    // ── Weapons that can't fire in the current state ──
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
         if (gunStowed(weaponName)) return;
-        if (STEALTH_WEAPON.equals(weaponName)) {
-            stealthFromWeapon(living, weaponName);
-            return;
-        }
         super.vehicleShoot(living, weaponName, targetPos);
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         if (gunStowed(weaponName)) return;
-        if (STEALTH_WEAPON.equals(weaponName)) {
-            stealthFromWeapon(living, weaponName);
-            return;
-        }
         super.vehicleShoot(living, weaponName, uuid, targetPos);
     }
 
@@ -235,10 +240,6 @@ public class RAH66Entity extends VehicleEntity {
     public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         String weaponName = selectedWeaponName(living);
         if (gunStowed(weaponName)) return;
-        if (STEALTH_WEAPON.equals(weaponName)) {
-            stealthFromWeapon(living, weaponName);
-            return;
-        }
         super.vehicleShoot(living, uuid, targetPos);
     }
 
@@ -273,11 +274,6 @@ public class RAH66Entity extends VehicleEntity {
         return heightAboveGround;
     }
 
-    private void stealthFromWeapon(@Nullable LivingEntity living, String weaponName) {
-        if (activateStealth()) {
-            playShootSound3p(living, weaponName);
-        }
-    }
 
     @Nullable
     private String selectedWeaponName(@Nullable LivingEntity living) {
