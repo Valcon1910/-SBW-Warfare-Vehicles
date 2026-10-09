@@ -152,10 +152,13 @@ def _snap(g, field, value, keep=None):
         m &= keep
     if not m.any():
         return None
-    for kind, idx in (("row", g.iy), ("col", g.ix)):
-        v = idx[m]
-        if v.max() - v.min() <= 2:
-            return kind, int(round(float(np.median(v))))
+    rows, cols = g.iy[m], g.ix[m]
+    dr, dc = rows.max() - rows.min(), cols.max() - cols.min()
+    # nearly axis-aligned (slope under ~1:6): draw it as one exact row/column
+    if dr <= max(2, dc / 6):
+        return "row", int(round(float(np.median(rows))))
+    if dc <= max(2, dr / 6):
+        return "col", int(round(float(np.median(cols))))
     return None
 
 
@@ -248,12 +251,12 @@ ACCESS_PANELS = [   # (d0, d1, h0, h1, side)
     (3.25, 4.05, 0.74, 1.14, 0),      # ammunition / avionics bay
     (4.75, 6.10, 1.64, 1.86, 0),      # engine bay access above the weapon bays
     (7.00, 7.75, 1.36, 1.68, 0),
-    (8.60, 9.60, 1.36, 1.64, 0),
+    (8.35, 9.25, 1.36, 1.62, 0),
     (2.10, 2.95, 1.30, 1.62, 0),      # cockpit side panel under the sill
 ]
 STENCILS = [   # (centre, side, width texels, lines, seed)
     ((0, 1.50, 3.60), LEFT, 14, 3, 1), ((0, 1.50, 3.60), RIGHT, 14, 3, 2),
-    ((0, 1.62, 6.00), LEFT, 9, 2, 3), ((0, 0.90, 7.55), LEFT, 12, 2, 4), ((0, 0.90, 7.55), RIGHT, 12, 2, 5),
+    ((0, 1.62, 6.00), LEFT, 9, 2, 3),
     ((0, 1.48, 10.20), LEFT, 10, 3, 6), ((0, 1.48, 10.20), RIGHT, 10, 3, 7),
     ((0, 0.92, 0.70), LEFT, 8, 2, 8), ((0, 0.92, 0.70), RIGHT, 8, 2, 9),
 ]
@@ -310,7 +313,7 @@ def hull(g, bone):
             col[slot] = np.array([18, 18, 17])
     if bone == "body_fin":
         for s in (LEFT, RIGHT):
-            m = stamp(g, (s * 0.1, 2.66, 11.80), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("025", FONT3x5), scale=3)
+            m = stamp(g, (s * 0.1, 2.62, 11.66), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("025", FONT3x5), scale=3)
             col[m] = MARKING
     for centre, side, wpx, nlines, seed in STENCILS:
         if bone != "body_fuselage":
