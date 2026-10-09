@@ -130,6 +130,130 @@ def build_hull(underwater):
     return m
 
 
+# ── Shared solid helpers (ship coords in metres) ─────────────────────────────
+def centroid(pts):
+    return [sum(p[k] for p in pts) / len(pts) for k in range(3)]
+
+
+def loft_rings(m, rings, cap_top=True, cap_bottom=False, skip=None):
+    """Closed solid through rings of model-px points (same count, same winding).
+    ``skip(i, j)`` may return True to leave out the face between ring i/i+1, edge j/j+1."""
+    inside = centroid([p for r in rings for p in r])
+    n = len(rings[0])
+    for i in range(len(rings) - 1):
+        for j in range(n):
+            if skip and skip(i, j):
+                continue
+            k = (j + 1) % n
+            m.face_from(inside, rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j])
+    for ring, on in ((rings[-1], cap_top), (rings[0], cap_bottom)):
+        if on:
+            c = centroid(ring)
+            for j in range(n):
+                m.face_from(inside, c, ring[j], ring[(j + 1) % n])
+
+
+def box(m, d0, d1, h0, h1, w0, w1):
+    """Axis-aligned box (ship coords)."""
+    lo = [P(d0, h0, w0), P(d1, h0, w0), P(d1, h0, w1), P(d0, h0, w1)]
+    hi = [P(d0, h1, w0), P(d1, h1, w0), P(d1, h1, w1), P(d0, h1, w1)]
+    loft_rings(m, [lo, hi], cap_top=True, cap_bottom=True)
+
+
+def inset_panel(frame_mesh, panel_mesh, quad, u0, u1, v0, v1, depth):
+    """Fills planar ``quad`` (4 model-px points, corners 0-1 along u, 0-3 along v) leaving a
+    recessed panel over [u0,u1] x [v0,v1]: frame strips + recess walls in ``frame_mesh``,
+    the recessed face in ``panel_mesh``. The recess goes ``depth`` px into the solid."""
+    a, b, c, d = quad
+    def at(u, v):
+        bot = [a[k] + (b[k] - a[k]) * u for k in range(3)]
+        top = [d[k] + (c[k] - d[k]) * u for k in range(3)]
+        return [bot[k] + (top[k] - bot[k]) * v for k in range(3)]
+    n = Mesh._normal([a, b, c, d])
+    out = n
+    # frame: 4 strips around the opening
+    for q in ([at(0, 0), at(1, 0), at(1, v0), at(0, v0)], [at(0, v1), at(1, v1), at(1, 1), at(0, 1)],
+              [at(0, v0), at(u0, v0), at(u0, v1), at(0, v1)], [at(u1, v0), at(1, v0), at(1, v1), at(u1, v1)]):
+        frame_mesh.face(*q, out=out)
+    inner = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
+    sunk = [[p[k] - n[k] * depth for k in range(3)] for p in inner]
+    for i in range(4):
+        j = (i + 1) % 4
+        mid_out = centroid([inner[i], inner[j]])
+        ctr = centroid(inner)
+        wall_out = [ctr[k] - mid_out[k] for k in range(3)]       # walls face into the recess
+        frame_mesh.face(inner[i], inner[j], sunk[j], sunk[i], out=wall_out)
+    panel_mesh.face(*sunk, out=out)
+
+
+# ── Deckhouse ─────────────────────────────────────────────────────────────────
+DH_FRONT = 0.45 * LENGTH          # 85.5 m: deckhouse starts (approved)
+DH_AFT = 0.75 * LENGTH            # 142.5 m: hangar face, flight deck behind it (approved)
+DH_BASE_W = 8.6                   # half-width at the deck (leaves the deck edges free for PVLS)
+HANGAR_H = 9.0                    # hangar roof above the deck
+TOWER_H = 21.0                    # tower roof above the deck (photos: ~2.4x the freeboard)
+TOWER_AFT = 128.0                 # tower meets the hangar block here (at the hangar roof)
+LOWER_SLOPE = math.radians(10.0)  # deckhouse sides up to the hangar roof (same as the hull)
+UPPER_SLOPE = math.radians(12.0)  # tower sides above it lean in more (photos)
+
+
+def dh_half_w(y):
+    """Deckhouse side half-width at height y above the deck."""
+    if y <= HANGAR_H:
+        return DH_BASE_W - y * math.tan(LOWER_SLOPE)
+    return DH_BASE_W - HANGAR_H * math.tan(LOWER_SLOPE) - (y - HANGAR_H) * math.tan(UPPER_SLOPE)
+
+
+def tower_ring(y, aft_chamfer=True):
+    """Plan octagon of the tower at height y above the deck: raked front face, chamfered
+    corners (radar facets), aft face raking forward above the hangar roof."""
+    d_f = DH_FRONT + 10.0 * y / TOWER_H
+    d_a = TOWER_AFT if y <= HANGAR_H else TOWER_AFT - 3.0 * (y - HANGAR_H) / (TOWER_H - HANGAR_H)
+    w = dh_half_w(y)
+    cf = 1.2 + 0.07 * y                                  # corner chamfers (radar facets), ~1/2 the
+    ca = cf if aft_chamfer else 0.0                      # roof half-width at the top
+    h = DECK_H + y
+    return [P(d_f, h, w - cf), P(d_f + cf, h, w), P(d_a - ca, h, w), P(d_a, h, w - ca),
+            P(d_a, h, -(w - ca)), P(d_a - ca, h, -w), P(d_f + cf, h, -w), P(d_f, h, -(w - cf))]
+
+
+def build_deckhouse():
+    """Tower + hangar block (static), SPY-3 array recesses, integrated mast top."""
+    m = Mesh()
+    arrays = Mesh()
+    # below the hangar roof the tower's aft end runs into the hangar block (no aft chamfer);
+    # above it the aft corners are chamfered too, leaving a small ledge on the hangar roof
+    rings = [tower_ring(0.0, False), tower_ring(HANGAR_H, False), tower_ring(HANGAR_H), tower_ring(TOWER_H)]
+    # the 4 upper corner facets (edges 0, 2, 4, 6 between rings 2 and 3) get array recesses
+    corner_edges = (0, 2, 4, 6)
+    loft_rings(m, rings, skip=lambda i, j: i == 2 and j in corner_edges)
+    r1, r2 = rings[2], rings[3]
+    for j in corner_edges:
+        k = (j + 1) % 8
+        quad = [r1[j], r1[k], r2[k], r2[j]]
+        inset_panel(m, arrays, quad, 0.12, 0.88, 0.48, 0.88, depth=0.3 * PX)
+    # hangar block behind the tower, sides in the same planes as the tower's lower part
+    hang = []
+    for y, rake in ((0.0, 0.0), (HANGAR_H, 0.6)):
+        w = dh_half_w(y)
+        h = DECK_H + y
+        hang.append([P(TOWER_AFT, h, w), P(DH_AFT - rake, h, w), P(DH_AFT - rake, h, -w), P(TOWER_AFT, h, -w)])
+    loft_rings(m, hang, skip=lambda i, j: j == 3)        # front side is inside the tower
+    return m, arrays
+
+
+def build_mast():
+    """Integrated mast top: low faceted cap on the tower roof with a slim pole and yard."""
+    m = Mesh()
+    y0 = DECK_H + TOWER_H
+    cap = [[P(112.0, y0, 2.4), P(121.0, y0, 2.4), P(121.0, y0, -2.4), P(112.0, y0, -2.4)],
+           [P(113.0, y0 + 1.8, 1.6), P(120.0, y0 + 1.8, 1.6), P(120.0, y0 + 1.8, -1.6), P(113.0, y0 + 1.8, -1.6)]]
+    loft_rings(m, cap)
+    box(m, 116.3, 116.7, y0 + 1.8, y0 + 8.5, -0.2, 0.2)          # pole
+    box(m, 116.4, 116.6, y0 + 6.6, y0 + 6.8, -1.8, 1.8)          # yard
+    return m
+
+
 # ── Assemble ──────────────────────────────────────────────────────────────────
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
@@ -145,6 +269,12 @@ def build():
         bone("root"),
         bone("hull", "root", mesh=build_hull(False)),
         bone("hull_underwater", "hull", mesh=build_hull(True)),
+    ]
+    deckhouse, arrays = build_deckhouse()
+    bones += [
+        bone("deckhouse", "root", mesh=deckhouse),
+        bone("deckhouse_arrays", "deckhouse", mesh=arrays),
+        bone("mast", "deckhouse", mesh=build_mast()),
     ]
     geo = {
         "format_version": "1.12.0",
