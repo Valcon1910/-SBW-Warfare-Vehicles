@@ -307,7 +307,7 @@ LOWER_SLOPE = math.radians(10.0)  # deckhouse sides up to the hangar roof (same 
 UPPER_SLOPE = math.radians(12.0)  # tower sides above it lean in more (photos)
 
 
-HANGAR_DOOR_W = 4.5              # half-width of the hangar door (2 x SH-60)
+HANGAR_DOOR_W = 3.6              # half-width of the hangar door (7.2 m: the open leaves must fit the wall pockets)
 HANGAR_DOOR_H = 6.0
 HANGAR_DEPTH = 14.0               # hangar interior, forward from the door
 
@@ -371,12 +371,17 @@ def build_deckhouse():
     return m, arrays, interior
 
 
-def build_hangar_door():
-    """Hangar door (local to move_hangarDoor): hinged along its top edge, swings up and aft
-    into an awning over the flight deck."""
+HANGAR_LEAF_SLIDE = HANGAR_DOOR_W - 0.2     # how far each leaf slides sideways to open
+
+
+def build_hangar_leaf(side):
+    """One leaf of the two-part hangar door (local to move_hangarDoorL/R). The leaves run in a
+    track just behind the door frame and slide apart sideways into pockets in the hangar
+    walls (position animation along x, +/- HANGAR_LEAF_SLIDE)."""
     m = Mesh()
-    w = HANGAR_DOOR_W - 0.04
-    box(m, DH_AFT - 0.2, DH_AFT - 0.04, DECK_H + 0.02, DECK_H + HANGAR_DOOR_H - 0.03, -w, w)
+    slide = HANGAR_LEAF_SLIDE * side if OPEN else 0.0
+    w0, w1 = sorted((side * 0.02, side * (HANGAR_DOOR_W + 0.15)))
+    box(m, DH_AFT - 0.34, DH_AFT - 0.14, DECK_H + 0.02, DECK_H + HANGAR_DOOR_H + 0.1, w0 + slide, w1 + slide)
     return m
 
 
@@ -749,8 +754,8 @@ def build():
         bone("deckhouse", "root", mesh=deckhouse),
         bone("deckhouse_arrays", "deckhouse", mesh=arrays),
         bone("hangar", "deckhouse", mesh=hangar),
-        dict(bone("move_hangarDoor", "deckhouse", pivot=P(DH_AFT, DECK_H + HANGAR_DOOR_H, 0.0),
-                  mesh=build_hangar_door()), **({"rotation": [90, 0, 0]} if OPEN else {})),
+        bone("move_hangarDoorL", "deckhouse", pivot=P(DH_AFT, DECK_H, HANGAR_DOOR_W / 2), mesh=build_hangar_leaf(1)),
+        bone("move_hangarDoorR", "deckhouse", pivot=P(DH_AFT, DECK_H, -HANGAR_DOOR_W / 2), mesh=build_hangar_leaf(-1)),
         bone("mast", "deckhouse", mesh=build_mast()),
         bone("hull_sonar", "hull_underwater", mesh=build_sonar_bulge()),
     ]
