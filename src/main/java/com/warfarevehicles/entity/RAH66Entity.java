@@ -22,12 +22,6 @@ import java.util.function.Function;
 
 public class RAH66Entity extends VehicleEntity {
 
-    /** Badge drawn on this vehicle's container (crate) item. */
-    @Override
-    public ResourceLocation getVehicleItemIcon() {
-        return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/aircraft.png");
-    }
-
     /** Bay missile weapon and how many rounds the doors carry (one model per round). */
     public static final String HELLFIRE_WEAPON = "Hellfire";
     public static final int BAY_HELLFIRES = 6;
