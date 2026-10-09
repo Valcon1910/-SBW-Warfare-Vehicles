@@ -4,9 +4,10 @@ Paints the RAH-66 texture and its emissive layer from the UV atlas (uv_atlas.py)
 Each texel of a painted chart is mapped back to its 3D position on the aircraft (metres,
 parts.py frame: x = aircraft left, y = height, z = metres aft of the nose), and the finish
 is computed there: a dark grey-green radar-absorbent coat with slight panel-to-panel
-variation, panel lines (serrated on doors and access panels, as on the real low-observable
-airframe), subtle rivets, worn facet edges, engine intake and exhaust slots, exhaust soot,
-low-visibility markings and small stencils. Single-colour parts use flat palette cells.
+variation, one-texel panel lines, subtle rivets, engine intake and exhaust slots, exhaust soot,
+the fin serial and small stencils. Lines are drawn so they are exactly one texel thick and
+text is stamped onto the texel grid (charts run along the fuselage axis), so both stay crisp.
+Single-colour parts use flat palette cells.
 
 The emissive texture only lights cube faces (MFD screens, navigation lights, beacon):
 SBW draws polygon meshes in its emissive pass with a non-glowing cutout type, so their
@@ -89,17 +90,13 @@ def vnoise(P, scale, seed=0):
     return out
 
 
-def tri(x):
-    """Triangle wave in [-1, 1] with period 1."""
-    return 4 * np.abs(x - np.floor(x + 0.5)) - 1
-
-
 # ── geometry helpers on texel grids ───────────────────────────────────────────
 class Grid:
     """Texel centres of one chart mapped to 3D: P (h, w, 3), plus the chart normal."""
 
     def __init__(self, chart, density):
         iy, ix = np.mgrid[0:chart.h, 0:chart.w]
+        self.ix, self.iy, self.D = ix, iy, density
         s = chart.smin + (ix + 0.5 - PAD) / density
         t = chart.tmin + (iy + 0.5 - PAD) / density
         self.s, self.t = s, t
@@ -136,34 +133,49 @@ def side_ok(g, side):
     return (g.x * side > 0.05) & (g.n[0] * side > 0.15)
 
 
-def line_mask(dist, hw):
-    return np.abs(dist) < hw
+def crisp(field, value=0.0):
+    """Texels a level line field == value passes through, exactly one texel thick (an
+    8-connected, gap-free line: no stair-step noise or doubled pixels)."""
+    gy, gx = np.gradient(field)
+    thr = 0.5 * np.maximum(np.abs(gx), np.abs(gy))
+    f = field - value
+    return (f >= -thr) & (f < thr)
 
 
-def rect_outline(g, d0, d1, h0, h1, side, serrated=False, amp=0.022, period=0.10):
+def rect_outline(g, d0, d1, h0, h1, side):
     """Outline of an access panel given in (station, height) on a fuselage side."""
     z, y = g.z, g.y
-    oz = amp * tri(z / period) if serrated else 0.0
-    oy = amp * tri(y / period) if serrated else 0.0
-    inside_z = (z > d0 - g.hw) & (z < d1 + g.hw)
-    inside_y = (y > h0 - g.hw) & (y < h1 + g.hw)
-    m = (line_mask(y - (h0 + oz), g.hw) | line_mask(y - (h1 + oz), g.hw)) & inside_z
-    m |= (line_mask(z - (d0 + oy), g.hw) | line_mask(z - (d1 + oy), g.hw)) & inside_y
+    zin = (z > d0) & (z < d1)
+    yin = (y > h0) & (y < h1)
+    m = ((crisp(y, h0) | crisp(y, h1)) & zin) | ((crisp(z, d0) | crisp(z, d1)) & yin)
     return m & side_ok(g, side)
 
 
-def decal(g, centre, right, up, normal, cell, bitmap, max_depth=0.3):
-    """Bitmap projected along `normal` onto the surface; cell = metres per bitmap pixel."""
-    rel = g.P - np.array(centre)
-    a = rel @ np.array(right) / cell
-    b = rel @ np.array(up) / cell
-    depth = rel @ np.array(normal)
-    rows, cols = bitmap.shape
-    col = np.floor(a + cols / 2).astype(int)
-    row = np.floor(rows / 2 - b).astype(int)
-    ok = (col >= 0) & (col < cols) & (row >= 0) & (row < rows) & (np.abs(depth) < max_depth) & \
-         (float(np.dot(g.n, normal)) > 0.35)
+def stamp(g, centre, right, normal, bitmap, scale=1, max_depth=0.3):
+    """Bitmap stamped straight onto the texel grid (one bitmap pixel = ``scale`` texels), centred
+    on the projection of ``centre``. Works because charts are laid out with the fuselage axis
+    along u and "up" along v, so text stays crisp instead of being resampled."""
     out = np.zeros(g.x.shape, bool)
+    c = np.array(centre, float)
+    n = g.n
+    if float(np.dot(n, normal)) < 0.35:
+        return out
+    ch = g.chart
+    rel = c - np.array(ch.p0)
+    if abs(float(np.dot(rel, n))) > max_depth:
+        return out
+    sc, tc = float(np.dot(rel, ch.eu)), float(np.dot(rel, ch.ev))
+    xc = (sc - ch.smin) * g.D + PAD
+    yc = (tc - ch.tmin) * g.D + PAD
+    rows, cols = bitmap.shape
+    x0 = int(round(xc - cols * scale / 2))
+    y0 = int(round(yc - rows * scale / 2))
+    col = (g.ix - x0) // scale
+    row = (g.iy - y0) // scale
+    ok = (col >= 0) & (col < cols) & (row >= 0) & (row < rows)
+    if float(np.dot(ch.eu, right)) < 0:
+        col = cols - 1 - col
+    row = rows - 1 - row                       # texel v grows upward, bitmap rows go down
     out[ok] = bitmap[row[ok], col[ok]]
     return out
 
@@ -189,13 +201,13 @@ TEXT_RIGHT = {LEFT: (0, 0, 1), RIGHT: (0, 0, -1)}       # reads nose-to-tail see
 # Station joints on the fuselage and pylon (m aft of the nose)
 FUSELAGE_JOINTS = [0.70, 4.55, 6.90, 8.20, 9.40, 10.60]
 PYLON_JOINTS = [4.95, 6.20]
-# Access panels: (d0, d1, h0, h1, side, serrated)
-ACCESS_PANELS = [
-    (0.36, 1.05, 0.74, 1.08, 0, True),      # nose avionics bays
-    (3.25, 4.05, 0.74, 1.14, 0, True),      # ammunition / avionics bay
-    (4.75, 6.10, 1.40, 1.78, 0, True),      # engine bay access above the weapon bays
-    (7.00, 7.75, 1.36, 1.68, 0, False),
-    (2.10, 2.95, 1.30, 1.62, 0, False),     # cockpit side panel under the sill
+ACCESS_PANELS = [   # (d0, d1, h0, h1, side)
+    (0.50, 1.05, 0.76, 1.06, 0),      # nose avionics bays
+    (3.25, 4.05, 0.74, 1.14, 0),      # ammunition / avionics bay
+    (4.75, 6.10, 1.42, 1.78, 0),      # engine bay access above the weapon bays
+    (7.00, 7.75, 1.36, 1.68, 0),
+    (8.60, 9.60, 1.36, 1.64, 0),
+    (2.10, 2.95, 1.30, 1.62, 0),      # cockpit side panel under the sill
 ]
 STENCILS = [   # (centre, side, width texels, lines, seed)
     ((0, 1.50, 3.60), LEFT, 14, 3, 1), ((0, 1.50, 3.60), RIGHT, 14, 3, 2),
@@ -224,63 +236,51 @@ def hull(g, bone):
     rivets = np.zeros(x.shape, bool)
     joints = {"body_fuselage": FUSELAGE_JOINTS, "body_pylon": PYLON_JOINTS}.get(bone, [])
     for d in joints:
-        lines |= line_mask(z - d, g.hw)
-        for off in (-0.04, 0.04):
-            rivets |= line_mask(z - d - off, g.hw * 0.9) & (np.mod(y + np.abs(x), 0.11) < 1.0 / 32)
+        lines |= crisp(z, d)
+        for off in (-0.04, 0.04):                       # rivet rows beside the joints, every 4 texels
+            rivets |= crisp(z, d + off) & (g.iy % 4 == 0)
     if bone == "body_fuselage":
-        for d0, d1, h0, h1, side, serr in ACCESS_PANELS:
+        for d0, d1, h0, h1, side in ACCESS_PANELS:
             for s in ((LEFT, RIGHT) if side == 0 else (side,)):
-                lines |= rect_outline(g, d0, d1, h0, h1, s, serrated=serr)
-        # longitudinal joint along the lower side and the boom
-        lines |= line_mask(y - 1.02, g.hw) & (z > 0.7) & (z < 4.30) & side_ok(g, 0)
-        lines |= line_mask(y - 1.05, g.hw) & (z > 6.90) & (z < 10.6) & side_ok(g, 0)
+                lines |= rect_outline(g, d0, d1, h0, h1, s)
+        # longitudinal joints along the lower side and the boom
+        lines |= crisp(y, 1.02) & (z > 0.7) & (z < 4.30) & side_ok(g, 0)
+        lines |= crisp(y, 1.05) & (z > 6.90) & (z < 10.6) & side_ok(g, 0)
     if bone.startswith("move_bayDoor"):
         side = LEFT if bone.endswith("L") else RIGHT
         out = (n[0] * side > 0.2)
-        lines |= rect_outline(g, 4.36, 6.39, 0.76, 1.22, side, serrated=True) & out
+        lines |= rect_outline(g, 4.38, 6.37, 0.78, 1.20, side) & out
         for d in (5.04, 5.72):
-            lines |= line_mask(z - d, g.hw) & out & (y > 0.76) & (y < 1.22)
-    if bone.startswith("move_gearDoor") and not bone.endswith("T"):
-        side = LEFT if bone.endswith("L") else RIGHT
-        lines |= rect_outline(g, 2.10, 3.00, 0.76, 1.20, side, serrated=True)
+            lines |= crisp(z, d) & out & (y > 0.78) & (y < 1.20)
     col[lines] *= 0.62
-    col[rivets & ~lines] *= 1.07
-
-    # worn facet edges: the chines and folds catch light
-    edge = g.edge_distance() < 0.5 / 32
-    col[edge & ~lines] *= 1.08
+    col[rivets & ~lines] *= 1.06
 
     if bone == "body_pylon":
-        # engine intakes: slanted slots on the pylon shoulders, with grille bars
+        # engine intakes on the pylon shoulders, with grille bars
         for s in (LEFT, RIGHT):
-            k = (y - 2.18) / 0.36
-            inside = (k > 0) & (k < 1) & (z > 4.90 + 0.55 * k) & (z < 6.05 + 0.55 * k) & side_ok(g, s)
-            col[inside] = np.array([20, 21, 20]) * (1 + 0.25 * (np.mod(y[inside], 0.06) < 1.0 / 32))[..., None]
+            inside = (y > 2.20) & (y < 2.52) & (z > 4.95) & (z < 6.10) & side_ok(g, s)
+            bars = inside & (g.iy % 3 == 0)
+            col[inside] = np.array([20, 21, 20])
+            col[bars] = np.array([34, 36, 34])
     if bone == "body_fuselage":
-        # exhaust louvres low on the tail boom
+        # exhaust louvres low on the tail boom: vertical slats
         for s in (LEFT, RIGHT):
-            slot = (y > 0.80) & (y < 0.98) & (z > 7.55) & (z < 9.35) & side_ok(g, s) & \
-                   (np.mod(z + (y - 0.8) * 0.5, 0.13) < 0.06)
+            slot = (y > 0.80) & (y < 0.98) & (z > 7.55) & (z < 9.35) & side_ok(g, s) & (g.ix % 5 < 2)
             col[slot] = np.array([18, 18, 17])
-        for s in (LEFT, RIGHT):
-            m = decal(g, (s * 0.45, 1.52, 9.00), TEXT_RIGHT[s], (0, 1, 0), (s, 0, 0), 0.034,
-                      text_bitmap("U.S. ARMY", FONT5x7))
-            col[m] = MARKING
     if bone == "body_fin":
         for s in (LEFT, RIGHT):
-            m = decal(g, (s * 0.1, 2.75, 12.15), TEXT_RIGHT[s], (0, 1, 0), (s, 0, 0), 0.034,
-                      text_bitmap("94-0327", FONT3x5))
+            m = stamp(g, (s * 0.1, 2.66, 11.80), TEXT_RIGHT[s], (s, 0, 0), text_bitmap("94-0327", FONT3x5), scale=2)
             col[m] = MARKING
     if bone == "body_shroud":
         # subdued red warning ring around the fan duct, both sides
         r = np.hypot(z - 11.53, y - 1.35)
-        ring = line_mask(r - 0.80, g.hw * 1.6) & side_ok(g, 0)
+        ring = crisp(r, 0.80) & side_ok(g, 0)
         col[ring] = np.array([120, 40, 34])
     for centre, side, wpx, nlines, seed in STENCILS:
         if bone != "body_fuselage":
             continue
         c = (side * 0.8, centre[1], centre[2])
-        m = decal(g, c, TEXT_RIGHT[side], (0, 1, 0), (side, 0, 0), 1.0 / 32, stencil_bitmap(wpx, nlines, seed))
+        m = stamp(g, c, TEXT_RIGHT[side], (side, 0, 0), stencil_bitmap(wpx, nlines, seed))
         col[m] = col[m] * 0.55
     return col
 
@@ -288,7 +288,7 @@ def hull(g, bone):
 def interior(g, bone):
     col = np.broadcast_to(np.array(SOLID_RGBA["interior"][:3], float), g.P.shape).copy()
     col *= (1 + 0.05 * (vnoise(g.P, 0.3, 11) - 0.5))[..., None]
-    col[g.edge_distance() < 0.5 / 32] *= 0.8
+    col[g.edge_distance() < 0.5 / g.D] *= 0.8
     return col
 
 
@@ -298,15 +298,15 @@ def seat(g, bone):
     # shoulder harness straps on the seat backs
     straps = (np.abs(np.abs(g.x) - 0.11) < 0.028) & (g.n[2] < -0.5)
     col[straps] = np.array([92, 88, 66])
-    col[g.edge_distance() < 0.5 / 32] *= 0.75
+    col[g.edge_distance() < 0.5 / g.D] *= 0.75
     return col
 
 
 def panel(g, bone):
     col = np.broadcast_to(np.array(SOLID_RGBA["panel"][:3], float), g.P.shape).copy()
     # rows of switches and their labels (1-texel dots)
-    key = vnoise(g.P, 1.0 / 32, 13)
-    dots = (key > 0.80) & (np.mod(g.y, 0.06) < 1.0 / 32)
+    key = vnoise(g.P, 1.0 / g.D, 13)
+    dots = (key > 0.80) & (g.iy % 3 == 0)
     col[dots] = np.array([104, 106, 104])
     col[(key > 0.96) & ~dots] = np.array([140, 116, 40])
     return col
@@ -314,7 +314,7 @@ def panel(g, bone):
 
 def well(g, bone):
     col = np.broadcast_to(np.array(SOLID_RGBA["well"][:3], float), g.P.shape).copy()
-    col[np.mod(g.z, 0.25) < 1.0 / 32] *= 0.7                                # frames
+    col[g.ix % 12 == 0] *= 0.7                                # frames
     return col
 
 

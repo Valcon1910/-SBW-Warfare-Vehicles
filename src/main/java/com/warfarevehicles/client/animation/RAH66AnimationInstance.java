@@ -14,13 +14,14 @@ import net.minecraft.world.phys.Vec3;
  * including players who arrive later.
  *
  * <ul>
- *   <li>{@code animation.gun.stow}: stowed while the gunner's seat is empty.</li>
+ *   <li>{@code animation.gun.stow}: stowed (aft and up into its fairing) while Stealth Mode is on.</li>
  *   <li>{@code animation.bays.open}: open while the pilot has a bay weapon selected
  *       (anything but Stealth Mode).</li>
  *   <li>{@code animation.gear.retract}: up above {@value #GEAR_UP_HEIGHT} m, down again below
  *       {@value #GEAR_DOWN_HEIGHT} m.</li>
- *   <li>{@code animation.canopy_front.open} / {@code animation.canopy_rear.open}: the hood over a
- *       seat opens for a moment when someone gets in or out of it.</li>
+ *   <li>{@code animation.canopy_front.open} / {@code animation.canopy_rear.open}: both hoods stand
+ *       open while the helicopter is parked (on the ground, still, rotor stopped); otherwise the
+ *       hood over a seat opens for a moment when someone gets in or out of it.</li>
  * </ul>
  */
 public class RAH66AnimationInstance extends StateAnimationInstance {
@@ -34,6 +35,10 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
     static final double GEAR_UP_HEIGHT = 6.0;
     static final double GEAR_DOWN_HEIGHT = 4.5;
     private static final int CANOPY_OPEN_TICKS = 50;
+    /** Parked = on the ground, not moving, rotor (nearly) stopped: both canopies stand open. */
+    private static final double PARKED_HEIGHT = 0.5;
+    private static final double PARKED_SPEED = 0.02;
+    private static final float PARKED_ROTOR = 0.05f;
     private static final int PILOT = 0;
     private static final int GUNNER = 1;
 
@@ -65,7 +70,7 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
         Entity pilot = occupant(PILOT);
         Entity gunner = occupant(GUNNER);
 
-        setState(GUN_STOW, gunner == null, instant);
+        setState(GUN_STOW, vehicle instanceof RAH66Entity rah66 && rah66.isStealthActive(), instant);
 
         String weapon = pilot == null ? null : vehicle.getGunName(PILOT, vehicle.getWeaponIndex(PILOT));
         setState(BAYS_OPEN, weapon != null && !RAH66Entity.STEALTH_WEAPON.equals(weapon), instant);
@@ -75,17 +80,20 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
         else if (height > GEAR_UP_HEIGHT) gearUp = true;
         setState(GEAR_RETRACT, gearUp, instant);
 
-        updateCanopy(PILOT, pilot, CANOPY_FRONT, instant);
-        updateCanopy(GUNNER, gunner, CANOPY_REAR, instant);
+        boolean parked = height < PARKED_HEIGHT
+                && vehicle.getDeltaMovement().horizontalDistance() < PARKED_SPEED
+                && Math.abs(vehicle.getSynchedPropellerRot()) < PARKED_ROTOR;
+        updateCanopy(PILOT, pilot, CANOPY_FRONT, parked, instant);
+        updateCanopy(GUNNER, gunner, CANOPY_REAR, parked, instant);
     }
 
-    private void updateCanopy(int seat, Entity occupant, String clip, boolean instant) {
+    private void updateCanopy(int seat, Entity occupant, String clip, boolean parked, boolean instant) {
         if (!instant && occupant != seated[seat]) {
             canopyTimer[seat] = CANOPY_OPEN_TICKS;        // someone got in or out
         }
         seated[seat] = occupant;
         if (canopyTimer[seat] > 0) canopyTimer[seat]--;
-        setState(clip, canopyTimer[seat] > 0, instant);
+        setState(clip, parked || canopyTimer[seat] > 0, instant);
     }
 
     private Entity occupant(int seat) {

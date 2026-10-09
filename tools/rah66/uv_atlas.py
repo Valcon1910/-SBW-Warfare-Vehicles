@@ -133,7 +133,17 @@ class Atlas:
                     best, eu = length, _norm(d)
         if best <= 0:
             return None
+        # Prefer the fuselage axis (z) laid along u, so station lines and markings run along
+        # texel rows/columns instead of stair-stepping across the chart.
+        for axis in ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)):
+            proj = _sub(axis, tuple(n[k] * _dot(axis, n) for k in range(3)))
+            if _dot(proj, proj) > 0.25:
+                eu = _norm(proj)
+                break
         ev = _norm(_cross(n, eu))
+        # keep v pointing "up" (or aft for floor-like faces) so text reads the right way round
+        if ev[1] < -1e-6 or (abs(ev[1]) <= 1e-6 and ev[2] < 0):
+            ev = (-ev[0], -ev[1], -ev[2])
         p0 = next(iter(pts.values()))
         st = {pi: (_dot(_sub(p, p0), eu), _dot(_sub(p, p0), ev)) for pi, p in pts.items()}
         ss = [v[0] for v in st.values()]

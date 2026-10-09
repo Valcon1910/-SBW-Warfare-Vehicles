@@ -35,6 +35,13 @@ public class RAH66Renderer extends BasicVehicleRenderer {
         }
         if (entity.isWreck()) return;
 
+        // Bay Hellfires: SBW launches position (ammo - 1) first, so missile i is still on its rail
+        // while i < ammo; spent ones reappear when the weapon is reloaded.
+        int hellfires = entity.getAmmoCount(RAH66Entity.HELLFIRE_WEAPON);
+        for (int i = 0; i < RAH66Entity.BAY_HELLFIRES; i++) {
+            setVisible(instance, "move_hellfire" + i, i < hellfires);
+        }
+
         // While the XM301 swings aft into its fairing it stops following the gunner's aim
         if (entity.getAnimationInstance() instanceof RAH66AnimationInstance anim) {
             float stowed = Mth.clamp(anim.gunStowed() * 3f, 0f, 1f);

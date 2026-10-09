@@ -7,7 +7,8 @@ are added to each bone's rest rotation.
 Clip                        Played by / when
 animation.cannon.idle       SBW, always (loops): keeps the muzzle flash hidden
 animation.cannon.fire       SBW, on every cannon shot: barrel cluster turns one barrel, muzzle flash
-animation.gun.stow          addon: forward = stow the XM301 aft into its fairing, reverse = deploy
+animation.gun.stow          addon: forward = stow the XM301 aft and up into its fairing (Stealth Mode),
+                            reverse = deploy
 animation.bays.open         addon: forward = open both weapon bay doors (right door follows the
                             left by 0.15 s), reverse = close
 animation.gear.retract      addon: forward = gear up, then the well doors close; reverse = doors
@@ -68,8 +69,9 @@ def build():
     })
 
     # XM301 swings aft (yaw) into the fairing under the nose
-    anims["animation.gun.stow"] = clip(1.3, {
-        "move_gunStow": {"rotation": channel({"0": z}, eased(0.3, 1.3, z, [0, 180, 0]))},
+    anims["animation.gun.stow"] = clip(1.4, {
+        "move_gunStow": {"rotation": channel({"0": z}, eased(0.3, 1.3, z, [0, 180, 0])),
+                         "position": channel({"0": z}, eased(1.0, 1.4, z, [0, 1.4, 0]))},
     })
 
     # Weapon bay doors swing up and out to horizontal, missiles underneath
@@ -86,14 +88,16 @@ def build():
     tail_up = [pt.TAIL_GEAR_RETRACT_GEO_RX, 0, 0]
     door_l = [0, 0, -pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]
     door_r = [0, 0, pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]
-    door_t = [0, 0, -pt.TAIL_DOOR_OPEN_GEO_RZ]
+    door_tl = [0, 0, -pt.TAIL_DOOR_OPEN_GEO_RZ_LEFT]
+    door_tr = [0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ_LEFT]
     anims["animation.gear.retract"] = clip(1.6, {
         "move_gearMainL": {"rotation": channel(eased(0.0, 1.0, z, main_up))},
         "move_gearMainR": {"rotation": channel(eased(0.0, 1.0, z, main_up))},
         "move_gearTail": {"rotation": channel(eased(0.05, 1.05, z, tail_up))},
         "move_gearDoorL": {"rotation": channel({"0": z}, eased(1.05, 1.55, z, door_l))},
         "move_gearDoorR": {"rotation": channel({"0": z}, eased(1.05, 1.55, z, door_r))},
-        "move_gearDoorT": {"rotation": channel({"0": z}, eased(1.1, 1.6, z, door_t))},
+        "move_gearDoorTL": {"rotation": channel({"0": z}, eased(1.1, 1.6, z, door_tl))},
+        "move_gearDoorTR": {"rotation": channel({"0": z}, eased(1.1, 1.6, z, door_tr))},
     })
 
     # Canopy hoods swing up and over to the right about their right sill (see build_rah66.hood_bones)

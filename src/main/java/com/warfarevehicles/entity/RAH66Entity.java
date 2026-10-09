@@ -30,6 +30,11 @@ public class RAH66Entity extends VehicleEntity {
 
     /** Weapon name in rah_66.json that toggles stealth instead of firing. */
     public static final String STEALTH_WEAPON = "StealthMode";
+    /** Bay missile weapon and how many rounds the doors carry (one model per round). */
+    public static final String HELLFIRE_WEAPON = "Hellfire";
+    public static final int BAY_HELLFIRES = 6;
+    /** The XM301 is stowed while stealthed, so it can't fire then. */
+    private static final String CANNON_WEAPON = "Cannon";
 
     private static final EntityDataAccessor<Boolean> STEALTH =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
@@ -183,6 +188,7 @@ public class RAH66Entity extends VehicleEntity {
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        if (gunStowed(weaponName)) return;
         if (STEALTH_WEAPON.equals(weaponName)) {
             stealthFromWeapon(living, weaponName);
             return;
@@ -192,6 +198,7 @@ public class RAH66Entity extends VehicleEntity {
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (gunStowed(weaponName)) return;
         if (STEALTH_WEAPON.equals(weaponName)) {
             stealthFromWeapon(living, weaponName);
             return;
@@ -202,11 +209,16 @@ public class RAH66Entity extends VehicleEntity {
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         String weaponName = selectedWeaponName(living);
+        if (gunStowed(weaponName)) return;
         if (STEALTH_WEAPON.equals(weaponName)) {
             stealthFromWeapon(living, weaponName);
             return;
         }
         super.vehicleShoot(living, uuid, targetPos);
+    }
+
+    private boolean gunStowed(@Nullable String weaponName) {
+        return CANNON_WEAPON.equals(weaponName) && isStealthActive();
     }
 
     private void stealthFromWeapon(@Nullable LivingEntity living, String weaponName) {

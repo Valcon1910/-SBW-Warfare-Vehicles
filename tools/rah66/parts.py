@@ -403,7 +403,6 @@ GEAR_DOOR_OPEN_GEO_RZ_LEFT = -70.0
 # Retracted poses (geo bone rotations, degrees): main arms swing aft/up, tail strut forward/up
 MAIN_GEAR_RETRACT_GEO_RX = 72.0
 TAIL_GEAR_RETRACT_GEO_RX = -122.0
-TAIL_DOOR_OPEN_GEO_RZ = 90.0
 
 
 def bay_frame(side):
@@ -464,21 +463,39 @@ def hellfire(p, front, axis, r=0.089, length=1.63):
             p.plate([root0, root1, tip1, tip0], cross(d, axis), 0.008, swatch="missile")
 
 
-def build_bay_missiles(Mesh, side):
-    """Three Hellfires on the inner face of the door; they swing out with it."""
-    p = Part(Mesh, "missile")
+BAY_MISSILE_T = (0.20, 0.47, 0.74)      # positions across the door, hinge (0) to foot (1)
+# SBW fires Hellfire position (ammo - 1) first; order: outer pair, middle pair, inner pair,
+# alternating left (+1) and right (-1). Entry i is the missile at data ShootPos index i.
+HELLFIRE_ORDER = [(-1, 0), (1, 0), (-1, 1), (1, 1), (-1, 2), (1, 2)]   # (side, slot) slot 0 = inner
+
+
+def bay_missile_centre(side, slot):
     s, n = bay_frame(side)
     L = math.dist(HINGE, DOOR_FOOT)
-    for t in (0.20, 0.47, 0.74):
-        base = add(hinge_point(side, BAY_Z0 + 0.20), mul(s, L * t))
-        centre = add(base, mul(n, 0.21))
-        # launch rail between door beam and missile
-        rail = add(base, mul(n, 0.085))
-        p.plate([add(rail, mul(s, -0.02)), add(rail, mul(s, 0.02)),
-                 add(add(rail, mul(s, 0.02)), (0, 0, 1.4)), add(add(rail, mul(s, -0.02)), (0, 0, 1.4))],
-                n, 0.03, swatch="metal")
-        hellfire(p, centre, (0, 0, 1))
+    base = add(hinge_point(side, BAY_Z0 + 0.20), mul(s, L * BAY_MISSILE_T[slot]))
+    return base, add(base, mul(n, 0.21))
+
+
+def build_bay_missile(Mesh, side, slot):
+    """One Hellfire on its launch rail on the inner face of the door (swings out with it)."""
+    p = Part(Mesh, "missile")
+    s, n = bay_frame(side)
+    base, centre = bay_missile_centre(side, slot)
+    rail = add(base, mul(n, 0.035))
+    p.plate([add(rail, mul(s, -0.02)), add(rail, mul(s, 0.02)),
+             add(add(rail, mul(s, 0.02)), (0, 0, 1.4)), add(add(rail, mul(s, -0.02)), (0, 0, 1.4))],
+            n, 0.10, swatch="metal")
+    hellfire(p, centre, (0, 0, 1))
     return p.m
+
+
+def bay_missile_open_front(side, slot):
+    """Nose of a Hellfire with the door open (metres, parts frame): its launch point."""
+    _, centre = bay_missile_centre(side, slot)
+    hx, hy = side * HINGE[0], HINGE[1]
+    ang = math.radians(BAY_OPEN_DEG) * side
+    x, y = centre[0] - hx, centre[1] - hy
+    return (hx + x * math.cos(ang) - y * math.sin(ang), hy + x * math.sin(ang) + y * math.cos(ang), centre[2])
 
 
 def build_bay_well(Mesh, side):
@@ -486,9 +503,8 @@ def build_bay_well(Mesh, side):
     p = Part(Mesh, "well")
     s, n = bay_frame(side)
     L = math.dist(HINGE, DOOR_FOOT)
-    depth = 0.42
+    depth = 0.46
     a0, a1 = hinge_point(side, BAY_Z0), hinge_point(side, BAY_Z1)
-    a0 = add(a0, mul(n, 0.04)); a1 = add(a1, mul(n, 0.04))
     b0, b1 = add(a0, mul(s, L)), add(a1, mul(s, L))
     back = [add(q, mul(n, depth)) for q in (a0, a1, b1, b0)]
     front = [a0, a1, b1, b0]
@@ -588,8 +604,8 @@ def build_main_gear_well(Mesh, side):
     p = Part(Mesh, "well")
     s, n = bay_frame(side)
     L = math.dist(HINGE, DOOR_FOOT)
-    a0 = add((side * 0.955, 1.26, MAIN_DOOR_Z[0]), mul(n, 0.04))
-    a1 = add((side * 0.955, 1.26, MAIN_DOOR_Z[1]), mul(n, 0.04))
+    a0 = (side * 0.955, 1.26, MAIN_DOOR_Z[0])
+    a1 = (side * 0.955, 1.26, MAIN_DOOR_Z[1])
     front = [a0, a1, add(a1, mul(s, L)), add(a0, mul(s, L))]
     back = [add(q, mul(n, 0.40)) for q in front]
     centre = mul(add(add(back[0], back[2]), add(front[0], front[2])), 0.25)
@@ -600,14 +616,45 @@ def build_main_gear_well(Mesh, side):
     return p.m
 
 
-def build_tail_gear_door(Mesh):
+TAIL_WELL_Z = (9.20, 10.35)      # opening in the boom's keel panel (retracted wheel sits at ~9.4)
+TAIL_WELL_TOP = 1.10
+TAIL_DOOR_OPEN_GEO_RZ_LEFT = -90.0
+
+
+def tail_well_edge(keel_at, z):
+    """(half width, height) of the tail well opening at station z: half the keel panel."""
+    w, h = keel_at(z)
+    return w * 0.5, h
+
+
+def tail_door_hinge(side, keel_at):
+    w0, h0 = tail_well_edge(keel_at, TAIL_WELL_Z[0])
+    w1, h1 = tail_well_edge(keel_at, TAIL_WELL_Z[1])
+    return (side * (w0 + w1) / 2, (h0 + h1) / 2, TAIL_WELL_Z[0])
+
+
+def build_tail_gear_door(Mesh, side, keel_at):
+    """One of two doors closing the tail wheel well, hinged on the well's outer edge."""
     p = Part(Mesh, "hull")
-    y = 0.665
-    p.plate([(0.0, y, 10.05), (0.0, y, 10.80), (0.15, y, 10.80), (0.15, y, 10.05)], (0, 1, 0), 0.02)
+    z0, z1 = TAIL_WELL_Z
+    w0, h0 = tail_well_edge(keel_at, z0)
+    w1, h1 = tail_well_edge(keel_at, z1)
+    p.plate([(0.0, h0, z0), (0.0, h1, z1), (side * w1, h1, z1), (side * w0, h0, z0)], (0, 1, 0), 0.02)
     return p.m
 
 
-def build_tail_gear_well(Mesh):
+def build_tail_gear_well(Mesh, keel_at):
+    """Open-bottomed box in the boom the tail wheel retracts into."""
     p = Part(Mesh, "well")
-    p.box((-0.14, 0.68, 10.08), (0.14, 0.70, 10.78))
+    z0, z1 = TAIL_WELL_Z
+    w0, h0 = tail_well_edge(keel_at, z0)
+    w1, h1 = tail_well_edge(keel_at, z1)
+    t = TAIL_WELL_TOP
+    corners = {"l0": (w0, h0, z0), "l1": (w1, h1, z1), "r0": (-w0, h0, z0), "r1": (-w1, h1, z1)}
+    up = lambda q: (q[0], t, q[2])          # noqa: E731
+    centre = (0.0, (h0 + t) / 2, (z0 + z1) / 2)
+    for a, b in (("l0", "l1"), ("l1", "r1"), ("r1", "r0"), ("r0", "l0")):
+        qa, qb = corners[a], corners[b]
+        p.face([qa, qb, up(qb), up(qa)], out=sub(centre, lerp(qa, up(qb), 0.5)))
+    p.face([up(corners["l0"]), up(corners["l1"]), up(corners["r1"]), up(corners["r0"])], out=(0, -1, 0))
     return p.m

@@ -4,6 +4,11 @@
   "MaxEnergy": 5000000,
   "OBB": [
     {
+      "Part": "Collision",
+      "Size": [0.75, 1.0, 4.42],
+      "Position": [0, 1.0, -1.07]
+    },
+    {
       "Size": [0.97, 0.4, 3.05],
       "Position": [0, 0.95, 2.2]
     },
@@ -129,7 +134,7 @@
       "Velocity": 15,
       "ShootPos": {
         "Transform": "Vehicle",
-        "ShootPositionForHud": [0, 0.5, 0.5],
+        "ShootPositionForHud": [0, 2.05, 3.15],
         "ShootDirectionForHud": [0, 0.018, 1],
         "Positions": [
           [-1.45, 0.95, 0.6],
@@ -152,7 +157,7 @@
     },
     "Hellfire": {
       "AmmoType": "superbwarfare:medium_anti_ground_missile",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/missile_9m120.png",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/agm_65.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "RPM": 12,
@@ -166,7 +171,7 @@
       "Velocity": 3,
       "DefaultZoom": 3,
       "SeekWeaponInfo": {
-        "SeekDirection": "Barrel",
+        "SeekDirection": "Default",
         "SeekRange": 384,
         "SeekAngle": 20,
         "SeekTime": 25,
@@ -189,17 +194,16 @@
       "SoundRadius": 8,
       "ShootPos": {
         "Transform": "Vehicle",
-        "ShootPositionForHud": [0, 0.9, 5.4],
+        "ShootPositionForHud": [0, 2.05, 3.15],
         "Positions": [
-          [-1.45, 0.95, 0.8],
-          [-1.45, 0.95, 0.2],
-          [-1.45, 0.95, -0.4],
-          [1.45, 0.95, 0.8],
-          [1.45, 0.95, 0.2],
-          [1.45, 0.95, -0.4]
+          [-1.09, 1.07, 0.9],
+          [1.09, 1.07, 0.9],
+          [-1.26, 1.07, 0.9],
+          [1.26, 1.07, 0.9],
+          [-1.44, 1.07, 0.9],
+          [1.44, 1.07, 0.9]
         ],
-        "BoundUpWithAmmoAmount": true,
-        "ViewDirection": "Barrel"
+        "BoundUpWithAmmoAmount": true
       }
     },
     "StealthMode": {
@@ -229,7 +233,7 @@
     },
     "Stinger": {
       "AmmoType": "superbwarfare:medium_anti_air_missile",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ru_9m336.png",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/fim_92.png",
       "DefaultZoom": 2,
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
@@ -252,7 +256,7 @@
       },
       "ShootPos": {
         "Transform": "Vehicle",
-        "ShootPositionForHud": [0, 0.5, 0.5],
+        "ShootPositionForHud": [0, 2.05, 3.15],
         "Positions": [
           [-1.45, 0.95, 1.0],
           [-1.45, 0.95, 0.6],
@@ -307,9 +311,9 @@
   "Mass": 0.85,
   "AllowFreeCam": true,
   "TerrainCompat": [
-    [-1.0, 0, 2.8],
-    [1.0, 0, 2.8],
-    [0, 0.4, -6.6]
+    [-0.59, 0, 3.08],
+    [0.59, 0, 3.08],
+    [0, 0, -5.22]
   ],
   "TerrainCompatRotateRate": 0.18,
   "DamageModifiers": ["minecraft:arrow * 0.1", "minecraft:mob_attack * 0.3", "minecraft:player_attack * 0.2", "#superbwarfare:projectile * 0.03", "superbwarfare:vehicle_strike * 6", "@superbwarfare:cannon_shell * 1.5", "@superbwarfare:small_cannon_shell * 0.95", "All * 0.8", "All - 8"],

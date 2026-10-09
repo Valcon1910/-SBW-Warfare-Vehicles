@@ -36,7 +36,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..',
                    'src/main/resources/assets/warfare_vehicles/models/bedrock/vehicle/rah_66.geo.json')
 
 TEX_W = TEX_H = 1024
-TEXELS_PER_M = 32            # texture density on painted surfaces (2x Minecraft's block texels)
+TEXELS_PER_M = 48            # texture density on painted surfaces (3x Minecraft's block texels)
 
 
 def P(d, h, w=0.0):
@@ -138,17 +138,52 @@ class Mesh:
                 "uvs": self.uvs, "polys": self.polys}
 
 
-def loft(mesh, sections, close_front=True, close_back=True, open_top=None):
+def loft(mesh, sections, close_front=True, close_back=True, open_top=None, holes=()):
     """
     Lofts a list of half cross-sections (right side, ordered bottom-centre -> top-centre)
     into a closed, mirrored, flat-faceted hull. Each section is a list of [x,y,z] points;
     first point has x=0 (keel centre) and last has x=0 (top centre).
     ``open_top=(first_panel, z0, z1)`` leaves out panels ``first_panel``.. between model
     z0 and z1 (the cockpit opening under the canopy).
+    ``holes`` cuts openings (wheel wells, weapon bays) into panels: each is
+    ``(panel, d0, d1, t0, t1)`` with d in metres aft of the nose and t the fraction across the
+    panel (panel 0 is the flat keel, t from right to left edge; panel i > 0 runs from section
+    point i, t = 0, to point i + 1, t = 1, and is cut on both sides).
     """
     def axis(sec):
         ys = [p[1] for p in sec]
         return [0.0, (min(ys) + max(ys)) / 2, sum(p[2] for p in sec) / len(sec)]
+
+    def station(p):
+        return p[2] / PX + ROTOR_STATION
+
+    def lerp3(a, b, t):
+        return [a[k] + (b[k] - a[k]) * t for k in range(3)]
+
+    def pieces(a0, a1, b0, b1, cut):
+        """Splits the panel a0-a1 (station a) / b0-b1 (station b) around the cut rectangles."""
+        da, db = station(a0), station(b0)
+        rects = [(0.0, 1.0, 0.0, 1.0)]
+        for d0, d1, t0, t1 in cut:
+            u0, u1 = max(0.0, (d0 - da) / (db - da)), min(1.0, (d1 - da) / (db - da))
+            if u1 <= u0:
+                continue
+            out = []
+            for (ru0, ru1, rt0, rt1) in rects:
+                if u1 <= ru0 or u0 >= ru1:
+                    out.append((ru0, ru1, rt0, rt1))
+                    continue
+                cu0, cu1 = max(ru0, u0), min(ru1, u1)
+                if cu0 > ru0: out.append((ru0, cu0, rt0, rt1))
+                if cu1 < ru1: out.append((cu1, ru1, rt0, rt1))
+                if t0 > rt0: out.append((cu0, cu1, rt0, min(t0, rt1)))
+                if t1 < rt1: out.append((cu0, cu1, max(t1, rt0), rt1))
+            rects = out
+        for u0, u1, t0, t1 in rects:
+            def P(u, t):
+                return lerp3(lerp3(a0, a1, t), lerp3(b0, b1, t), u)
+            yield P(u0, t0), P(u1, t0), P(u1, t1), P(u0, t1)
+
     for a, b in zip(sections, sections[1:]):
         ax, bx = axis(a), axis(b)
         inside = [0.0, (ax[1] + bx[1]) / 2, (ax[2] + bx[2]) / 2]
@@ -156,9 +191,15 @@ def loft(mesh, sections, close_front=True, close_back=True, open_top=None):
             p0, p1, q1, q0 = a[i], a[i + 1], b[i + 1], b[i]
             if open_top and i >= open_top[0] and open_top[1] - 1e-3 <= p0[2] and q0[2] <= open_top[2] + 1e-3:
                 continue
-            if i == 0:          # bottom panel spans both halves
-                mesh.face_from(inside, [-p0[0], p0[1], p0[2]], [-q0[0], q0[1], q0[2]], q0, p0)
-            mesh.mirrored_face(p0, q0, q1, p1, inside=inside)
+            cut = [h[1:] for h in holes if h[0] == i]
+            if i == 0:          # flat keel panel spans both halves
+                m0, n0 = [-p0[0], p0[1], p0[2]], [-q0[0], q0[1], q0[2]]
+                for quad in pieces(m0, p0, n0, q0, cut):
+                    mesh.face_from(inside, *quad)
+                continue
+            for quad in pieces(p0, p1, q0, q1, cut):
+                mesh.mirrored_face(*quad, inside=inside)
+
     def cap(sec, flip):
         ring = sec[:] + [[-p[0], p[1], p[2]] for p in reversed(sec[1:-1])]
         centre = [0.0, sum(p[1] for p in ring) / len(ring), sum(p[2] for p in ring) / len(ring)]
@@ -178,8 +219,8 @@ def loft(mesh, sections, close_front=True, close_back=True, open_top=None):
 ATTITUDE = 0.0    # drawing is referenced to the static ground line
 
 FUSELAGE = [
-    (0.00, (0.62, 0.30), (0.98, 0.50), (1.18, 0.42), (1.28, 0.28)),
-    (0.35, (0.57, 0.37), (1.04, 0.62), (1.32, 0.50), (1.42, 0.32)),
+    (0.00, (0.66, 0.08), (0.96, 0.14), (1.14, 0.10), (1.22, 0.05)),   # chisel nose: narrow tip in plan
+    (0.35, (0.57, 0.27), (1.03, 0.44), (1.31, 0.36), (1.41, 0.22)),
     (0.70, (0.56, 0.42), (1.09, 0.70), (1.44, 0.53), (1.54, 0.36)),
     (1.18, (0.56, 0.47), (1.15, 0.78), (1.58, 0.55), (1.66, 0.42)),
     (1.70, (0.56, 0.51), (1.20, 0.84), (1.70, 0.57), (1.76, 0.48)),   # interpolated: cockpit opening edge
@@ -216,8 +257,19 @@ COCKPIT_OPENING = (1.70, 4.20)   # fuselage top removed between these stations (
 def build_fuselage():
     m = Mesh(uv=pt.SWATCH["hull"])
     z0, z1 = (P(d, 0)[2] for d in COCKPIT_OPENING)
-    loft(m, [section(r) for r in FUSELAGE], open_top=(3, z0, z1))
+    wells = [(1, *pt.MAIN_DOOR_Z, 0.19, 1.0), (1, pt.BAY_Z0, pt.BAY_Z1, 0.19, 1.0),
+             (0, *pt.TAIL_WELL_Z, 0.25, 0.75)]
+    loft(m, [section(r) for r in FUSELAGE], open_top=(3, z0, z1), holes=wells)
     return m
+
+
+def keel_at(d):
+    """(half width, height) of the flat keel panel at station d."""
+    for a, b in zip(FUSELAGE, FUSELAGE[1:]):
+        if a[0] <= d <= b[0]:
+            t = (d - a[0]) / (b[0] - a[0])
+            return a[1][1] + (b[1][1] - a[1][1]) * t, corr(d, a[1][0] + (b[1][0] - a[1][0]) * t)
+    raise ValueError(d)
 
 
 def shoulder_at(d):
@@ -340,7 +392,7 @@ def build_fin():
 
 def build_t_tail():
     m = Mesh(uv=pt.SWATCH["hull"])
-    d0, d1, h = 12.30, 13.06, 3.38
+    d0, d1, h = 11.95, 13.06, 3.38   # root chord covers the whole fin top
     span = 1.40                      # half span (2.8 m)
     ht = 0.05
     # horizontal stabiliser: thin faceted plate, slight sweep, knife edges
@@ -354,12 +406,12 @@ def build_t_tail():
         w_tip = s * span
         m.face(tp(d0, 0, ht * 1.6), tp(d0 + 0.10, w_tip), tp(d1 + 0.10, w_tip), tp(d1, 0, ht * 1.6), out=[0, 1, 0])
         m.face(tp(d0, 0, -ht), tp(d1, 0, -ht), tp(d1 + 0.10, w_tip), tp(d0 + 0.10, w_tip), out=[0, -1, 0])
-        # endplate fins, canted outward and down
-        cant = math.radians(30)
+        # endplate fins standing above and below the tips, leaning slightly outward (photos)
+        cant = math.radians(12)
         def ep(dd, up):
-            return P(dd, corr(dd, h) - up * math.cos(cant), s * (span + up * math.sin(cant)))
-        a0, a1 = d0 + 0.08, d1 + 0.14
-        poly = [ep(a0, 0.0), ep(a0 + 0.14, 0.38), ep(a1, 0.38), ep(a1, 0.0)]
+            return P(dd, corr(dd, h) + up * math.cos(cant), s * (span + up * math.sin(cant)))
+        a0, a1 = d0 + 0.20, d1 + 0.12
+        poly = [ep(a0 + 0.10, -0.30), ep(a0, 0.45), ep(a1 - 0.08, 0.45), ep(a1, -0.30)]
         # thin plate (a double-sided sheet would z-fight with itself in game)
         nrm = Mesh._normal(poly)
         half = 0.012 * PX
@@ -421,7 +473,7 @@ def build():
         bone("body_bayWellR", "body", mesh=pt.build_bay_well(M, -1)),
         bone("body_gearWellL", "body", mesh=pt.build_main_gear_well(M, 1)),
         bone("body_gearWellR", "body", mesh=pt.build_main_gear_well(M, -1)),
-        bone("body_gearWellT", "body", mesh=pt.build_tail_gear_well(M)),
+        bone("body_gearWellT", "body", mesh=pt.build_tail_gear_well(M, keel_at)),
         # Cockpit (stage 4): tub, seats, controls, panels; MFD screens are cubes for the emissive pass
         bone("cockpit", "root", mesh=ck.build_tub(M, shoulder_at)),
         bone("cockpit_crew", "cockpit", mesh=ck.build_cockpit(M, shoulder_at)),
@@ -458,9 +510,12 @@ def build():
 
         # IRAMS bays: doors hinge on the chine; missiles ride on the inside of each door
         bone("move_bayDoorL", "root", pivot=px(pt.hinge_point(1, pt.BAY_Z0)), mesh=pt.build_bay_door(M, 1)),
-        bone("move_bayMissilesL", "move_bayDoorL", pivot=px(pt.hinge_point(1, pt.BAY_Z0)), mesh=pt.build_bay_missiles(M, 1)),
         bone("move_bayDoorR", "root", pivot=px(pt.hinge_point(-1, pt.BAY_Z0)), mesh=pt.build_bay_door(M, -1)),
-        bone("move_bayMissilesR", "move_bayDoorR", pivot=px(pt.hinge_point(-1, pt.BAY_Z0)), mesh=pt.build_bay_missiles(M, -1)),
+    ] + [
+        bone(f"move_hellfire{i}", "move_bayDoorL" if side > 0 else "move_bayDoorR",
+             pivot=px(pt.hinge_point(side, pt.BAY_Z0)), mesh=pt.build_bay_missile(M, side, slot))
+        for i, (side, slot) in enumerate(pt.HELLFIRE_ORDER)
+    ] + [
 
         # EFAMS stub wings (optional fit)
         bone("move_efams", "root"),
@@ -476,8 +531,10 @@ def build():
              rotation=[0, 0, pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
         dict(bone("move_gearDoorR", "root", pivot=px(pt.main_door_hinge(-1)), mesh=pt.build_main_gear_door(M, -1)),
              rotation=[0, 0, -pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
-        dict(bone("move_gearDoorT", "root", pivot=px((0.0, 0.665, 10.05)), mesh=pt.build_tail_gear_door(M)),
-             rotation=[0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ]),
+        dict(bone("move_gearDoorTL", "root", pivot=px(pt.tail_door_hinge(1, keel_at)),
+                  mesh=pt.build_tail_gear_door(M, 1, keel_at)), rotation=[0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ_LEFT]),
+        dict(bone("move_gearDoorTR", "root", pivot=px(pt.tail_door_hinge(-1, keel_at)),
+                  mesh=pt.build_tail_gear_door(M, -1, keel_at)), rotation=[0, 0, -pt.TAIL_DOOR_OPEN_GEO_RZ_LEFT]),
 
         # External lights (cubes: lit by the emissive texture); the beacon has its own bone to blink
         bone("navLights", "root", cubes=ck.nav_light_cubes() + ck.beacon_base_cubes()),
