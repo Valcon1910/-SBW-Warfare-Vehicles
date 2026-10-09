@@ -2,11 +2,11 @@
   "type": "superbwarfare:vehicle_assembling",
   "category": "aircraft",
   "inputs": [
-    "6 #superbwarfare:storage_blocks/steel",
-    "superbwarfare:heavy_armament_module",
-    "2 superbwarfare:medium_battery_pack",
     "superbwarfare:large_propeller",
-    "superbwarfare:propeller",
+    "2 superbwarfare:propeller",
+    "superbwarfare:heavy_armament_module",
+    "5 #forge:storage_blocks/steel",
+    "3 superbwarfare:wheel",
     "superbwarfare:large_motor"
   ],
   "result": {
