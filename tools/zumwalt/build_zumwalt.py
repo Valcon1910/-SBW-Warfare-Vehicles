@@ -30,7 +30,7 @@ DRAFT = 8.4
 MID = LENGTH / 2
 
 OUT_DIR = os.path.join(HERE, 'out')
-OUT = os.path.join(OUT_DIR, 'zumwalt.geo.json')
+OUT = os.path.join(OUT_DIR, os.environ.get('OUT_NAME', 'zumwalt.geo.json'))
 
 
 def P(d, h, w=0.0):
@@ -130,6 +130,8 @@ def build_hull(underwater):
         for i in range(len(a) - 1):
             if (i < n_wl - 1) != underwater:
                 continue
+            if i == len(a) - 2 and da >= STEM_DECK_D:      # flat deck: see build_deck()
+                continue
             for side in (1, -1):
                 q = [a[i], a[i + 1], b[i + 1], b[i]]
                 q = [[p[0] * side, p[1], p[2]] for p in q]
@@ -143,6 +145,48 @@ def build_hull(underwater):
     for i in range(len(ring)):
         m.face(centre, ring[i], ring[(i + 1) % len(ring)], out=[0, 0, 1])
     return m
+
+
+def deck_edge(d):
+    """Deck-edge half-width at station d, interpolated the same way the hull skin is."""
+    for a, b in zip(STATIONS, STATIONS[1:]):
+        if a <= d <= b:
+            wa, wb = section(a)[-2][1], section(b)[-2][1]
+            return wa + (wb - wa) * (d - a) / (b - a)
+    raise ValueError(d)
+
+
+def build_deck(holes):
+    """Flat deck from the stem top aft, with rectangular openings ``holes`` = (d0, d1, w0, w1)
+    (w signed, port positive) under the weapon hatches."""
+    m = Mesh()
+    breaks = sorted({d for d in STATIONS if d >= STEM_DECK_D} | {x for h in holes for x in h[:2]})
+    for da, db in zip(breaks, breaks[1:]):
+        live = [h for h in holes if h[0] <= da and db <= h[1]]
+        cuts = sorted({x for h in live for x in h[2:]})
+        cols = [None] + cuts + [None]                 # None = the deck edge on that side
+        for wl, wr in zip(cols, cols[1:]):
+            if wl is not None and wr is not None and any(h[2] <= wl and wr <= h[3] for h in live):
+                continue                              # inside an opening
+            def w_at(w, d, sgn):
+                return w if w is not None else sgn * deck_edge(d)
+            q = [P(da, DECK_H, w_at(wl, da, -1)), P(db, DECK_H, w_at(wl, db, -1)),
+                 P(db, DECK_H, w_at(wr, db, 1)), P(da, DECK_H, w_at(wr, da, 1))]
+            m.face(*q, out=[0, 1, 0])
+    return m
+
+
+def well(m, d0, d1, w0, w1, depth_m, top=None):
+    """Open-topped well below a deck opening: 4 walls + floor, all facing into the opening."""
+    top = DECK_H if top is None else top
+    bot = top - depth_m
+    c = P((d0 + d1) / 2, top, (w0 + w1) / 2)
+    corners = [(d0, w0), (d1, w0), (d1, w1), (d0, w1)]
+    for (da, wa), (db, wb) in zip(corners, corners[1:] + corners[:1]):
+        q = [P(da, top, wa), P(db, top, wb), P(db, bot, wb), P(da, bot, wa)]
+        mid = centroid(q)
+        m.face(*q, out=[c[k] - mid[k] for k in range(3)])
+    m.face(P(d0, bot, w0), P(d1, bot, w0), P(d1, bot, w1), P(d0, bot, w1), out=[0, 1, 0])
 
 
 # ── Shared solid helpers (ship coords in metres) ─────────────────────────────
@@ -383,6 +427,215 @@ def build_sonar_bulge():
     return m
 
 
+# ── Weapons ───────────────────────────────────────────────────────────────────
+OPEN = os.environ.get("OPEN") == "1"          # preview only: bind hatches open
+
+# CPS: four 87-inch tubes (3 missiles each) in a 2x2 block where the forward AGS (Mount 61) was.
+# The 2x2 arrangement is an approximation: no source shows the tube layout.
+CPS_D = 58.0                     # block centre station
+CPS_PITCH = 3.4                  # tube centre spacing (fore-aft and athwartships)
+CPS_HATCH = 2.8                  # square hatch over each 2.2 m tube
+CPS_DEPTH = 3.6                  # visible tube depth below the deck
+CPS_MISSILE_R = 0.44             # ~34.5 in missiles, three per tube
+CPS_HATCH_OPEN = 110.0
+
+
+def cps_tubes():
+    """(index, station, half-breadth) of each tube: 0 fore-port, 1 fore-stbd, 2 aft-port, 3 aft-stbd."""
+    out = []
+    for i, (fd, side) in enumerate(((-1, 1), (-1, -1), (1, 1), (1, -1))):
+        out.append((i, CPS_D + fd * CPS_PITCH / 2, side * CPS_PITCH / 2))
+    return out
+
+
+def cps_hole(d, w):
+    h = CPS_HATCH / 2
+    return (d - h, d + h, w - h, w + h)
+
+
+def cps_missile_tops(d, w):
+    """Nose-tip positions (ship coords) of the 3 missiles in a tube, packed in a triangle."""
+    tops = []
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        tops.append((d + 0.62 * math.sin(a), DECK_H - 0.25, w + 0.62 * math.cos(a)))
+    return tops
+
+
+def build_cps_block():
+    m = Mesh()
+    for _, d, w in cps_tubes():
+        well(m, *cps_hole(d, w), CPS_DEPTH)
+    return m
+
+
+def build_cps_hatch(d, w):
+    m = Mesh()
+    h = CPS_HATCH / 2 - 0.05
+    box(m, d - h, d + h, DECK_H - 0.18, DECK_H, w - h, w + h)
+    return m
+
+
+def build_cps_missile(top):
+    d, h, w = top
+    m = Mesh()
+    body_top = h - 0.65
+    rings = []
+    for y, r in ((DECK_H - CPS_DEPTH + 0.1, CPS_MISSILE_R), (body_top, CPS_MISSILE_R), (h, 0.06)):
+        rings.append([P(d + r * math.sin(2 * math.pi * (i + 0.5) / 10), y, w + r * math.cos(2 * math.pi * (i + 0.5) / 10))
+                      for i in range(10)])
+    loft_rings(m, rings, cap_top=True, cap_bottom=False)
+    return m
+
+
+# PVLS: 20 Mk 57 modules (2x2 cells each) along the deck edges: 6+6 forward, 4+4 aft (approved).
+PVLS_MOD = 1.9                   # module hatch size (square)
+PVLS_INSET = 1.25                # module centre inboard of the deck edge
+PVLS_DEPTH = 1.0
+PVLS_FWD = [52.0 + i * 5.6 for i in range(6)]
+PVLS_AFT = [149.5, 158.5, 167.5, 176.5]
+PVLS_HATCH_OPEN = 100.0
+
+
+def pvls_modules():
+    """(module index, group bone, station, half-breadth, side) in launch-index order."""
+    out = []
+    for group, stations, side in (("pvlsFwdL", PVLS_FWD, 1), ("pvlsFwdR", PVLS_FWD, -1),
+                                  ("pvlsAftL", PVLS_AFT, 1), ("pvlsAftR", PVLS_AFT, -1)):
+        for d in stations:
+            out.append((len(out), group, d, side * (deck_edge(d) - PVLS_INSET), side))
+    return out
+
+
+def pvls_hole(d, w):
+    h = PVLS_MOD / 2
+    return (d - h, d + h, w - h, w + h)
+
+
+def pvls_cells(d, w):
+    """Cell centres of a module (2x2), ship coords at deck level."""
+    q = PVLS_MOD / 4
+    return [(d + dd * q, DECK_H, w + ww * q) for dd in (-1, 1) for ww in (-1, 1)]
+
+
+def build_pvls_group(mods):
+    m = Mesh()
+    for _, _, d, w, _ in mods:
+        well(m, *pvls_hole(d, w), PVLS_DEPTH)
+        for cd, _, cw in pvls_cells(d, w):           # cell lids on the well floor
+            box(m, cd - 0.36, cd + 0.36, DECK_H - PVLS_DEPTH, DECK_H - PVLS_DEPTH + 0.06, cw - 0.36, cw + 0.36)
+    return m
+
+
+def build_pvls_hatch(d, w):
+    m = Mesh()
+    h = PVLS_MOD / 2 - 0.04
+    box(m, d - h, d + h, DECK_H - 0.12, DECK_H, w - h, w + h)
+    return m
+
+
+# Mk 46 30 mm guns in stealth housings on the aft corners of the hangar roof
+MK46_D = 139.0
+MK46_W = 5.4
+MK46_ROOF = DECK_H + HANGAR_H
+
+
+def build_mk46_housing(w):
+    m = Mesh()
+    y0, y1 = MK46_ROOF, MK46_ROOF + 1.3
+    base = [P(MK46_D - 1.5, y0, w - 1.2), P(MK46_D + 1.5, y0, w - 1.2), P(MK46_D + 1.5, y0, w + 1.2), P(MK46_D - 1.5, y0, w + 1.2)]
+    top = [P(MK46_D - 0.8, y1, w - 0.85), P(MK46_D + 1.2, y1, w - 0.85), P(MK46_D + 1.2, y1, w + 0.85), P(MK46_D - 0.8, y1, w + 0.85)]
+    loft_rings(m, [base, top])
+    return m
+
+
+def build_mk46_barrel(w):
+    m = Mesh()
+    y = MK46_ROOF + 0.75
+    prism_z(m, MK46_D - 0.9, MK46_D - 1.9, y, w, 0.22, n=8)      # shroud
+    prism_z(m, MK46_D - 1.9, MK46_D - 4.3, y, w, 0.10, n=8)      # barrel
+    return m
+
+
+# Aft 155 mm Advanced Gun System (Mount 62), still fitted: faceted stealth shield, /62 barrel
+AGS_D = 74.0                     # turret centre station
+AGS_TRUNNION = (72.6, 2.0)       # (station, height above deck)
+AGS_BARREL = 9.6                 # 155 mm x 62 calibres
+
+
+def build_ags_shield():
+    m = Mesh()
+    rings = []
+    for d, hgt, half_b, half_t in ((69.5, 0.9, 2.2, 1.4), (72.0, 2.7, 2.7, 1.8), (78.5, 3.4, 2.7, 1.9)):
+        y0, y1 = DECK_H, DECK_H + hgt
+        rings.append([P(d, y0, half_b), P(d, y1, half_t), P(d, y1, -half_t), P(d, y0, -half_b)])
+    loft_rings(m, rings, cap_top=True, cap_bottom=True)
+    return m
+
+
+def build_ags_barrel():
+    m = Mesh()
+    d0, h = AGS_TRUNNION
+    y = DECK_H + h
+    prism_z(m, d0 + 1.2, d0 - 1.0, y, 0.0, 0.42, n=10)          # mantlet / breech end
+    prism_z(m, d0 - 1.0, d0 - AGS_BARREL, y, 0.0, 0.26, 0.21, n=10)
+    return m
+
+
+def weapon_bones():
+    bones = []
+    # CPS
+    cps_locs = {}
+    bones.append(None)                                   # placeholder for the cps bone (locators below)
+    for i, d, w in cps_tubes():
+        side = 1 if w > 0 else -1
+        hinge = P(d, DECK_H, w + side * CPS_HATCH / 2)
+        hb = bone(f"move_cpsHatch{i}", "cps", pivot=hinge, mesh=build_cps_hatch(d, w))
+        if OPEN:
+            hb["rotation"] = [0, 0, side * CPS_HATCH_OPEN]     # geo +rz swings a port hatch up and out
+        bones.append(hb)
+        for k, top in enumerate(cps_missile_tops(d, w)):
+            n = i * 3 + k
+            bones.append(bone(f"cpsMissile{n}", "cps", mesh=build_cps_missile(top)))
+            cps_locs[f"cps{n}"] = P(top[0], DECK_H + 0.3, top[2])
+    cps = bone("cps", "root", mesh=build_cps_block())
+    cps["locators"] = cps_locs
+    bones[0] = cps
+    # PVLS
+    mods = pvls_modules()
+    for group in ("pvlsFwdL", "pvlsFwdR", "pvlsAftL", "pvlsAftR"):
+        gm = [x for x in mods if x[1] == group]
+        gb = bone(group, "root", mesh=build_pvls_group(gm))
+        gb["locators"] = {f"pvls{mi * 4 + c}": P(cd, DECK_H + 0.3, cw)
+                          for mi, _, d, w, _ in gm for c, (cd, _, cw) in enumerate(pvls_cells(d, w))}
+        bones.append(gb)
+        for mi, _, d, w, side in gm:
+            hinge = P(d, DECK_H, w + side * PVLS_MOD / 2)
+            hb = bone(f"move_pvlsHatch{mi}", group, pivot=hinge, mesh=build_pvls_hatch(d, w))
+            if OPEN:
+                hb["rotation"] = [0, 0, side * PVLS_HATCH_OPEN]
+            bones.append(hb)
+    # Mk 46 mounts: yaw bone -> pitch bone -> muzzle flash locator bone
+    for side, tag in ((1, "L"), (-1, "R")):
+        w = side * MK46_W
+        bones.append(bone(f"mk46{tag}", "root", pivot=P(MK46_D, MK46_ROOF, w), mesh=build_mk46_housing(w)))
+        bones.append(bone(f"mk46Barrel{tag}", f"mk46{tag}", pivot=P(MK46_D - 0.9, MK46_ROOF + 0.75, w),
+                          mesh=build_mk46_barrel(w)))
+        bones.append(bone(f"mk46Flare{tag}", f"mk46Barrel{tag}", pivot=P(MK46_D - 4.3, MK46_ROOF + 0.75, w)))
+    # aft AGS: yaw -> pitch -> muzzle flash
+    d0, h = AGS_TRUNNION
+    bones.append(bone("agsTurret", "root", pivot=P(AGS_D, DECK_H, 0.0), mesh=build_ags_shield()))
+    bones.append(bone("agsBarrel", "agsTurret", pivot=P(d0, DECK_H + h, 0.0), mesh=build_ags_barrel()))
+    bones.append(bone("agsFlare", "agsBarrel", pivot=P(d0 - AGS_BARREL, DECK_H + h, 0.0)))
+    return bones
+
+
+def deck_holes():
+    holes = [cps_hole(d, w) for _, d, w in cps_tubes()]
+    holes += [pvls_hole(d, w) for _, _, d, w, _ in pvls_modules()]
+    return holes
+
+
 # ── Assemble ──────────────────────────────────────────────────────────────────
 def offset_mesh(mesh, w):
     """Copy of a mesh built on the centreline, moved sideways by w metres."""
@@ -405,6 +658,7 @@ def build():
         bone("root"),
         bone("hull", "root", mesh=build_hull(False)),
         bone("hull_underwater", "hull", mesh=build_hull(True)),
+        bone("hull_deck", "hull", mesh=build_deck(deck_holes())),
     ]
     deckhouse, arrays = build_deckhouse()
     bones += [
@@ -428,8 +682,7 @@ def build():
             bones.append(dict(bone(f"propeller{tag}_blade{i}", f"move_propeller{tag}", pivot=hub_pivot,
                                    mesh=offset_mesh(blade, side * PROP_X)), rotation=[0, 0, 360.0 * i / PROP_BLADES]))
         bones.append(bone(f"move_rudder{tag}", "root", pivot=stock, mesh=build_rudder(side)))
-    bones += [
-    ]
+    bones += weapon_bones()
     geo = {
         "format_version": "1.12.0",
         "minecraft:geometry": [{
