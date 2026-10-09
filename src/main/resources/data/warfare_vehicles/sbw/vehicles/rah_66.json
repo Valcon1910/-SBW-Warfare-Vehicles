@@ -325,7 +325,7 @@
   },
   "HUDColor": "0x00FF88",
   "VehicleIcon": "warfare_vehicles:textures/vehicle_icon/rah_66_icon.png",
-  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/aircraft.png",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/helicopter.png",
   "Type": "Helicopter",
   "HudType": "@Helicopter"
 }
