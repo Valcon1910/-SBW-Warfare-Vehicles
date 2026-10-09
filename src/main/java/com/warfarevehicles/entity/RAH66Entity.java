@@ -33,6 +33,8 @@ public class RAH66Entity extends VehicleEntity {
     /** Bay missile weapon and how many rounds the doors carry (one model per round). */
     public static final String HELLFIRE_WEAPON = "Hellfire";
     public static final int BAY_HELLFIRES = 6;
+    public static final String STINGER_WEAPON = "Stinger";
+    public static final int WING_STINGERS = 12;
     /** The XM301 is stowed while stealthed, so it can't fire then. */
     private static final String CANNON_WEAPON = "Cannon";
 
@@ -173,8 +175,9 @@ public class RAH66Entity extends VehicleEntity {
         boolean landed = onGround() && getDeltaMovement().horizontalDistance() < 0.05 && !forwardInputDown();
         landedTicks = landed ? landedTicks + 1 : 0;
         if (landedTicks <= LANDED_TICKS) return;
-        setPower(getPower() * 0.85f);
-        if (getPower() < 0.002f) {
+        // spool down gradually (same rate SBW uses for an empty helicopter on the ground)
+        setPower(getPower() * 0.99f);
+        if (getPower() < 0.0005f) {
             setPower(0f);
             setEngineStart(false);
             setEngineStartOver(false);

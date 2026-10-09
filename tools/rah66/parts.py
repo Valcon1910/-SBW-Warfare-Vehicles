@@ -395,9 +395,9 @@ def build_flir(Mesh):
 BAY_Z0, BAY_Z1 = 4.30, 6.45
 HINGE = (0.955, 1.28)        # (lateral, height) of the door hinge on the chine
 DOOR_FOOT = (0.66, 0.70)     # lower edge of the door on the lower side panel
-BAY_OPEN_DEG = 117.5         # door swings up/out to horizontal, missiles underneath
+BAY_OPEN_DEG = 80.0          # door swings up/out, tilted below the stub wings, missiles underneath
 # Geo bone rotation (z, degrees) that opens the left door; right door uses the negative.
-# Runtime: left door (runtime -x) opens with Rz(-117.5 deg); geo rz maps 1:1 to runtime rz.
+# Runtime: left door (runtime -x) opens with Rz(-BAY_OPEN_DEG); geo rz maps 1:1 to runtime rz.
 BAY_OPEN_GEO_RZ_LEFT = -BAY_OPEN_DEG
 GEAR_DOOR_OPEN_GEO_RZ_LEFT = -70.0
 # Retracted poses (geo bone rotations, degrees): main arms swing aft/up, tail strut forward/up
@@ -522,26 +522,74 @@ def build_bay_well(Mesh, side):
     return p.m
 
 
-# ── EFAMS stub wings (optional) ───────────────────────────────────────────────
+# ── EFAMS stub wings ──────────────────────────────────────────────────────────
+# Mounted high on the shoulder so the weapon bay doors swing out underneath them.
+EFAMS_ROOT = (0.80, 1.98)          # (half width, height) of the wing root
+EFAMS_TIP_W = 2.45
+EFAMS_ANHEDRAL = math.radians(6)
+EFAMS_T = 0.10
+STINGER_PYLON_W = 1.62             # inboard pylon: 6-round Stinger launcher
+HYDRA_PYLON_W = 2.18               # outboard pylon: 19-tube Hydra pod
+STINGER_FRONT = 4.62
+STINGER_LEN, STINGER_R = 1.52, 0.035
+HYDRA_FRONT, HYDRA_LEN, HYDRA_R = 4.70, 1.70, 0.20
+
+
+def efams_under(w):
+    """Height of the wing's underside at half width w."""
+    return EFAMS_ROOT[1] - (w - EFAMS_ROOT[0]) * math.tan(EFAMS_ANHEDRAL) - EFAMS_T / 2
+
+
 def build_efams(Mesh, side):
     p = Part(Mesh, "hull")
-    root_h, root_w = 1.55, 0.85
-    tip_w = 2.30
-    anhedral = math.radians(6)
-    tip_h = root_h - (tip_w - root_w) * math.tan(anhedral)
+    root_w, root_h = EFAMS_ROOT
+    tip_h = root_h - (EFAMS_TIP_W - root_w) * math.tan(EFAMS_ANHEDRAL)
     rz0, rz1 = 4.85, 5.85
     tz0, tz1 = 5.05, 5.70
-    t = 0.10
-    pts = [(side * root_w, root_h, rz0), (side * root_w, root_h, rz1), (side * tip_w, tip_h, tz1), (side * tip_w, tip_h, tz0)]
-    p.plate([add(q, (0, -t / 2, 0)) for q in pts], (0, 1, 0), t)
-    # pylon + 4-round launcher rack, 2x2 Hellfires underneath
-    px_ = side * 1.70
-    py = root_h - (1.70 - root_w) * math.tan(anhedral) - t / 2
-    p.box((px_ - 0.06, py - 0.28, 4.95), (px_ + 0.06, py, 5.70), swatch="metal")
-    p.box((px_ - 0.22, py - 0.40, 4.55), (px_ + 0.22, py - 0.28, 6.15), swatch="metal")
-    for dx in (-0.12, 0.12):
-        for dy in (-0.52, -0.74):
-            hellfire(p, (px_ + dx, py + dy, 4.45), (0, 0, 1))
+    pts = [(side * root_w, root_h, rz0), (side * root_w, root_h, rz1),
+           (side * EFAMS_TIP_W, tip_h, tz1), (side * EFAMS_TIP_W, tip_h, tz0)]
+    p.plate([add(q, (0, -EFAMS_T / 2, 0)) for q in pts], (0, 1, 0), EFAMS_T)
+    # Stinger pylon and launcher rail beam
+    w = side * STINGER_PYLON_W
+    y = efams_under(STINGER_PYLON_W)
+    p.box((w - 0.05, y - 0.16, 4.95), (w + 0.05, y, 5.70), swatch="metal")
+    p.box((w - 0.16, y - 0.22, 4.80), (w + 0.16, y - 0.16, 5.90), swatch="metal")
+    # Hydra pylon and pod (tube openings at the front)
+    w = side * HYDRA_PYLON_W
+    y = efams_under(HYDRA_PYLON_W)
+    p.box((w - 0.05, y - 0.12, 4.95), (w + 0.05, y, 5.70), swatch="metal")
+    c = y - 0.12 - HYDRA_R
+    p.prism((w, c, HYDRA_FRONT), (w, c, HYDRA_FRONT + HYDRA_LEN), HYDRA_R, n=12, swatch="metal")
+    p.prism((w, c, HYDRA_FRONT - 0.005), (w, c, HYDRA_FRONT + 0.02), HYDRA_R * 0.82, n=12, swatch="well")
+    return p.m
+
+
+# Stinger rounds: 2 rows x 3 under each launcher beam. SBW fires position (ammo - 1) first;
+# entries alternate left (+1) / right (-1), inner row first, so missiles go outer -> inner.
+STINGER_ORDER = [(s, row, col) for row in (0, 1) for col in (-1, 0, 1) for s in (1, -1)]
+
+
+def stinger_front(side, row, col):
+    y = efams_under(STINGER_PYLON_W) - 0.22 - STINGER_R - 0.01 - row * (2 * STINGER_R + 0.02)
+    return (side * STINGER_PYLON_W + col * (2 * STINGER_R + 0.03), y, STINGER_FRONT)
+
+
+def hydra_front(side):
+    y = efams_under(HYDRA_PYLON_W) - 0.12 - HYDRA_R
+    return (side * HYDRA_PYLON_W, y, HYDRA_FRONT)
+
+
+def build_stinger(Mesh, side, row, col):
+    p = Part(Mesh, "missile")
+    f = stinger_front(side, row, col)
+    r = STINGER_R
+    p.prism(add(f, (0, 0, 0.10)), add(f, (0, 0, STINGER_LEN)), r, n=8, swatch="missile")
+    p.prism(f, add(f, (0, 0, 0.10)), 0.012, n=8, r_b=r, swatch="seeker")
+    p.prism(add(f, (0, 0, 0.30)), add(f, (0, 0, 0.36)), r * 1.02, n=8, swatch="missileBand")
+    for d in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0)):
+        a = add(add(f, (0, 0, STINGER_LEN - 0.14)), mul(d, r))
+        b = add(add(f, (0, 0, STINGER_LEN)), mul(d, r))
+        p.plate([a, b, add(b, mul(d, 0.025)), add(a, mul(d, 0.025))], cross(d, (0, 0, 1)), 0.005, swatch="missile")
     return p.m
 
 

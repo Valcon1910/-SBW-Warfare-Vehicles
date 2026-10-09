@@ -41,6 +41,10 @@ public class RAH66Renderer extends BasicVehicleRenderer {
         for (int i = 0; i < RAH66Entity.BAY_HELLFIRES; i++) {
             setVisible(instance, "move_hellfire" + i, i < hellfires);
         }
+        int stingers = entity.getAmmoCount(RAH66Entity.STINGER_WEAPON);
+        for (int i = 0; i < RAH66Entity.WING_STINGERS; i++) {
+            setVisible(instance, "move_stinger" + i, i < stingers && entity instanceof RAH66Entity r && r.hasEfams());
+        }
 
         // While the XM301 swings aft into its fairing it stops following the gunner's aim
         if (entity.getAnimationInstance() instanceof RAH66AnimationInstance anim) {

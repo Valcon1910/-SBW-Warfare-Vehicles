@@ -569,6 +569,10 @@ def build():
         bone("move_efams", "root"),
         bone("move_efamsL", "move_efams", mesh=pt.build_efams(M, 1)),
         bone("move_efamsR", "move_efams", mesh=pt.build_efams(M, -1)),
+    ] + [
+        bone(f"move_stinger{i}", "move_efamsL" if side > 0 else "move_efamsR", mesh=pt.build_stinger(M, side, row, col))
+        for i, (side, row, col) in enumerate(pt.STINGER_ORDER)
+    ] + [
 
         # Landing gear (pivots at the trunnions) and well doors
         bone("move_gearMainL", "root", pivot=px(pt.MAIN_PIVOT), mesh=pt.build_main_gear(M, 1)),
