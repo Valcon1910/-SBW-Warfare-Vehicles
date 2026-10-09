@@ -5,6 +5,7 @@ import com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.SeatInfo;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.init.ModEntities;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -34,6 +35,12 @@ public class RAH66Entity extends VehicleEntity {
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STEALTH_COOLDOWN =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.INT);
+
+    /** Optional fits: Longbow mast radar and EFAMS stub wings (NBT "MastRadar" / "Efams"). */
+    private static final EntityDataAccessor<Boolean> MAST_RADAR =
+            SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> EFAMS =
+            SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int STEALTH_DURATION = 250; // ~12.5 seconds
     public static final int STEALTH_COOLDOWN_TICKS = 300; // 15 s, counted from activation
@@ -65,6 +72,8 @@ public class RAH66Entity extends VehicleEntity {
         this.entityData.define(STEALTH, false);
         this.entityData.define(STEALTH_TICKS, 0);
         this.entityData.define(STEALTH_COOLDOWN, 0);
+        this.entityData.define(MAST_RADAR, false);
+        this.entityData.define(EFAMS, false);
         stealthDataDefined = true;
     }
 
@@ -75,6 +84,28 @@ public class RAH66Entity extends VehicleEntity {
         this.entityData.set(STEALTH_COOLDOWN, STEALTH_COOLDOWN_TICKS);
         this.entityData.set(STEALTH, true);
         return true;
+    }
+
+    public boolean hasMastRadar() {
+        return this.entityData.get(MAST_RADAR);
+    }
+
+    public boolean hasEfams() {
+        return this.entityData.get(EFAMS);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.entityData.set(MAST_RADAR, tag.getBoolean("MastRadar"));
+        this.entityData.set(EFAMS, tag.getBoolean("Efams"));
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("MastRadar", hasMastRadar());
+        tag.putBoolean("Efams", hasEfams());
     }
 
     public boolean isStealthActive() {

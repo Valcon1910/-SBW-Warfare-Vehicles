@@ -7,6 +7,7 @@ import com.warfarevehicles.client.hud.ZumwaltRadarHudOverlay;
 import com.warfarevehicles.client.renderer.JetskiRenderer;
 import com.warfarevehicles.client.renderer.RAH66Renderer;
 import com.warfarevehicles.client.renderer.ZumwaltRenderer;
+import com.warfarevehicles.client.rotorblur.RotorBlur;
 import com.warfarevehicles.client.renderer.projectile.Rim162MissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.Rim174MissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.TomahawkMissileRenderer;
@@ -20,6 +21,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -59,6 +61,11 @@ public class WarfareVehicles {
     @SuppressWarnings({"SpellCheckingInspection", "unused"})
     @Mod.EventBusSubscriber(modid = MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientEvents {
+
+        @SubscribeEvent
+        public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener(RotorBlur.INSTANCE);
+        }
 
         @SubscribeEvent
         public static void registerOverlays(RegisterGuiOverlaysEvent event) {

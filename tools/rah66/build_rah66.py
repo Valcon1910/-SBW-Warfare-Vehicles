@@ -18,6 +18,10 @@ Run:  python3 tools/rah66/build_rah66.py
 import json
 import math
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import parts as pt  # noqa: E402
 
 PX = 16.0                      # model px per metre
 ROTOR_STATION = 5.40           # rotor axis, metres behind the nose tip
@@ -114,6 +118,9 @@ class Mesh:
         else:
             self.face_from(inside, *pts)
             self.face_from([-inside[0], inside[1], inside[2]], *mirror)
+
+    def mesh_json(self):
+        return self.to_json()
 
     def to_json(self):
         return {"normalized_uvs": True, "positions": self.positions, "normals": self.normals,
@@ -364,6 +371,8 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None, cubes=None):
 
 
 def build():
+    M = Mesh
+    px = pt.to_px
     bones = [
         bone("root"),
         bone("body", "root"),
@@ -372,8 +381,59 @@ def build():
         bone("body_shroud", "body", pivot=P(SHROUD_D, corr(SHROUD_D, SHROUD_H)), mesh=build_shroud()),
         bone("body_fin", "body", mesh=build_fin()),
         bone("body_t_tail", "body", mesh=build_t_tail()),
+        bone("body_fanStators", "body", mesh=pt.build_fan_stators(M)),
+        bone("body_gunFairing", "body", mesh=pt.build_gun_fairing(M)),
+        bone("body_bayWellL", "body", mesh=pt.build_bay_well(M, 1)),
+        bone("body_bayWellR", "body", mesh=pt.build_bay_well(M, -1)),
+        bone("body_gearWellL", "body", mesh=pt.build_main_gear_well(M, 1)),
+        bone("body_gearWellR", "body", mesh=pt.build_main_gear_well(M, -1)),
+        bone("body_gearWellT", "body", mesh=pt.build_tail_gear_well(M)),
         bone("canopy", "root"),
         bone("canopy_shape", "canopy", mesh=build_canopy()),
+
+        # Main rotor: mast tilted 5 deg forward; move_propeller spins about its local Y
+        dict(bone("propellerBase", "root", pivot=px(pt.rotor_base_pivot()), mesh=pt.build_mast(M)),
+             rotation=[pt.MAST_TILT, 0, 0]),   # geo +rx = runtime Rx(-rx): top leans toward the nose
+        bone("move_propeller", "propellerBase", pivot=px((0, pt.HUB_BOTTOM_H, pt.ROTOR_STATION)), mesh=pt.build_hub(M)),
+        bone("move_blades", "move_propeller", pivot=px((0, pt.HUB_BOTTOM_H, pt.ROTOR_STATION)), mesh=pt.build_blades(M)),
+        bone("move_mastRadar", "propellerBase", pivot=px((0, pt.HUB_TOP_H, pt.ROTOR_STATION)), mesh=pt.build_mast_radar(M)),
+
+        # Fan-in-fin: spins about the lateral (x) axis
+        bone("move_tailPropeller", "root", pivot=px(pt.fan_centre()), mesh=pt.build_fan(M)),
+
+        # Nose FLIR (aimed via BoundBonesYaw/Pitch of the gunner's weapons)
+        bone("move_flirYaw", "root", pivot=px(pt.FLIR_C)),
+        bone("move_flirPitch", "move_flirYaw", pivot=px(pt.FLIR_C), mesh=pt.build_flir(M)),
+
+        # XM301: stow hinge -> turret (SBW yaw) -> barrel (SBW pitch) -> spinning cluster + muzzle locator
+        bone("move_gunStow", "root", pivot=px(pt.turret_pivot())),
+        bone("turret", "move_gunStow", pivot=px(pt.turret_pivot()), mesh=pt.build_turret_housing(M)),
+        bone("barrel", "turret", pivot=px(pt.barrel_pivot()), mesh=pt.build_gun(M)),
+        bone("move_gunBarrels", "barrel", pivot=px(pt.barrel_pivot()), mesh=pt.build_gun_barrels(M)),
+        bone("flare", "barrel", pivot=px((0, pt.TRUNNION_H, pt.MUZZLE_Z))),
+
+        # IRAMS bays: doors hinge on the chine; missiles ride on the inside of each door
+        bone("move_bayDoorL", "root", pivot=px(pt.hinge_point(1, pt.BAY_Z0)), mesh=pt.build_bay_door(M, 1)),
+        bone("move_bayMissilesL", "move_bayDoorL", pivot=px(pt.hinge_point(1, pt.BAY_Z0)), mesh=pt.build_bay_missiles(M, 1)),
+        bone("move_bayDoorR", "root", pivot=px(pt.hinge_point(-1, pt.BAY_Z0)), mesh=pt.build_bay_door(M, -1)),
+        bone("move_bayMissilesR", "move_bayDoorR", pivot=px(pt.hinge_point(-1, pt.BAY_Z0)), mesh=pt.build_bay_missiles(M, -1)),
+
+        # EFAMS stub wings (optional fit)
+        bone("move_efams", "root"),
+        bone("move_efamsL", "move_efams", mesh=pt.build_efams(M, 1)),
+        bone("move_efamsR", "move_efams", mesh=pt.build_efams(M, -1)),
+
+        # Landing gear (pivots at the trunnions) and well doors
+        bone("move_gearMainL", "root", pivot=px(pt.MAIN_PIVOT), mesh=pt.build_main_gear(M, 1)),
+        bone("move_gearMainR", "root", pivot=px(pt.mirror(pt.MAIN_PIVOT)), mesh=pt.build_main_gear(M, -1)),
+        bone("move_gearTail", "root", pivot=px(pt.TAIL_PIVOT), mesh=pt.build_tail_gear(M)),
+        # bind pose = gear down, so the well doors rest open
+        dict(bone("move_gearDoorL", "root", pivot=px(pt.main_door_hinge(1)), mesh=pt.build_main_gear_door(M, 1)),
+             rotation=[0, 0, pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
+        dict(bone("move_gearDoorR", "root", pivot=px(pt.main_door_hinge(-1)), mesh=pt.build_main_gear_door(M, -1)),
+             rotation=[0, 0, -pt.GEAR_DOOR_OPEN_GEO_RZ_LEFT]),
+        dict(bone("move_gearDoorT", "root", pivot=px((0.0, 0.665, 10.05)), mesh=pt.build_tail_gear_door(M)),
+             rotation=[0, 0, pt.TAIL_DOOR_OPEN_GEO_RZ]),
     ]
     geo = {
         "format_version": "1.12.0",
@@ -394,6 +454,13 @@ def build():
         json.dump(geo, f, separators=(',', ':'))
     polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
     print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+
+    # Blockbench project (Generic Model format: the only Blockbench format with meshes).
+    # Edit it in Blockbench and convert back with tools/bbmesh/geo_bbmodel.py to-geo.
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'bbmesh'))
+    import geo_bbmodel
+    tex = os.path.join(os.path.dirname(OUT), '..', '..', '..', 'textures', 'bedrock', 'vehicle', 'rah_66.png')
+    geo_bbmodel.geo_to_bbmodel(OUT, os.path.normpath(tex), os.path.join(os.path.dirname(__file__), 'rah_66.bbmodel'))
 
 
 if __name__ == '__main__':

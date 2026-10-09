@@ -28,3 +28,6 @@ forge*changelog.txt
 .claude/
 run-data
 .DS_Store
+
+# python tool caches
+__pycache__/

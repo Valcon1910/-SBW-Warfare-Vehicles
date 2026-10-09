@@ -5,6 +5,7 @@ import com.atsuishio.superbwarfare.client.renderer.entity.BasicVehicleRenderer;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.warfarevehicles.entity.RAH66Entity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 
@@ -24,16 +25,28 @@ public class RAH66Renderer extends BasicVehicleRenderer {
     public void transformCustomModelPart(VehicleEntity entity, VehicleModelInstance instance, PoseStack poseStack,
                                          float entityYaw, float partialTicks) {
         super.transformCustomModelPart(entity, instance, poseStack, entityYaw, partialTicks);
+
+        // Optional fits, toggled per helicopter (NBT MastRadar / Efams)
+        if (entity instanceof RAH66Entity rah66) {
+            setVisible(instance, "move_mastRadar", rah66.hasMastRadar());
+            setVisible(instance, "move_efams", rah66.hasEfams());
+        }
         if (entity.isWreck()) return;
 
         float rotor = Mth.lerp(partialTicks, entity.getPropellerRotO(), entity.getPropellerRot());
 
-        // Main rotor turns counter-clockwise seen from above (US convention).
+        // Main rotor turns counter-clockwise seen from above (US convention); blades are
+        // modelled with their leading edge for this direction.
         BoneState mainRotor = instance.getBone("move_propeller");
-        if (mainRotor != null) mainRotor.rotation.rotateY(-rotor);
+        if (mainRotor != null) mainRotor.rotation.rotateY(rotor);
 
         // Fan-in-fin: fan axis is lateral; the fan runs ~4.5x main-rotor speed.
         BoneState fan = instance.getBone("move_tailPropeller");
         if (fan != null) fan.rotation.rotateX(4.5f * rotor);
+    }
+
+    private static void setVisible(VehicleModelInstance instance, String bone, boolean visible) {
+        BoneState state = instance.getBone(bone);
+        if (state != null) state.visible = visible;
     }
 }
