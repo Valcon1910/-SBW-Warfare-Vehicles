@@ -570,14 +570,24 @@ public class ZumwaltEntity extends VehicleEntity {
         return true;
     }
 
+    @Nullable
+    private Vec3 driverAim;
+
+    /** Server: the driver's crosshair point, sent by their client every tick. */
+    public void setDriverAim(Vec3 aim) {
+        this.driverAim = aim;
+    }
+
     /** Vertically launched missiles fired without a lock fly to the point the shooter aimed at. */
     @Nullable
     private Vec3 aimIfNone(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid,
                            @Nullable Vec3 targetPos) {
-        if (living == null || uuid != null || targetPos != null) return targetPos;
+        if (living == null || uuid != null) return targetPos;
         if (!(WEAPON_ESSM.equals(weaponName) || WEAPON_TOMAHAWK.equals(weaponName) || WEAPON_CPS.equals(weaponName))) {
-            return null;
+            return targetPos;
         }
+        if (driverAim != null && this.getSeatIndex(living) == SEAT_DRIVER) return driverAim;
+        if (targetPos != null) return targetPos;
         Vec3 eye = living.getEyePosition();
         Vec3 end = eye.add(living.getViewVector(1f).scale(1024));
         HitResult hit = this.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, living));

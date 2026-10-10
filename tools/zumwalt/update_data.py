@@ -156,7 +156,7 @@ def weapons():
         # slow off the rail and accelerating; homes on a locked air target, else flies to the aim point
         "Tomahawk": missile("weapon.warfare_vehicles.bgm_109_tomahawk", "warfare_vehicles:bgm_109_tomahawk",
                             OWN + "tomahawk.png", "warfare_vehicles:tomahawk_missile", 10, 800,
-                            400, 420, 14, 0.3, 8, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
+                            400, 420, 14, 0.3, 60, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
                             seek(400, 25, 30, 5)),
         # hypersonic strike on the aim point
         "Cps": missile("weapon.warfare_vehicles.cps", "warfare_vehicles:cps_missile",

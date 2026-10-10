@@ -326,7 +326,7 @@
       "ExplosionDamage": 420,
       "ExplosionRadius": 14,
       "Velocity": 0.3,
-      "RPM": 8,
+      "RPM": 60,
       "ProjectileLife": 1200,
       "DefaultZoom": 2,
       "SeekWeaponInfo": {

@@ -39,6 +39,34 @@ public final class ModNetwork {
                 .decoder(InteractShip::decode)
                 .consumerMainThread(InteractShip::handle)
                 .add();
+        CHANNEL.messageBuilder(AimPoint.class, 3)
+                .encoder(AimPoint::encode)
+                .decoder(AimPoint::decode)
+                .consumerMainThread(AimPoint::handle)
+                .add();
+    }
+
+    /** Client -> server: where the Zumwalt driver's crosshair (camera centre) points. */
+    public record AimPoint(double x, double y, double z) {
+        static void encode(AimPoint msg, FriendlyByteBuf buf) {
+            buf.writeDouble(msg.x);
+            buf.writeDouble(msg.y);
+            buf.writeDouble(msg.z);
+        }
+
+        static AimPoint decode(FriendlyByteBuf buf) {
+            return new AimPoint(buf.readDouble(), buf.readDouble(), buf.readDouble());
+        }
+
+        static void handle(AimPoint msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            if (player != null && player.getVehicle() instanceof ZumwaltEntity ship
+                    && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_DRIVER
+                    && Double.isFinite(msg.x) && Double.isFinite(msg.y) && Double.isFinite(msg.z)) {
+                ship.setDriverAim(new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
+            }
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     /** Client -> server: the Zumwalt's driver pressed the stern door key. */
