@@ -210,14 +210,15 @@ public class RadarHudOverlay {
         if (faulty) {
             radarAlpha = savedAlpha;                          // the fault warning itself stays readable
             boolean blink = (System.currentTimeMillis() / 300) % 2 == 0;
-            graphics.drawString(mc.font, "RADAR FAULT", centerX - RADAR_RADIUS, labelY,
+            String warn = "RADAR MALFUNCTIONING";               // right-aligned: wider than the scope
+            graphics.drawString(mc.font, warn, centerX + RADAR_RADIUS - mc.font.width(warn), labelY,
                     applyAlpha(blink ? 0xFFFF4040 : 0x88FF4040), false);
         } else {
             graphics.drawString(mc.font, "RADAR", centerX - RADAR_RADIUS, labelY, applyAlpha(0xFF00FF55), false);
         }
         graphics.drawString(mc.font, rangeLabel,
                 centerX + RADAR_RADIUS - mc.font.width(rangeLabel), faulty ? labelY + 10 : labelY,
-                applyAlpha(0x8800FF55), false);                   // own line under "RADAR FAULT"
+                applyAlpha(0x8800FF55), false);                   // own line under the warning
     };
 
     /** Contact box, as on the Zumwalt's radar: red for aircraft, yellow for surface ships. */
