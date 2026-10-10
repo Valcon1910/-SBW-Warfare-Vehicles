@@ -342,8 +342,8 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-# corner faces (photos): one flat face each, wide at the deck and narrowing up to the roof
-TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 6.5, 1.2   # corner face width at the deck / under the crown
+# corner faces (photos): one flat triangle each, wide at the deck, its tip where the crown begins
+TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 6.5, 0.05  # corner face width at the deck / its tip under the crown
 CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
 CROWN_IN = 1.5                   # how far that wall steps the roof edge in
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
@@ -373,32 +373,15 @@ def tower_ring(y, aft_chamfer=True, grow=0.0):
     return [P(*q) for q in tower_ring_m(y, aft_chamfer)]
 
 
-# corner pairs of a ring: (point on the front/aft face, point on the side face)
-_CORNERS = ((0, 1), (3, 2), (4, 5), (7, 6))
-
-
 def crown_ring():
-    """The roof edge: the main faces' top stepped in CROWN_IN on every side and raised CROWN_H.
-    Each crown corner point is put on the plane of the corner face below it, so every corner
-    face runs on as one flat face from the deck (aft: the hangar roof) to the roof."""
+    """The roof edge: the main faces' top (where the corner faces end in their tips) stepped in
+    CROWN_IN on every side and raised CROWN_H; its corners are sharp, so the crown is one
+    clean band of raked walls round the top."""
     top = tower_ring_m(TOWER_H - CROWN_H)
-    low_f, low_a = tower_ring_m(0.0), tower_ring_m(HANGAR_H)
-    y = DECK_H + TOWER_H
-    out = [None] * 8
-    for fi, si in _CORNERS:
-        low = low_f if fi in (0, 7) else low_a
-        a, b, c = low[fi], low[si], top[fi]
-        u = [b[k] - a[k] for k in range(3)]
-        v = [c[k] - a[k] for k in range(3)]
-        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-        rhs = sum(n[k] * a[k] for k in range(3))
-        df = CROWN_IN if fi in (0, 7) else -CROWN_IN       # front face steps aft, aft face forward
-        d = top[fi][0] + df                                # face point: d fixed, solve w
-        w = (rhs - n[0] * d - n[1] * y) / n[2]
-        out[fi] = (d, y, w)
-        ws = top[si][2] - math.copysign(CROWN_IN, top[si][2])   # side point: w fixed, solve d
-        d = (rhs - n[1] * y - n[2] * ws) / n[0]
-        out[si] = (d, y, ws)
+    out = []
+    for (d, h, w), fi in zip(top, range(8)):
+        front = fi in (0, 1, 6, 7)
+        out.append((d + (CROWN_IN if front else -CROWN_IN), DECK_H + TOWER_H, w - math.copysign(CROWN_IN, w)))
     return [P(*q) for q in out]
 
 
