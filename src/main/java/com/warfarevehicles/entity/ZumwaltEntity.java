@@ -14,6 +14,7 @@ import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.VlsMissileEntity;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
+import com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleVecUtils;
 import com.atsuishio.superbwarfare.tools.OBB;
 import net.minecraft.core.Direction;
 import org.joml.Vector3d;
@@ -218,6 +219,88 @@ public class ZumwaltEntity extends VehicleEntity {
         tickSeatTransitions();
     }
 
+    // ── Ship handling ───────────────────────────────────────────────────────
+
+    /** Top speed ahead / astern, blocks per tick (0.8 = 58 km/h, about 31 kn). */
+    private static final double MAX_AHEAD = 0.8, MAX_ASTERN = 0.25;
+    /** Speed gained per tick at full throttle (0 -> top speed in ~25 s), and lost to drag. */
+    private static final double ACCEL = 0.0016, COAST_DRAG = 0.0011, REVERSE_BRAKE = 0.0022;
+    /** Throttle and rudder travel per tick (W/S, A/D held; both ease back when released). */
+    private static final float THROTTLE_RATE = 0.012f, RUDDER_RATE = 0.015f;
+    /** Turn rate at full rudder with steerage way (degrees per tick: 7 deg/s, ~115-block circle). */
+    private static final float MAX_TURN = 0.35f;
+    /** How fast the hull's turn rate follows the rudder (rotational inertia). */
+    private static final float TURN_RESPONSE = 0.025f;
+    /** Speed (fraction of top) below which the rudder loses authority. */
+    private static final double STEERAGE = 0.35;
+    private static final double BUOYANCY = 0.35;
+
+    private float throttle;      // -1 astern .. 1 full ahead
+    private float rudder;        // -1 port .. 1 starboard
+    private double speed;        // signed speed along the heading, blocks / tick
+    private float turnRate;      // degrees per tick
+
+    /**
+     * Replaces SBW's boat engine: the throttle and rudder move gradually while their keys are
+     * held and ease back when released; speed follows the throttle slowly (momentum), the
+     * ship only turns while it has way on, and the hull's turn rate builds and dies away.
+     * Nothing stops suddenly except running into something solid.
+     */
+    @Override
+    public void travel() {
+        boolean ahead = this.forwardInputDown(), astern = this.backInputDown();
+        boolean port = this.leftInputDown(), starboard = this.rightInputDown();
+        if (this.getFirstPassenger() == null || this.isWreck() || this.getEnergy() <= 0) {
+            ahead = astern = port = starboard = false;
+        }
+
+        // throttle: W/S push it, released it settles back to stop
+        if (ahead && !astern) throttle = Math.min(1f, throttle + THROTTLE_RATE);
+        else if (astern && !ahead) throttle = Math.max(-1f, throttle - THROTTLE_RATE);
+        else throttle = approach(throttle, 0f, THROTTLE_RATE * 0.5f);
+        // rudder: A/D put it over, released it returns amidships
+        if (starboard && !port) rudder = Math.min(1f, rudder + RUDDER_RATE);
+        else if (port && !starboard) rudder = Math.max(-1f, rudder - RUDDER_RATE);
+        else rudder = approach(rudder, 0f, RUDDER_RATE);
+
+        boolean afloat = this.isInFluidType();
+        double target = throttle >= 0 ? throttle * MAX_AHEAD : throttle * MAX_ASTERN;
+        if (afloat) {
+            // engines drive toward the throttle's speed; coming off it the ship only coasts down,
+            // unless the engines are put astern against the way (still gradual)
+            if (speed < target) speed = Math.min(target, speed + (speed < 0 && throttle > 0 ? REVERSE_BRAKE : ACCEL));
+            else if (speed > target) speed = Math.max(target, speed - (speed > 0 && throttle < 0 ? REVERSE_BRAKE : COAST_DRAG));
+        } else {
+            speed *= 0.8;                                    // aground: no propulsion, hull drags
+        }
+
+        // turning: needs way on; the hull's turn rate lags the rudder
+        double way = Math.min(1.0, Math.abs(speed) / (MAX_AHEAD * STEERAGE));
+        float wantTurn = (float) (rudder * MAX_TURN * way * Math.signum(speed == 0 ? 1 : speed));
+        turnRate += (wantTurn - turnRate) * TURN_RESPONSE;
+        this.setYRot(this.getYRot() + turnRate);
+
+        // velocity: along the heading, with buoyancy holding the waterline
+        double yaw = Math.toRadians(this.getYRot());
+        Vec3 heading = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 v = this.getDeltaMovement();
+        double vy = v.y;
+        if (afloat) {
+            // capped and well damped, so the ship settles on its waterline instead of bobbing
+            double lift = Math.min(0.12, BUOYANCY * VehicleVecUtils.getSubmergedHeight(this));
+            vy = (vy + lift) * 0.7;
+        }
+        this.setDeltaMovement(heading.x * speed, vy, heading.z * speed);
+
+        // for SBW's HUD, sound, wake and our propeller / rudder animation
+        this.setPower((float) (speed / MAX_AHEAD));
+        this.setPropellerRot(this.getPropellerRot() + 2f * (float) (speed / MAX_AHEAD));
+        this.setDeltaRot(-rudder * 0.35f);
+        if (this.level() instanceof ServerLevel && throttle != 0f) {
+            this.consumeEnergy((int) (80 * Math.abs(throttle)));
+        }
+    }
+
     /** The ship never pitches or rolls, whatever SBW's ship engine or terrain checks do. */
     private void keepLevel() {
         this.setXRot(0f);
@@ -229,6 +312,7 @@ public class ZumwaltEntity extends VehicleEntity {
     /** Hitting a block stops the ship on that axis instead of bouncing it back. */
     @Override
     public void bounceHorizontal(Direction direction) {
+        speed = 0;                                       // ran into something solid
         Vec3 v = this.getDeltaMovement();
         this.setDeltaMovement(direction.getAxis() == Direction.Axis.X ? 0 : v.x, v.y,
                 direction.getAxis() == Direction.Axis.Z ? 0 : v.z);

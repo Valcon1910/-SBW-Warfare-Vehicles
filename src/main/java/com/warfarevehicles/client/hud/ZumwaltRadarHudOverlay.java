@@ -130,9 +130,11 @@ public class ZumwaltRadarHudOverlay {
             int dotX = centerX + Math.round(offX);
             int dotY = centerY + Math.round(offY);
 
+            // plain boxes, colour-coded: red for aircraft, yellow for surface ships
             VehicleType type = ((VehicleEntity) entity).getVehicleType();
+            int rgb = type == VehicleType.BOAT ? 0xFFAA00 : 0xFF2222;
             int a = (int) ((1f - (float) age / BLIP_FADE_MS) * 255 * radarAlpha);
-            RadarDrawing.drawIcon(graphics, RadarDrawing.iconFor(type), dotX, dotY, (a << 24) | RadarDrawing.colorFor(type));
+            graphics.fill(dotX - 3, dotY - 3, dotX + 3, dotY + 3, (a << 24) | rgb);
         }
 
         // Labels, all below the radar so nothing crosses the ring
