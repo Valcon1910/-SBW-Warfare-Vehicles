@@ -252,6 +252,12 @@ public class RAH66Entity extends VehicleEntity {
         super.vehicleShoot(living, uuid, targetPos);
     }
 
+    /** Bay is being reloaded (or emptied and waiting for it): the doors close until it's done. */
+    public boolean hellfiresReloading() {
+        var data = getGunData(HELLFIRE_WEAPON);
+        return getAmmoCount(HELLFIRE_WEAPON) <= 0 || data != null && data.reloading();
+    }
+
     /** The XM301 is stowed in stealth; the bay doors can't open (no Hellfire) with the gear down. */
     private boolean gunStowed(@Nullable String weaponName) {
         return CANNON_WEAPON.equals(weaponName) && isStealthActive()

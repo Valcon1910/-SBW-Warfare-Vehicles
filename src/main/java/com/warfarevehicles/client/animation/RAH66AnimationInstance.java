@@ -13,7 +13,7 @@ import net.minecraft.world.entity.Entity;
  * <ul>
  *   <li>{@code animation.gun.stow}: stowed (aft and up into its fairing) while Stealth Mode is on.</li>
  *   <li>{@code animation.bays.open}: open while the pilot has the Hellfire (AGM) selected
- *       and the gear is up.</li>
+ *       and the gear is up, closed again while the bay reloads.</li>
  *   <li>{@code animation.gear.retract}: up above {@value RAH66Entity#GEAR_UP_HEIGHT} m, down again below
  *       {@value RAH66Entity#GEAR_DOWN_HEIGHT} m.</li>
  *   <li>{@code animation.canopy_front.open} / {@code animation.canopy_rear.open}: both hoods stand
@@ -71,7 +71,7 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
         String weapon = pilot == null ? null : vehicle.getGunName(PILOT, vehicle.getWeaponIndex(PILOT));
         RAH66Entity rah66 = (RAH66Entity) vehicle;
         boolean gearUp = rah66.isGearUp();
-        setState(BAYS_OPEN, gearUp && RAH66Entity.HELLFIRE_WEAPON.equals(weapon), instant);
+        setState(BAYS_OPEN, gearUp && RAH66Entity.HELLFIRE_WEAPON.equals(weapon) && !rah66.hellfiresReloading(), instant);
 
         double height = rah66.getHeightAboveGround();
         setState(GEAR_RETRACT, gearUp, instant);
