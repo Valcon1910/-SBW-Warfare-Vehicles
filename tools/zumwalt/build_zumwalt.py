@@ -342,45 +342,64 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-# corner faces (photos): very wide at the deck, flaring out of the tower in the lower section,
-# narrowing up the tower and running out to a sliver at the roof
-TOWER_CHAMFER_BOT, TOWER_CHAMFER_MID, TOWER_CHAMFER_TOP, TOWER_CHAMFER_CROWN = 6.5, 3.0, 1.2, 0.3
+# corner faces (photos): one flat face each, wide at the deck and narrowing up to the roof
+TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 6.5, 1.2   # corner face width at the deck / under the crown
 CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
 CROWN_IN = 1.5                   # how far that wall steps the roof edge in
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
 
 
 def tower_chamfer(y):
-    """Corner-face width at height y: flaring strongly in the lower section (deck to hangar
-    roof), tapering on up the tower to a narrow strip under the crown (photos)."""
-    if y <= HANGAR_H:
-        return TOWER_CHAMFER_BOT + (TOWER_CHAMFER_MID - TOWER_CHAMFER_BOT) * max(0.0, y) / HANGAR_H
-    t = (y - HANGAR_H) / (TOWER_H - CROWN_H - HANGAR_H)
-    return TOWER_CHAMFER_MID + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_MID) * min(1.0, t)
+    """Corner-face width at height y: one straight taper from the deck to the top of the main
+    faces, so each corner face is a single flat face (photos)."""
+    return TOWER_CHAMFER_BOT + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_BOT) * max(0.0, y) / (TOWER_H - CROWN_H)
 
 
-def tower_ring(y, aft_chamfer=True, grow=0.0, inset=0.0, cf=None, rise=0.0):
-    """Plan of the tower at height y above the deck: a rectangle with corner faces, front face
-    raked aft, aft face (above the hangar roof) raked forward. ``grow`` widens it (the
-    overhanging lip at the hangar roof); ``inset``, ``cf`` and ``rise`` make the crown ring
-    (stepped in, its own corner width, raised to the roof)."""
-    d_f = DH_FRONT + TOWER_FRONT_RAKE * y / TOWER_H - grow + inset
+def tower_ring_m(y, aft_chamfer=True):
+    """Plan of the tower at height y above the deck, in ship metres (d, h, w): a rectangle with
+    corner faces, front face raked aft, aft face (above the hangar roof) raked forward."""
+    d_f = DH_FRONT + TOWER_FRONT_RAKE * y / TOWER_H
     d_a = (TOWER_AFT if y <= HANGAR_H
-           else TOWER_AFT - TOWER_AFT_RAKE * (y - HANGAR_H) / (TOWER_H - HANGAR_H) + grow) - inset
-    if cf is None:
-        cf = tower_chamfer(y)
+           else TOWER_AFT - TOWER_AFT_RAKE * (y - HANGAR_H) / (TOWER_H - HANGAR_H))
+    cf = tower_chamfer(y)
     ca = cf if aft_chamfer else 0.0
-    wf = dh_half_w(y, d_f - inset + cf) + grow - inset
-    wa = dh_half_w(y, d_a + inset - ca) + grow - inset
-    h = DECK_H + y + rise
-    return [P(d_f, h, wf - cf), P(d_f + cf, h, wf), P(d_a - ca, h, wa), P(d_a, h, wa - ca),
-            P(d_a, h, -(wa - ca)), P(d_a - ca, h, -wa), P(d_f + cf, h, -wf), P(d_f, h, -(wf - cf))]
+    wf, wa = dh_half_w(y, d_f + cf), dh_half_w(y, d_a - ca)
+    h = DECK_H + y
+    return [(d_f, h, wf - cf), (d_f + cf, h, wf), (d_a - ca, h, wa), (d_a, h, wa - ca),
+            (d_a, h, -(wa - ca)), (d_a - ca, h, -wa), (d_f + cf, h, -wf), (d_f, h, -(wf - cf))]
+
+
+def tower_ring(y, aft_chamfer=True, grow=0.0):
+    return [P(*q) for q in tower_ring_m(y, aft_chamfer)]
+
+
+# corner pairs of a ring: (point on the front/aft face, point on the side face)
+_CORNERS = ((0, 1), (3, 2), (4, 5), (7, 6))
 
 
 def crown_ring():
-    """The roof edge: the top of the main faces stepped in by CROWN_IN on every side, raised
-    CROWN_H, with the corner faces running on to a point-like strip so they meet the roof flush."""
-    return tower_ring(TOWER_H - CROWN_H, inset=CROWN_IN, cf=TOWER_CHAMFER_CROWN, rise=CROWN_H)
+    """The roof edge: the main faces' top stepped in CROWN_IN on every side and raised CROWN_H.
+    Each crown corner point is put on the plane of the corner face below it, so every corner
+    face runs on as one flat face from the deck (aft: the hangar roof) to the roof."""
+    top = tower_ring_m(TOWER_H - CROWN_H)
+    low_f, low_a = tower_ring_m(0.0), tower_ring_m(HANGAR_H)
+    y = DECK_H + TOWER_H
+    out = [None] * 8
+    for fi, si in _CORNERS:
+        low = low_f if fi in (0, 7) else low_a
+        a, b, c = low[fi], low[si], top[fi]
+        u = [b[k] - a[k] for k in range(3)]
+        v = [c[k] - a[k] for k in range(3)]
+        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+        rhs = sum(n[k] * a[k] for k in range(3))
+        df = CROWN_IN if fi in (0, 7) else -CROWN_IN       # front face steps aft, aft face forward
+        d = top[fi][0] + df                                # face point: d fixed, solve w
+        w = (rhs - n[0] * d - n[1] * y) / n[2]
+        out[fi] = (d, y, w)
+        ws = top[si][2] - math.copysign(CROWN_IN, top[si][2])   # side point: w fixed, solve d
+        d = (rhs - n[1] * y - n[2] * ws) / n[0]
+        out[si] = (d, y, ws)
+    return [P(*q) for q in out]
 
 
 def tower_d_front(y):
