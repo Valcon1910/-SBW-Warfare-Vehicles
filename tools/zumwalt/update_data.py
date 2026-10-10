@@ -222,15 +222,15 @@ def main():
     tower = []
     for y0, y1 in ((0.0, z.HANGAR_H), (z.HANGAR_H, z.TOWER_H)):
         ym = (y0 + y1) / 2
-        d_f = z.DH_FRONT + 10.0 * ym / z.TOWER_H
-        d_a = z.TOWER_AFT if y1 <= z.HANGAR_H else z.TOWER_AFT - 1.5
+        d_f = z.DH_FRONT + z.TOWER_FRONT_RAKE * ym / z.TOWER_H
+        d_a = z.TOWER_AFT if y1 <= z.HANGAR_H else z.TOWER_AFT - z.TOWER_AFT_RAKE / 2
         tower.append(box(d_f, d_a, DECK + y0, DECK + y1, z.dh_half_w(ym, z.DH_FRONT + 20.0)))
     data["OBB"] = [
         box(z.STEM_DECK_D, z.LENGTH, -z.DRAFT, DECK, z.BEAM / 2 - 0.4),                  # hull
         box(0.0, z.STEM_DECK_D, -z.DRAFT * 0.8, DECK, 3.5),                             # bow
         *tower,                                                                          # tower
         box(z.TOWER_AFT, z.DH_AFT, DECK, DECK + z.HANGAR_H, z.dh_half_w(4.5, z.DH_AFT)), # hangar
-        box(112.0, 121.0, DECK + z.TOWER_H, DECK + z.TOWER_H + 6.0, 1.5),               # mast
+        box(z.MAST_D - 3.2, z.MAST_D + 3.2, DECK + z.TOWER_H, DECK + z.TOWER_H + 8.0, 1.5),               # mast
         box(z.AGS_D - 5.0, z.AGS_D + 5.4, DECK, DECK + 4.0, 2.8),                       # aft gun
         box(z.AGS2_D - 5.0, z.AGS2_D + 5.4, DECK, DECK + 4.0, 2.8),                     # forward gun
     ]

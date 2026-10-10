@@ -192,8 +192,7 @@ def deckhouse(g):
     above = y - bz.DECK_H
     if n[2] < -0.3:                                      # forward faces: the bridge window band
         y0, y1 = 15.9, 18.1
-        front = bz.dh_half_w(17.0, bz.DH_FRONT + 8.0) - (1.2 + 0.07 * 17.0)   # front face half-width
-        half = front + 1.7                               # wraps round onto the corner facets
+        half = bz.dh_half_w(17.0, bz.tower_d_front(17.0)) + bz.TOWER_LIP   # front face half-width
         band = (above > y0) & (above < y1) & (np.abs(x) < half)
         frac = np.clip((above - y0) / (y1 - y0), 0, 1)
         glass = WINDOW + (np.array([70, 84, 96], float) - WINDOW) * (frac ** 2)[..., None]   # sky reflection
@@ -209,7 +208,15 @@ def deckhouse(g):
         col[sill] *= 0.8
         lines |= straight(g, y, bz.DECK_H + y1 + 0.35, np.abs(x) < half + 0.2)
         lines |= straight(g, y, bz.DECK_H + y0 - 0.25, np.abs(x) < half + 0.2)
-    if abs(n[0]) > 0.6:                                  # sides
+    if abs(n[0]) > 0.6:                                  # sides: the window band wraps round
+        y0, y1 = 15.9, 18.1
+        lead = z - (bz.DH_FRONT + bz.TOWER_FRONT_RAKE * above / bz.TOWER_H - bz.TOWER_LIP)
+        band = (above > y0) & (above < y1) & (lead < 1.9)
+        frac = np.clip((above - y0) / (y1 - y0), 0, 1)
+        glass = WINDOW + (np.array([70, 84, 96], float) - WINDOW) * (frac ** 2)[..., None]
+        col[band] = glass[band]
+        col[band & (np.abs(lead - 0.95) < 0.08)] = HAZE * 0.55          # mullion
+        col[(above >= y1) & (above < y1 + 0.35) & (lead < 2.1)] *= 0.62
         for d0 in (96.0, 118.0, 134.0):                  # doors at deck level
             box = (z > d0) & (z < d0 + 1.4) & (above > 0.2) & (above < 2.3)
             edge = box & ~((z > d0 + 0.17) & (z < d0 + 1.23) & (above > 0.37) & (above < 2.13))
@@ -217,7 +224,7 @@ def deckhouse(g):
         for d0, h0 in ((104.0, 5.0), (124.0, 5.0), (138.0, 3.5)):   # access hatches
             hb = (z > d0) & (z < d0 + 1.0) & (above > h0) & (above < h0 + 1.0)
             lines |= hb & ~((z > d0 + 0.12) & (z < d0 + 0.88) & (above > h0 + 0.12) & (above < h0 + 0.88))
-        grille = (z > 119.0) & (z < 126.0) & (above > 14.5) & (above < 18.5)   # exhaust grilles
+        grille = (z > 114.5) & (z < 120.5) & (above > 14.5) & (above < 18.5)   # exhaust grilles
         col[grille] = LOUVRE
         col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
     if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
