@@ -36,5 +36,9 @@
   "gui.warfare_vehicles.helipad.deploy": "Deploy",
   "gui.warfare_vehicles.helipad.docking": "A helicopter is docking - deployment disabled",
   "gui.warfare_vehicles.helipad.occupied": "The helipad is occupied",
-  "gui.warfare_vehicles.helipad.empty": "No helicopter on the helipad"
+  "gui.warfare_vehicles.helipad.empty": "No helicopter on the helipad",
+  "item.warfare_vehicles.rim_162_essm": "RIM-162 ESSM Missile",
+  "item.warfare_vehicles.rim_174_sm6": "RIM-174 SM-6 Missile",
+  "item.warfare_vehicles.bgm_109_tomahawk": "BGM-109 Tomahawk Cruise Missile",
+  "item.warfare_vehicles.cps_missile": "Conventional Prompt Strike Missile"
 }

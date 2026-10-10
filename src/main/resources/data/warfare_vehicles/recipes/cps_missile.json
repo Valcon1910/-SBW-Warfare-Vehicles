@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": {
+      "item": "superbwarfare:seeker"
+    },
+    "b": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "c": {
+      "item": "superbwarfare:high_energy_explosives"
+    },
+    "d": {
+      "item": "minecraft:iron_block"
+    },
+    "e": {
+      "item": "superbwarfare:missile_engine"
+    }
+  },
+  "pattern": [
+    "cac",
+    "dbd",
+    "eee"
+  ],
+  "result": {
+    "item": "warfare_vehicles:cps_missile",
+    "count": 1
+  },
+  "show_notification": true
+}

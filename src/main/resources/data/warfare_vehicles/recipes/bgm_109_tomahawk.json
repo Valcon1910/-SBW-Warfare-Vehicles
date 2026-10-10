@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": {
+      "item": "superbwarfare:seeker"
+    },
+    "b": {
+      "tag": "forge:plates/copper"
+    },
+    "c": {
+      "item": "superbwarfare:high_energy_explosives"
+    },
+    "d": {
+      "item": "minecraft:tnt"
+    },
+    "e": {
+      "item": "superbwarfare:missile_engine"
+    }
+  },
+  "pattern": [
+    "bab",
+    "cdc",
+    "beb"
+  ],
+  "result": {
+    "item": "warfare_vehicles:bgm_109_tomahawk",
+    "count": 1
+  },
+  "show_notification": true
+}

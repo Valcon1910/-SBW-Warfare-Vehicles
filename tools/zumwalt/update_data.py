@@ -146,20 +146,20 @@ def weapons():
     out = {
         # small, quick-locking, rapid; a little weaker than a Hydra rocket; also fired by the
         # ship's automatic defence at missiles fired at it
-        "Essm": missile("weapon.warfare_vehicles.rim_162_essm", "superbwarfare:medium_anti_air_missile",
+        "Essm": missile("weapon.warfare_vehicles.rim_162_essm", "warfare_vehicles:rim_162_essm",
                         OWN + "essm.png", "warfare_vehicles:rim_162_missile", 30, 400,
                         60, 30, 4, 0.35, 300, 200, pvls_cells("essm"), MISSILE_SOUNDS, seek(160, 40, 4, 3)),
         # air targets only (the ship won't launch it without an air lock), fast, hard-hitting
-        "Sm6": missile("weapon.warfare_vehicles.rim_174_sm6", "superbwarfare:large_anti_air_missile",
+        "Sm6": missile("weapon.warfare_vehicles.rim_174_sm6", "warfare_vehicles:rim_174_sm6",
                        OWN + "sm6.png", "warfare_vehicles:rim_174_missile", 10, 600,
                        520, 140, 6, 0.35, 40, 400, pvls_cells("sm6"), MISSILE_SOUNDS, seek(320, 30, 14, 5)),
         # slow off the rail and accelerating; homes on a locked air target, else flies to the aim point
-        "Tomahawk": missile("weapon.warfare_vehicles.bgm_109_tomahawk", "superbwarfare:large_anti_ground_missile",
+        "Tomahawk": missile("weapon.warfare_vehicles.bgm_109_tomahawk", "warfare_vehicles:bgm_109_tomahawk",
                             OWN + "tomahawk.png", "warfare_vehicles:tomahawk_missile", 10, 800,
                             400, 420, 14, 0.3, 8, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
                             seek(400, 25, 30, 5)),
         # hypersonic strike on the aim point
-        "Cps": missile("weapon.warfare_vehicles.cps", "superbwarfare:extra_large_anti_ground_missile",
+        "Cps": missile("weapon.warfare_vehicles.cps", "warfare_vehicles:cps_missile",
                        OWN + "cps.png", "warfare_vehicles:cps_missile", 12, 1200,
                        900, 600, 18, 0.3, 6, 600, cps_cells(), MISSILE_SOUNDS, colour="0xFF5500"),
     }

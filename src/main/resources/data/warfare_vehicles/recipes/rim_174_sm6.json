@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": {
+      "item": "superbwarfare:seeker"
+    },
+    "b": {
+      "tag": "forge:ingots/iron"
+    },
+    "c": {
+      "item": "superbwarfare:high_energy_explosives"
+    },
+    "d": {
+      "item": "superbwarfare:missile_engine"
+    }
+  },
+  "pattern": [
+    "bab",
+    "bcb",
+    "ddd"
+  ],
+  "result": {
+    "item": "warfare_vehicles:rim_174_sm6",
+    "count": 1
+  },
+  "show_notification": true
+}

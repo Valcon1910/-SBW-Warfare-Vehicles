@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "warfare_vehicles:item/rim_162_essm"
+  }
+}

@@ -178,7 +178,7 @@
   ],
   "Weapons": {
     "Essm": {
-      "AmmoType": "superbwarfare:medium_anti_air_missile",
+      "AmmoType": "warfare_vehicles:rim_162_essm",
       "Icon": "warfare_vehicles:textures/gui/weapon/essm.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
@@ -256,7 +256,7 @@
       "SoundRadius": 24
     },
     "Sm6": {
-      "AmmoType": "superbwarfare:large_anti_air_missile",
+      "AmmoType": "warfare_vehicles:rim_174_sm6",
       "Icon": "warfare_vehicles:textures/gui/weapon/sm6.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
@@ -314,7 +314,7 @@
       "SoundRadius": 24
     },
     "Tomahawk": {
-      "AmmoType": "superbwarfare:large_anti_ground_missile",
+      "AmmoType": "warfare_vehicles:bgm_109_tomahawk",
       "Icon": "warfare_vehicles:textures/gui/weapon/tomahawk.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
@@ -372,7 +372,7 @@
       "SoundRadius": 24
     },
     "Cps": {
-      "AmmoType": "superbwarfare:extra_large_anti_ground_missile",
+      "AmmoType": "warfare_vehicles:cps_missile",
       "Icon": "warfare_vehicles:textures/gui/weapon/cps.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",

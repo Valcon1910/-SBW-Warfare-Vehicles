@@ -14,9 +14,11 @@ import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.VlsMissileEntity;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
-import com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleVecUtils;
 import com.atsuishio.superbwarfare.tools.OBB;
 import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import org.joml.Vector3d;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -85,7 +87,7 @@ public class ZumwaltEntity extends VehicleEntity {
 
     /** Seat indices (data Seats order). */
     /** Half the hull length in blocks (bow / stern from the entity origin), for searches. */
-    public static final double HALF_LENGTH = 60.0;
+    public static final double HALF_LENGTH = 64.0;
 
     public static final int SEAT_DRIVER = 0;
     public static final int SEAT_AGS1 = 1;
@@ -248,6 +250,10 @@ public class ZumwaltEntity extends VehicleEntity {
      */
     @Override
     public void travel() {
+        if (this.isWreck()) {
+            sinkWreck();
+            return;
+        }
         boolean ahead = this.forwardInputDown(), astern = this.backInputDown();
         boolean port = this.leftInputDown(), starboard = this.rightInputDown();
         if (this.getFirstPassenger() == null || this.isWreck() || this.getEnergy() <= 0) {
@@ -279,6 +285,7 @@ public class ZumwaltEntity extends VehicleEntity {
         float wantTurn = (float) (rudder * MAX_TURN * way * Math.signum(speed == 0 ? 1 : speed));
         turnRate += (wantTurn - turnRate) * TURN_RESPONSE;
         this.setYRot(this.getYRot() + turnRate);
+        this.setBoundingBox(makeBoundingBox());
 
         // velocity: along the heading, with buoyancy holding the waterline
         double yaw = Math.toRadians(this.getYRot());
@@ -287,7 +294,7 @@ public class ZumwaltEntity extends VehicleEntity {
         double vy = v.y;
         if (afloat) {
             // capped and well damped, so the ship settles on its waterline instead of bobbing
-            double lift = Math.min(0.12, BUOYANCY * VehicleVecUtils.getSubmergedHeight(this));
+            double lift = Math.min(0.12, BUOYANCY * submergedDepth());
             vy = (vy + lift) * 0.7;
         }
         this.setDeltaMovement(heading.x * speed, vy, heading.z * speed);
@@ -301,8 +308,81 @@ public class ZumwaltEntity extends VehicleEntity {
         }
     }
 
-    /** The ship never pitches or rolls, whatever SBW's ship engine or terrain checks do. */
+    /** Sinking speed of a wreck (blocks / tick) and the bow-down trim and list it settles into. */
+    private static final double SINK_SPEED = 0.035;
+    private static final float WRECK_TRIM = 7f, WRECK_LIST = 5f;
+
+    /**
+     * A destroyed ship loses buoyancy: the engines stop, the way comes off slowly, and it goes
+     * down by the bow with a list until it rests on the bottom.
+     */
+    private void sinkWreck() {
+        throttle = 0;
+        rudder = 0;
+        speed *= 0.985;
+        turnRate *= 0.95;
+        this.setYRot(this.getYRot() + turnRate);
+        double yaw = Math.toRadians(this.getYRot());
+        double vy = this.getDeltaMovement().y;
+        vy = this.isInFluidType() ? Math.max(-SINK_SPEED, vy * 0.9 - 0.004) : vy - 0.04;
+        this.setDeltaMovement(-Math.sin(yaw) * speed, vy, Math.cos(yaw) * speed);
+        this.setPower(0f);
+        this.setDeltaRot(0f);
+    }
+
+    /** How far the water surface is above the entity origin (0 when it isn't in water). */
+    private double submergedDepth() {
+        BlockPos base = this.blockPosition();
+        for (int dy = 4; dy >= -2; dy--) {
+            BlockPos p = base.above(dy);
+            FluidState fluid = this.level().getFluidState(p);
+            if (!fluid.isEmpty()) {
+                return Math.max(0, p.getY() + fluid.getHeight(this.level(), p) - this.getY());
+            }
+        }
+        return 0;
+    }
+
+    // ── Bounding box ────────────────────────────────────────────────────────
+    // SBW finds vehicles for look-at info, lock-on and projectile hits by their bounding box and
+    // then tests their hull boxes, so the box must cover the whole ship. Collision with blocks
+    // keeps using the small entity box (vCollide below), as before.
+
+    /** Hull half-length / half-beam and height range around the origin, in blocks. */
+    private static final double BOX_HALF_LENGTH = 64.0, BOX_HALF_BEAM = 8.5, BOX_DOWN = 4.5, BOX_UP = 23.0;
+
+    @Override
+    protected AABB makeBoundingBox() {
+        double yaw = Math.toRadians(this.getYRot());
+        double s = Math.abs(Math.sin(yaw)), c = Math.abs(Math.cos(yaw));
+        double hx = s * BOX_HALF_LENGTH + c * BOX_HALF_BEAM;
+        double hz = c * BOX_HALF_LENGTH + s * BOX_HALF_BEAM;
+        return new AABB(this.getX() - hx, this.getY() - BOX_DOWN, this.getZ() - hz,
+                this.getX() + hx, this.getY() + BOX_UP, this.getZ() + hz);
+    }
+
+    @Override
+    public void refreshBoundingBoxFromOBBs() {
+        this.setBoundingBox(makeBoundingBox());
+    }
+
+    /** Block collision with the small box around the origin, not the hull-sized bounding box. */
+    @Override
+    public Vec3 vCollide(Vec3 movement) {
+        AABB small = this.getType().getDimensions().makeBoundingBox(this.position());
+        return Entity.collideBoundingBox(this, movement, small, this.level(), List.of());
+    }
+
+    /** The ship never pitches or rolls, whatever SBW's engine or terrain checks do (until it is a wreck). */
     private void keepLevel() {
+        if (this.isWreck()) {                            // a sinking wreck settles bow-down, listing
+            float pitch = approach(this.getXRot(), WRECK_TRIM, 0.05f);
+            this.xRotO = this.getXRot();
+            this.setXRot(pitch);
+            this.setPrevRoll(this.getRoll());
+            this.setZRot(approach(this.getRoll(), WRECK_LIST, 0.04f));
+            return;
+        }
         this.setXRot(0f);
         this.xRotO = 0f;
         this.setZRot(0f);

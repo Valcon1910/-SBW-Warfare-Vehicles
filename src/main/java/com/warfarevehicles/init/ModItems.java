@@ -20,6 +20,16 @@ public class ModItems {
     public static final RegistryObject<Item> ZUMWALT =
             ITEMS.register("zumwalt", () -> new ZumwaltItem(new Item.Properties().stacksTo(1)));
 
+    // Zumwalt missile ammunition (one item per round; the ship's weapon data names them as AmmoType)
+    public static final RegistryObject<Item> RIM_162_ESSM =
+            ITEMS.register("rim_162_essm", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RIM_174_SM6 =
+            ITEMS.register("rim_174_sm6", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BGM_109_TOMAHAWK =
+            ITEMS.register("bgm_109_tomahawk", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> CPS_MISSILE =
+            ITEMS.register("cps_missile", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
     /** Crafting component: the radar suite of the RAH-66 (used in its assembling recipe). */
     public static final RegistryObject<Item> RADAR_MODULE =
             ITEMS.register("radar_module", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
