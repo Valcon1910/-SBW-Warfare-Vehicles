@@ -183,7 +183,7 @@ def flight_deck(g):
 LOUVRE = np.array([62, 66, 70], float)
 
 
-WIN_Y0, WIN_Y1 = 16.0, 17.5      # bridge window row (height above the deck)
+WIN_Y0, WIN_Y1 = 13.2, 14.7      # bridge window row (height above the deck)
 WIN_PITCH, WIN_W = 1.45, 1.05    # pane spacing / width round the tower
 WIN_REACH = 2.6                  # how far the row runs back along the sides
 

@@ -320,6 +320,11 @@ LOWER_SLOPE = math.radians(10.0)  # deckhouse sides up to the hangar roof (same 
 UPPER_SLOPE = LOWER_SLOPE         # one straight slope from the deck to the tower roof (photos)
 
 
+SHOULDER_H = 2.4                 # aft corner shoulder blocks above the hangar roof
+SHOULDER_D0 = 135.0              # their forward end (aft end at the hangar face)
+SHOULDER_W_IN = 3.7              # their inboard side (outboard: flush with the deckhouse walls)
+
+
 HANGAR_DOOR_W = 3.6              # half-width of the hangar door (7.2 m: the open leaves must fit the wall pockets)
 HANGAR_DOOR_H = 6.0
 HANGAR_DEPTH = 14.0               # hangar interior, forward from the door
@@ -337,7 +342,9 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-TOWER_CHAMFER = 0.35             # the tower's corners are nearly sharp (photos): clean trapezoid faces
+TOWER_CHAMFER = 1.1              # narrow corner faces between the front/aft faces and the sides (photos)
+CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
+CROWN_IN = 1.5                   # how far that wall steps the roof edge in
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
 
 
@@ -354,6 +361,17 @@ def tower_ring(y, aft_chamfer=True, grow=0.0):
     h = DECK_H + y
     return [P(d_f, h, wf - cf), P(d_f + cf, h, wf), P(d_a - ca, h, wa), P(d_a, h, wa - ca),
             P(d_a, h, -(wa - ca)), P(d_a - ca, h, -wa), P(d_f + cf, h, -wf), P(d_f, h, -(wf - cf))]
+
+
+def crown_ring(ring):
+    """The roof edge: ``ring`` (model px points, the top of the main faces) stepped in by
+    CROWN_IN on every side and raised CROWN_H to the roof."""
+    z0 = min(p[2] for p in ring)
+    z1 = max(p[2] for p in ring)
+    mid = (z0 + z1) / 2
+    step = CROWN_IN * PX
+    return [[p[0] - math.copysign(step, p[0]), p[1] + CROWN_H * PX, p[2] + (step if p[2] < mid else -step)]
+            for p in ring]
 
 
 def tower_d_front(y):
@@ -381,7 +399,8 @@ def build_deckhouse():
     arrays = Mesh()
     lower = [tower_ring(0.0, False), tower_ring(HANGAR_H, False)]
     loft_rings(m, lower, cap_top=False)
-    lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H)
+    lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H - CROWN_H)
+    crown = crown_ring(top)
     ref = centroid(top + lower[1])
     # lip: the horizontal underside of the overhang, from the lower walls out to the upper ones
     for j in (range(8) if TOWER_LIP > 0 else ()):
@@ -391,6 +410,9 @@ def build_deckhouse():
     panels = {}
     for e, u0, u1, v0, v1 in SPY_PANELS + APERTURES:
         panels.setdefault(e, []).append((u0, u1, v0, v1))
+    for j in range(8):                                   # crown: the walls turning in to the roof
+        k = (j + 1) % 8
+        m.face(*outward([top[j], top[k], crown[k], crown[j]], ref))
     for j in range(8):
         k = (j + 1) % 8
         quad = outward([lip1[j], lip1[k], top[k], top[j]], ref)
@@ -402,7 +424,7 @@ def build_deckhouse():
         for u0, u1, v0, v1 in panels[j]:
             rects.append((1 - u1, 1 - u0, v0, v1) if flipped else (u0, u1, v0, v1))
         inset_rects(m, arrays, quad, rects, depth=0.25 * PX)
-    m.face_from(ref, *top)                               # roof
+    m.face_from(ref, *crown)                             # roof
     # hangar block behind the tower, sides in the same planes as the tower's lower part
     hang = []
     for y in (0.0, HANGAR_H):
@@ -414,6 +436,17 @@ def build_deckhouse():
     w0, w9 = dh_half_w(0.0, DH_AFT), dh_half_w(HANGAR_H, DH_AFT)
     m.face_from(P(DH_AFT - 5.0, DECK_H + 4.0), P(DH_AFT, DECK_H, w0), P(DH_AFT, DECK_H, -w0),
                 P(DH_AFT, DECK_H + HANGAR_H, -w9), P(DH_AFT, DECK_H + HANGAR_H, w9))
+    # raked shoulder blocks on the aft corners of the hangar roof, carrying the Mk 46 mounts
+    for side in (1, -1):
+        rings = []
+        for y, ins in ((HANGAR_H, 0.0), (HANGAR_H + SHOULDER_H, 0.7)):
+            h = DECK_H + y
+            wo0, wo1 = dh_half_w(y, SHOULDER_D0 + ins), dh_half_w(y, DH_AFT - 0.6 - ins)
+            wi = SHOULDER_W_IN + ins
+            pts = [P(SHOULDER_D0 + ins, h, side * wi), P(DH_AFT - 0.6 - ins, h, side * wi),
+                   P(DH_AFT - 0.6 - ins, h, side * wo1), P(SHOULDER_D0 + ins, h, side * wo0)]
+            rings.append(pts if side > 0 else pts[::-1])
+        loft_rings(m, rings)
     # small raised block at the aft end of the hangar roof (photos), sides leaning in
     y0, y1 = DECK_H + HANGAR_H, DECK_H + HANGAR_H + 2.6
     loft_rings(m, [[P(DH_AFT - 11.0, y0, 3.6), P(DH_AFT - 1.5, y0, 3.6), P(DH_AFT - 1.5, y0, -3.6), P(DH_AFT - 11.0, y0, -3.6)],
@@ -788,7 +821,7 @@ def build_tlam_hatch(d, w):
 # Mk 46 30 mm guns in stealth housings on the aft corners of the hangar roof
 MK46_D = 139.0
 MK46_W = 5.4
-MK46_ROOF = DECK_H + HANGAR_H
+MK46_ROOF = DECK_H + HANGAR_H + SHOULDER_H   # on top of the shoulder blocks
 
 
 def build_mk46_housing(w):

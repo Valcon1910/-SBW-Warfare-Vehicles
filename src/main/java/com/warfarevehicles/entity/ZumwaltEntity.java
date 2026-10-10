@@ -120,8 +120,8 @@ public class ZumwaltEntity extends VehicleEntity {
     public static final Mount[] MOUNTS = {
             new Mount("Ags1", SEAT_AGS1, 63.0, 8.5, 0.0, 61.6, 10.5, 9.6, 2.5f, 2f, 150f, -5f, 70f, "move_agsTurret1", "move_agsBarrel1"),
             new Mount("Ags2", SEAT_AGS2, 80.0, 8.5, 0.0, 78.6, 10.5, 9.6, 2.5f, 2f, 110f, -5f, 70f, "move_agsTurret2", "move_agsBarrel2"),
-            new Mount("Mk46Left", SEAT_MK46_LEFT, 139.0, 17.5, 5.4, 138.1, 18.25, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46L", "move_mk46BarrelL"),
-            new Mount("Mk46Right", SEAT_MK46_RIGHT, 139.0, 17.5, -5.4, 138.1, 18.25, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46R", "move_mk46BarrelR"),
+            new Mount("Mk46Left", SEAT_MK46_LEFT, 139.0, 19.9, 5.4, 138.1, 20.65, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46L", "move_mk46BarrelL"),
+            new Mount("Mk46Right", SEAT_MK46_RIGHT, 139.0, 19.9, -5.4, 138.1, 20.65, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46R", "move_mk46BarrelR"),
     };
 
     /** Ship metres -> local blocks (same mapping as update_data.py). */
