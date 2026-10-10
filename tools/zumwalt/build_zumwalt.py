@@ -342,7 +342,7 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-TOWER_CHAMFER = 4.0              # wide corner faces, constant width deck to roof, between the front/aft faces and the sides (photos)
+TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 5.0, 1.2   # corner faces: wide at the deck, tapering toward the roof (photos)
 CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
 CROWN_IN = 1.5                   # how far that wall steps the roof edge in
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
@@ -355,7 +355,7 @@ def tower_ring(y, aft_chamfer=True, grow=0.0):
     d_f = DH_FRONT + TOWER_FRONT_RAKE * y / TOWER_H - grow
     d_a = (TOWER_AFT if y <= HANGAR_H
            else TOWER_AFT - TOWER_AFT_RAKE * (y - HANGAR_H) / (TOWER_H - HANGAR_H) + grow)
-    cf = TOWER_CHAMFER
+    cf = TOWER_CHAMFER_BOT + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_BOT) * max(0.0, y) / TOWER_H
     ca = cf if aft_chamfer else 0.0
     wf, wa = dh_half_w(y, d_f + cf) + grow, dh_half_w(y, d_a - ca) + grow
     h = DECK_H + y
