@@ -78,7 +78,7 @@ def seats():
     ags = []
     for n, dc in ((1, z.AGS_D), (2, z.AGS2_D)):
         ags.append(seat(
-            f"Gunner Front {n} - {'aft' if n == 1 else 'forward'} 155 mm AGS (the mount slews toward this seat's aim)",
+            f"Gunner Front {n} - {'forward' if n == 1 else 'aft'} 155 mm AGS (the mount slews toward this seat's aim)",
             v(dc, DECK + 0.4), v(dc - 6.5, DECK + 0.1, 6.0), weapons=[f"Ags{n}"],
             camera={"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": v(dc + 4.0, DECK + 8.0)},
             HidePassenger=True, IsEnclosed=True, MinYaw=-180, MaxYaw=180, MinPitch=-5, MaxPitch=70,
@@ -231,8 +231,8 @@ def main():
         *tower,                                                                          # tower
         box(z.TOWER_AFT, z.DH_AFT, DECK, DECK + z.HANGAR_H, z.dh_half_w(4.5, z.DH_AFT)), # hangar
         box(z.MAST_D - 3.2, z.MAST_D + 3.2, DECK + z.TOWER_H, DECK + z.TOWER_H + 8.0, 1.5),               # mast
-        box(z.AGS_D - 5.0, z.AGS_D + 5.4, DECK, DECK + 4.0, 2.8),                       # aft gun
-        box(z.AGS2_D - 5.0, z.AGS2_D + 5.4, DECK, DECK + 4.0, 2.8),                     # forward gun
+        box(z.AGS_D - 5.0, z.AGS_D + 5.4, DECK, DECK + 4.0, 2.8),                       # gun 1
+        box(z.AGS2_D - 5.0, z.AGS2_D + 5.4, DECK, DECK + 4.0, 2.8),                     # gun 2
     ]
     data["Seats"] = seats()
     data["Weapons"] = weapons()

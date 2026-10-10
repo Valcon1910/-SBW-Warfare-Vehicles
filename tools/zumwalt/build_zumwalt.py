@@ -647,7 +647,7 @@ OPEN = os.environ.get("OPEN") == "1"          # preview only: bind hatches open
 
 # CPS: four 87-inch tubes (3 missiles each) in a 2x2 block on the foredeck.
 # The 2x2 arrangement is an approximation: no source shows the tube layout.
-CPS_D = 79.0                     # block centre station (aft of the PVLS, ahead of the deckhouse)
+CPS_D = 46.0                     # block centre station (foredeck order from the bow: PVLS, CPS, AGS 1, AGS 2)
 CPS_PITCH = 3.4                  # tube centre spacing (fore-aft and athwartships)
 CPS_HATCH = 2.8                  # square hatch over each 2.2 m tube
 CPS_DEPTH = 3.6                  # visible tube depth below the deck
@@ -711,7 +711,7 @@ PVLS_MOD = 1.9                   # module size (square)
 PVLS_GAP = 0.3                   # deck strip between modules
 PVLS_ROWS, PVLS_COLS = 4, 5
 PVLS_CELL_ROWS = 2               # module rows split into cells (forward); the rest are Tomahawk modules
-PVLS_D = 69.0                    # block centre station (aft of both guns)
+PVLS_D = 38.0                    # block centre station (foremost; the hull is just wide enough from ~34 m)
 PVLS_DEPTH = 1.0
 PVLS_HATCH_OPEN = 93.0
 TLAM_HATCH_OPEN = 100.0
@@ -833,8 +833,11 @@ def build_mk46_tube(w):
 
 
 # Aft 155 mm Advanced Gun System (Mount 62), still fitted: faceted stealth shield, /62 barrel
-AGS_D = 58.0                     # aft mount centre station (the missile blocks are aft of it)
-AGS2_D = 46.0                    # forward mount
+# Mount 1 ahead of mount 2, just forward of the deckhouse. Mount 2's barrel reaches 11 m ahead of
+# its centre and mount 1's shield ends 5.4 m behind its own, so 17 m apart the barrel clears it at
+# any bearing; the CPS block ends ahead of mount 1's muzzle.
+AGS_D = 63.0                     # mount 1 centre station
+AGS2_D = 80.0                    # mount 2, its shield ending just short of the deckhouse (85.5 m)
 AGS_TRUNNION_DD, AGS_TRUNNION_H = -1.4, 2.0   # trunnion relative to the mount centre / above deck
 AGS_TRUNNION = (AGS_D + AGS_TRUNNION_DD, AGS_TRUNNION_H)
 AGS_BARREL = 9.6                 # 155 mm x 62 calibres
