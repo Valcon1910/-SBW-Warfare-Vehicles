@@ -21,11 +21,11 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A missile launched from a vertical launch cell. It leaves the cell straight up (the vehicle
- * fires it along the cell's axis), climbs for a moment, then pitches over and steers at its
- * target in smooth turns limited by {@link Flight#turnDeg}: a locked entity (with optional
- * lead), or else the position the shooter aimed at. Speed builds from the launch speed to
- * {@link Flight#maxSpeed}. Missiles with a proximity fuse burst next to an entity target, which
+ * A missile launched from a vertical launch cell. It eases out of the cell slowly on a cloud of
+ * launch smoke, tilting gradually toward its target as it climbs, then pitches over and steers
+ * at the target in smooth turns limited by {@link Flight#turnDeg}: a locked entity (with optional
+ * lead), or else the position the shooter aimed at. Speed builds from the slow launch speed to
+ * {@link Flight#maxSpeed}, the acceleration itself growing over the first two seconds. Missiles with a proximity fuse burst next to an entity target, which
  * lets them kill missiles and fast aircraft that a direct hit would miss.
  *
  * Damage, explosion and life come from the vehicle's weapon data, as for any SBW missile.
@@ -34,7 +34,8 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
 
     /** Flight tuning of one missile type. */
     public record Flight(
-            int climbTicks,        // ticks of straight vertical climb after leaving the cell
+            double climbHeight,    // blocks climbed (tilting toward the target) before turning
+            double tiltDeg,        // lean toward the target reached during the climb
             double maxSpeed,       // blocks / tick
             double accel,          // blocks / tick added each tick until maxSpeed
             double turnDeg,        // max heading change per tick (degrees): higher = harder homing
@@ -46,6 +47,8 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
     }
 
     private int flightTicks;
+    @Nullable
+    private Vec3 launchPos;
 
     protected VlsMissileEntity(EntityType<? extends VlsMissileEntity> type, Level level) {
         super(type, level);
@@ -62,6 +65,11 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         return 2;
     }
 
+    /** Ticks over which the acceleration ramps up to its full value. */
+    private static final double ACCEL_RAMP_TICKS = 40.0;
+    /** The climb ends after this long even if the height isn't reached. */
+    private static final int MAX_CLIMB_TICKS = 90;
+
     @Override
     public void tick() {
         super.tick();
@@ -74,13 +82,23 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             return;
         }
         Vec3 vel = this.getDeltaMovement();
-        if (this.level() instanceof ServerLevel sl) {
-            Vec3 back = this.position().subtract(vel.scale(0.6));
-            sl.sendParticles(trail(), back.x, back.y, back.z, trailCount(), 0.08, 0.08, 0.08, 0.0);
-        }
-        double speed = Math.min(f.maxSpeed(), Math.max(vel.length(), 0.3) + f.accel());
-        if (flightTicks <= f.climbTicks()) {                        // straight out of the cell
-            this.setDeltaMovement(dir(vel).scale(speed));
+        if (launchPos == null) launchPos = this.position();
+        if (this.level() instanceof ServerLevel sl) smoke(sl, vel);
+        double ramp = Math.min(1.0, flightTicks / ACCEL_RAMP_TICKS);
+        double speed = Math.min(f.maxSpeed(), Math.max(vel.length(), 0.05) + f.accel() * (0.15 + 0.85 * ramp));
+        boolean climbing = this.getY() - launchPos.y < f.climbHeight() && flightTicks < MAX_CLIMB_TICKS;
+        if (climbing) {                                             // slow climb, leaning toward the target
+            Vec3 heading = dir(vel);
+            Vec3 aim = aimPoint(f, speed);
+            if (aim != null && f.tiltDeg() > 0) {
+                Vec3 flat = new Vec3(aim.x - this.getX(), 0, aim.z - this.getZ());
+                if (flat.lengthSqr() > 1e-4) {
+                    double t = Math.toRadians(f.tiltDeg());
+                    Vec3 lean = new Vec3(0, Math.cos(t), 0).add(flat.normalize().scale(Math.sin(t)));
+                    heading = turnToward(heading, lean, 1.0);
+                }
+            }
+            this.setDeltaMovement(heading.scale(speed));
             return;
         }
 
@@ -90,19 +108,36 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             detonateAt(target);
             return;
         }
-        Vec3 aim = null;
-        if (target != null) {
-            Vec3 tp = target.getBoundingBox().getCenter();
-            double tGo = tp.distanceTo(this.position()) / Math.max(speed, 0.1);
-            aim = tp.add(target.getDeltaMovement().scale(tGo * f.lead()));
-        } else {
-            Vec3 pos = this.getTargetPos();
-            if (pos != null && pos.lengthSqr() > 1e-6) aim = pos;
-        }
+        Vec3 aim = aimPoint(f, speed);
         Vec3 heading = dir(vel);
         if (aim != null) heading = turnToward(heading, dir(aim.subtract(this.position())), f.turnDeg());
         if (f.wander() > 0) heading = jitter(heading, f.wander());
         this.setDeltaMovement(heading.scale(speed));
+    }
+
+    /** Where to steer: the locked entity (led by its velocity) or the aimed position. */
+    @Nullable
+    private Vec3 aimPoint(Flight f, double speed) {
+        Entity target = targetEntity();
+        if (target != null && !(f.airOnly() && target.onGround())) {
+            Vec3 tp = target.getBoundingBox().getCenter();
+            double tGo = tp.distanceTo(this.position()) / Math.max(speed, 0.1);
+            return tp.add(target.getDeltaMovement().scale(tGo * f.lead()));
+        }
+        Vec3 pos = this.getTargetPos();
+        return pos != null && pos.lengthSqr() > 1e-6 ? pos : null;
+    }
+
+    /** Launch cloud boiling out of the cell, then a long lingering trail and the motor flame. */
+    private void smoke(ServerLevel sl, Vec3 vel) {
+        Vec3 back = this.position().subtract(dir(vel).scale(0.6));
+        if (flightTicks < 12 && launchPos != null) {
+            sl.sendParticles(ParticleTypes.CLOUD, launchPos.x, launchPos.y + 0.2, launchPos.z, 6, 0.5, 0.15, 0.5, 0.04);
+            sl.sendParticles(ParticleTypes.LARGE_SMOKE, launchPos.x, launchPos.y + 0.3, launchPos.z, 3, 0.4, 0.2, 0.4, 0.02);
+        }
+        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, back.x, back.y, back.z, 1, 0.05, 0.05, 0.05, 0.005);
+        sl.sendParticles(trail(), back.x, back.y, back.z, trailCount(), 0.12, 0.12, 0.12, 0.01);
+        sl.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 2, 0.05, 0.05, 0.05, 0.01);
     }
 
     @Nullable

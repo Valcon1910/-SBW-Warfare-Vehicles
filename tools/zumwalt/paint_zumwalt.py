@@ -80,30 +80,69 @@ def underwater(g):
     return col
 
 
+RED = np.array([150, 52, 44], float)
+_EDGES = np.array([bz.section(st)[-2][1] for st in bz.STATIONS])
+
+
+def deck_edge_v(z):
+    """Vectorised deck-edge half-width."""
+    return np.interp(z, bz.STATIONS, _EDGES)
+
+
 def deck(g):
+    """Forward main deck: plating, darker non-skid walkways along the edges, tie-down points,
+    anchor gear on the foc'sle, red outlines round the launchers, training rings round the guns."""
     x, z = g.x, g.z
     col = finish(g, DECK)
     col *= (1 + 0.04 * (vnoise(g.P, 0.12, 5) - 0.5))[..., None]   # non-skid
+    edge = deck_edge_v(z)
+    walk = np.abs(x) > edge - 1.6
+    col[walk] *= 0.9
+    col[walk & ((vnoise(g.P, 0.05, 9) > 0.62))] *= 0.95             # worn non-skid
+    seams = np.zeros(x.shape, bool)
+    for d in np.arange(18.0, bz.DH_FRONT, 6.0):                     # plate butts
+        seams |= straight(g, z, d, np.abs(x) < edge - 0.1)
+    for w in (-6.4, -3.2, 3.2, 6.4):                                # plate seams
+        seams |= straight(g, x, w, np.abs(x) < edge - 0.3)
+    col[seams] *= 0.88
+    # tie-down points on a 2.4 m grid away from the fittings
+    tx = np.abs(((x + 1.2) % 2.4) - 1.2)
+    tz = np.abs(((z + 1.2) % 2.4) - 1.2)
+    clear = (np.abs(x) < edge - 1.8) & (z > 26)
+    col[(np.hypot(tx, tz) < 0.11) & clear] *= 0.62
     rim = np.zeros(x.shape, bool)
-    for d0, d1, w0, w1 in bz.deck_holes():               # dark rim round every opening
-        ins = (z > d0 - 0.2) & (z < d1 + 0.2) & (x > w0 - 0.2) & (x < w1 + 0.2)
-        rim |= ins
+    for d0, d1, w0, w1 in bz.deck_holes():                         # dark rim round every opening
+        rim |= (z > d0 - 0.2) & (z < d1 + 0.2) & (x > w0 - 0.2) & (x < w1 + 0.2)
     col[rim] *= 0.72
-    # CPS module plate: slightly darker square where the forward gun mount was
-    plate = (abs(z - bz.CPS_D) < bz.CPS_PITCH + 0.3) & (abs(x) < bz.CPS_PITCH + 0.3)
+    # CPS module plate
+    cp = bz.CPS_PITCH + 0.3
+    plate = (abs(z - bz.CPS_D) < cp) & (abs(x) < cp)
     col[plate] *= 0.94
-    col[straight(g, z, bz.CPS_D - bz.CPS_PITCH - 0.3, abs(x) < bz.CPS_PITCH + 0.3)] *= 0.7
-    col[straight(g, z, bz.CPS_D + bz.CPS_PITCH + 0.3, abs(x) < bz.CPS_PITCH + 0.3)] *= 0.7
-    col[straight(g, x, bz.CPS_PITCH + 0.3, abs(z - bz.CPS_D) < bz.CPS_PITCH + 0.3)] *= 0.7
-    col[straight(g, x, -bz.CPS_PITCH - 0.3, abs(z - bz.CPS_D) < bz.CPS_PITCH + 0.3)] *= 0.7
-    # PVLS block: darker plate with an outline round the 20 modules
+    # PVLS block plate
     pd = (bz.PVLS_MOD + bz.PVLS_GAP) * bz.PVLS_ROWS / 2 + 0.2
     pw = (bz.PVLS_MOD + bz.PVLS_GAP) * bz.PVLS_COLS / 2 + 0.2
-    inside = (abs(z - bz.PVLS_D) < pd) & (abs(x) < pw)
-    col[inside] *= 0.94
-    for v, f, keep in ((bz.PVLS_D - pd, z, abs(x) < pw), (bz.PVLS_D + pd, z, abs(x) < pw),
-                       (pw, x, abs(z - bz.PVLS_D) < pd), (-pw, x, abs(z - bz.PVLS_D) < pd)):
-        col[straight(g, f, v, keep)] *= 0.7
+    col[(abs(z - bz.PVLS_D) < pd) & (abs(x) < pw)] *= 0.94
+    # red safety outlines round both launchers
+    for zc, hd, hw in ((bz.CPS_D, cp + 0.35, cp + 0.35), (bz.PVLS_D, pd + 0.35, pw + 0.35)):
+        for v, f, keep in ((zc - hd, z, abs(x) < hw), (zc + hd, z, abs(x) < hw),
+                           (hw, x, abs(z - zc) < hd), (-hw, x, abs(z - zc) < hd)):
+            for k in (0, 1):
+                col[straight(g, f, v + (k - 0.5) / g.D, keep)] = RED
+    # gun mounts: training-arc rings on the deck
+    for dc in (bz.AGS_D, bz.AGS2_D):
+        r = np.hypot(z - dc, x)
+        col[(r > 3.55) & (r < 3.75)] = MARK * 0.85
+        col[(r > 3.1) & (r < 3.55)] *= 0.85
+    # foc'sle: anchor hawse pipes, chain pipes and mooring bitts
+    for side in (1, -1):
+        col[np.hypot(z - 21.0, x - side * 2.2) < 0.45] = DARK
+        col[np.hypot(z - 25.5, x - side * 1.4) < 0.3] = DARK
+        chain = (z > 21.0) & (z < 25.5) & (np.abs(x - side * (2.2 - (z - 21.0) / 4.5 * 0.8)) < 0.12)
+        col[chain] *= 0.6
+        for d in (30.0, 42.0, 80.0):
+            w = deck_edge_v(np.array(d)) - 0.9
+            bitt = (np.abs(z - d) < 0.5) & (np.abs(x - side * w) < 0.22)
+            col[bitt] = DARK
     return col
 
 
@@ -141,23 +180,56 @@ def flight_deck(g):
     return col
 
 
+LOUVRE = np.array([62, 66, 70], float)
+
+
 def deckhouse(g):
+    """Wide bridge window band across the front, panel framing, side doors and hatches,
+    exhaust grilles high on the aft sides of the tower."""
     x, y, z, n = g.x, g.y, g.z, g.n
     col = finish(g, HAZE * 1.04)
     lines = np.zeros(x.shape, bool)
     above = y - bz.DECK_H
-    if n[2] < -0.3:                                      # forward faces: bridge windows
-        row = (above > 16.6) & (above < 17.5)
-        win = row & (np.abs(x) < 3.6) & (((x + 3.6) % 1.5) < 0.9)
-        col[win] = WINDOW
-    if abs(n[0]) > 0.6:                                  # side doors at deck level
-        for d0 in (96.0, 118.0, 134.0):
+    if n[2] < -0.3:                                      # forward faces: the bridge window band
+        half = bz.dh_half_w(17.0, bz.DH_FRONT + 8.0) - 1.6
+        band = (above > 16.1) & (above < 17.9) & (np.abs(x) < half)
+        col[band] = WINDOW
+        col[band & (np.abs(((x + half) % 1.3) - 0.65) > 0.6)] = HAZE * 0.7      # mullions
+        lines |= straight(g, y, bz.DECK_H + 15.7, np.abs(x) < half + 0.3)
+        lines |= straight(g, y, bz.DECK_H + 18.3, np.abs(x) < half + 0.3)
+    if abs(n[0]) > 0.6:                                  # sides
+        for d0 in (96.0, 118.0, 134.0):                  # doors at deck level
             box = (z > d0) & (z < d0 + 1.4) & (above > 0.2) & (above < 2.3)
             edge = box & ~((z > d0 + 0.17) & (z < d0 + 1.23) & (above > 0.37) & (above < 2.13))
             lines |= edge
-    if abs(n[0]) > 0.9:                                  # level seam, flat sides only (stays straight)
-        lines |= straight(g, y, bz.DECK_H + bz.HANGAR_H - 0.6)
+        for d0, h0 in ((104.0, 5.0), (124.0, 5.0), (138.0, 3.5)):   # access hatches
+            hb = (z > d0) & (z < d0 + 1.0) & (above > h0) & (above < h0 + 1.0)
+            lines |= hb & ~((z > d0 + 0.12) & (z < d0 + 0.88) & (above > h0 + 0.12) & (above < h0 + 0.88))
+        grille = (z > 119.0) & (z < 126.0) & (above > 14.5) & (above < 18.5)   # exhaust grilles
+        col[grille] = LOUVRE
+        col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
+    if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
+        for lvl in (3.0, 6.0, bz.HANGAR_H - 0.6, 12.0, 15.0, 18.0):
+            lines |= straight(g, y, bz.DECK_H + lvl)
+        for d in np.arange(bz.DH_FRONT + 4.75, bz.DH_AFT, 4.75):
+            lines |= straight(g, z, d)
     col[lines] *= 0.78
+    return col
+
+
+def gun(g):
+    """AGS shield: panel lines, louvres on the sides, an access hatch at the back."""
+    x, y, z, n = g.x, g.y, g.z, g.n
+    col = finish(g, HAZE * 1.02)
+    col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.8
+    above = y - bz.DECK_H
+    if abs(n[0]) > 0.5:
+        for dc in (bz.AGS_D, bz.AGS2_D):
+            lou = (np.abs(z - (dc + 1.5)) < 1.2) & (above > 1.2) & (above < 2.2)
+            col[lou & ((above * 4.0) % 1.0 < 0.35)] *= 0.6
+    if n[2] > 0.5:                                       # rear face: access door
+        door = (np.abs(x) < 0.7) & (above > 0.6) & (above < 2.4)
+        col[door & ~((np.abs(x) < 0.58) & (above > 0.72) & (above < 2.28))] *= 0.6
     return col
 
 
@@ -215,6 +287,8 @@ def shader_for(bone):
         return flight_deck
     if bone == "deckhouse":
         return deckhouse
+    if bone.startswith("turret"):
+        return gun
     if bone == "deckhouse_arrays":
         return arrays
     if bone in ("hangar", "boatBay", "cps"):
@@ -223,7 +297,7 @@ def shader_for(bone):
         return well_group
     if bone.startswith("move_cpsHatch"):
         return lambda g: hatch(g, False)
-    if bone.startswith("move_pvlsHatch"):
+    if bone.startswith("move_pvlsHatch") or bone.startswith("move_tlamHatch"):
         return lambda g: hatch(g, False)
     if bone.startswith("move_hangarDoor") or bone == "move_sternDoor":
         return door

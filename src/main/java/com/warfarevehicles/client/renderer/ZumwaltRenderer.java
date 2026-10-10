@@ -69,6 +69,14 @@ public class ZumwaltRenderer extends BasicVehicleRenderer {
             BoneState bone = instance.getBone("cpsMissile" + i);
             if (bone != null) bone.visible = i < cps;
         }
+        // forward AGS mount: same aim as the aft one (SBW drives "turret" / "barrel")
+        float yaw = Mth.lerp(partialTicks, ship.getTurretYRotO(), ship.getTurretYRot());
+        float pitch = Mth.lerp(partialTicks, ship.getTurretXRotO(), ship.getTurretXRot());
+        BoneState turret2 = instance.getBone("turret2");
+        if (turret2 != null) turret2.rotation.rotationY((float) Math.toRadians(yaw));
+        BoneState barrel2 = instance.getBone("barrel2");
+        if (barrel2 != null) barrel2.rotation.rotationX((float) Math.toRadians(
+                Mth.clamp(-pitch, ship.getTurretMinPitch(), ship.getTurretMaxPitch())));
         // Mk 46 mounts follow their gunners (yaw relative to the hull, pitch clamped)
         aimMk46(ship, instance, ZumwaltEntity.SEAT_MK46_LEFT, "L", partialTicks);
         aimMk46(ship, instance, ZumwaltEntity.SEAT_MK46_RIGHT, "R", partialTicks);

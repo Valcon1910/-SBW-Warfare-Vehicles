@@ -312,7 +312,7 @@ def inset_panel(frame_mesh, panel_mesh, quad, u0, u1, v0, v1, depth):
 # ── Deckhouse ─────────────────────────────────────────────────────────────────
 DH_FRONT = 0.45 * LENGTH          # 85.5 m: deckhouse starts (approved)
 DH_AFT = 0.75 * LENGTH            # 142.5 m: hangar face, flight deck behind it (approved)
-DH_BASE_W = 8.6                   # half-width at the deck (leaves the deck edges free for PVLS)
+DH_BASE_W = 10.8                  # nominal half-width at the deck (the walls actually follow deck_edge)
 HANGAR_H = 9.0                    # hangar roof above the deck
 TOWER_H = 21.0                    # tower roof above the deck (photos: ~2.4x the freeboard)
 TOWER_AFT = 128.0                 # tower meets the hangar block here (at the hangar roof)
@@ -325,11 +325,14 @@ HANGAR_DOOR_H = 6.0
 HANGAR_DEPTH = 14.0               # hangar interior, forward from the door
 
 
-def dh_half_w(y):
-    """Deckhouse side half-width at height y above the deck."""
+def dh_half_w(y, d=None):
+    """Deckhouse side half-width at height y above the deck. The walls stand on the deck edge
+    and carry the hull's tumblehome straight on up (flush with the hull sides) to the hangar
+    roof, then lean in more steeply."""
+    base = DH_BASE_W if d is None else deck_edge(d)
     if y <= HANGAR_H:
-        return DH_BASE_W - y * math.tan(LOWER_SLOPE)
-    return DH_BASE_W - HANGAR_H * math.tan(LOWER_SLOPE) - (y - HANGAR_H) * math.tan(UPPER_SLOPE)
+        return base - y * math.tan(LOWER_SLOPE)
+    return base - HANGAR_H * math.tan(LOWER_SLOPE) - (y - HANGAR_H) * math.tan(UPPER_SLOPE)
 
 
 def tower_ring(y, aft_chamfer=True):
@@ -337,12 +340,12 @@ def tower_ring(y, aft_chamfer=True):
     corners (radar facets), aft face raking forward above the hangar roof."""
     d_f = DH_FRONT + 10.0 * y / TOWER_H
     d_a = TOWER_AFT if y <= HANGAR_H else TOWER_AFT - 3.0 * (y - HANGAR_H) / (TOWER_H - HANGAR_H)
-    w = dh_half_w(y)
     cf = 1.2 + 0.07 * y                                  # corner chamfers (radar facets), ~1/2 the
     ca = cf if aft_chamfer else 0.0                      # roof half-width at the top
+    wf, wa = dh_half_w(y, d_f + cf), dh_half_w(y, d_a - ca)
     h = DECK_H + y
-    return [P(d_f, h, w - cf), P(d_f + cf, h, w), P(d_a - ca, h, w), P(d_a, h, w - ca),
-            P(d_a, h, -(w - ca)), P(d_a - ca, h, -w), P(d_f + cf, h, -w), P(d_f, h, -(w - cf))]
+    return [P(d_f, h, wf - cf), P(d_f + cf, h, wf), P(d_a - ca, h, wa), P(d_a, h, wa - ca),
+            P(d_a, h, -(wa - ca)), P(d_a - ca, h, -wa), P(d_f + cf, h, -wf), P(d_f, h, -(wf - cf))]
 
 
 def build_deckhouse():
@@ -363,12 +366,12 @@ def build_deckhouse():
     # hangar block behind the tower, sides in the same planes as the tower's lower part
     hang = []
     for y, rake in ((0.0, 0.0), (HANGAR_H, 0.0)):
-        w = dh_half_w(y)
+        w, wa = dh_half_w(y, TOWER_AFT), dh_half_w(y, DH_AFT - rake)
         h = DECK_H + y
-        hang.append([P(TOWER_AFT, h, w), P(DH_AFT - rake, h, w), P(DH_AFT - rake, h, -w), P(TOWER_AFT, h, -w)])
+        hang.append([P(TOWER_AFT, h, w), P(DH_AFT - rake, h, wa), P(DH_AFT - rake, h, -wa), P(TOWER_AFT, h, -w)])
     # front side is inside the tower; the aft face is built with the hangar-door opening
     loft_rings(m, hang, skip=lambda i, j: j in (1, 3))
-    w0, w9 = dh_half_w(0.0), dh_half_w(HANGAR_H)
+    w0, w9 = dh_half_w(0.0, DH_AFT), dh_half_w(HANGAR_H, DH_AFT)
     face = [P(DH_AFT, DECK_H, w0), P(DH_AFT, DECK_H, -w0), P(DH_AFT, DECK_H + HANGAR_H, -w9),
             P(DH_AFT, DECK_H + HANGAR_H, w9)]
     if Mesh._normal(face)[2] < 0:                      # outward (aft, +z) for the recess maths
@@ -589,18 +592,21 @@ def build_cps_missile(top):
     return m
 
 
-# PVLS: 20 Mk 57 modules (2x2 cells each, 80 cells) packed in one block of 4 rows x 5 columns
-# between the CPS and the AGS. Every cell has its own hatch, hinged on the module's outboard
-# edge so neighbouring hatches swing apart.
+# PVLS: 20 Mk 57 modules packed in one block of 4 rows x 5 columns between the CPS and the
+# AGS. The forward 10 modules are split into 2x2 cells (40 cells, one hatch each: 30 ESSM,
+# 10 SM-6); each of the aft 10 modules holds one Tomahawk under a single module-size hatch.
+# Hatches hinge on the module's outboard edge so neighbours swing apart.
 PVLS_MOD = 1.9                   # module size (square)
 PVLS_GAP = 0.3                   # deck strip between modules
 PVLS_ROWS, PVLS_COLS = 4, 5
+PVLS_CELL_ROWS = 2               # module rows split into cells (forward); the rest are Tomahawk modules
 PVLS_D = 66.5                    # block centre station
 PVLS_DEPTH = 1.0
 PVLS_HATCH_OPEN = 93.0
-# Cell loadout, in cell order (rows from forward, port to starboard): the data ShootPos lists use
+TLAM_HATCH_OPEN = 100.0
+# Cell loadout (cell order: rows from forward, port to starboard); the data ShootPos lists use
 # these ranges, so launch position i of a weapon is cell first + i.
-PVLS_LOAD = (("essm", 0, 60), ("tomahawk", 60, 10), ("sm6", 70, 10))
+PVLS_LOAD = (("essm", 0, 30), ("sm6", 30, 10))
 
 
 def pvls_modules():
@@ -614,18 +620,26 @@ def pvls_modules():
     return out
 
 
+def tlam_modules():
+    """(Tomahawk index, station, half-breadth, hinge side) of the 10 single-missile modules."""
+    out = []
+    for mi, d, w in pvls_modules()[PVLS_CELL_ROWS * PVLS_COLS:]:
+        out.append((len(out), d, w, 1 if w > 0.01 else -1))
+    return out
+
+
 def pvls_hole(d, w):
     h = PVLS_MOD / 2
     return (d - h, d + h, w - h, w + h)
 
 
 def pvls_cells():
-    """(cell index, station, half-breadth, side) for the 80 cells: rows of 10 from forward, port
+    """(cell index, station, half-breadth, side) for the 40 cells: rows of 10 from forward, port
     first. ``side`` (+1 port, -1 starboard) is the module edge the cell's hatch hinges on."""
     q = PVLS_MOD / 4
     mods = pvls_modules()
     out = []
-    for r in range(PVLS_ROWS * 2):
+    for r in range(PVLS_CELL_ROWS * 2):
         for c in range(PVLS_COLS * 2):
             _, d, w = mods[(r // 2) * PVLS_COLS + c // 2]
             dd = -q if r % 2 == 0 else q
@@ -634,17 +648,15 @@ def pvls_cells():
     return out
 
 
-def pvls_cell_module(ci):
-    _, d, w, side = pvls_cells()[ci]
-    return d, w, side
-
-
 def build_pvls_block():
     m = Mesh()
     for _, d, w in pvls_modules():
         well(m, *pvls_hole(d, w), PVLS_DEPTH)
+    floor = DECK_H - PVLS_DEPTH
     for _, cd, cw, _ in pvls_cells():                  # canister lids on the well floor
-        box(m, cd - 0.36, cd + 0.36, DECK_H - PVLS_DEPTH, DECK_H - PVLS_DEPTH + 0.06, cw - 0.36, cw + 0.36)
+        box(m, cd - 0.36, cd + 0.36, floor, floor + 0.06, cw - 0.36, cw + 0.36)
+    for _, d, w, _ in tlam_modules():                  # one big canister per Tomahawk module
+        box(m, d - 0.8, d + 0.8, floor, floor + 0.06, w - 0.8, w + 0.8)
     return m
 
 
@@ -652,6 +664,13 @@ def build_pvls_hatch(d, w):
     m = Mesh()
     h = PVLS_MOD / 4 - 0.03
     box(m, d - h, d + h, DECK_H - 0.12, DECK_H, w - h, w + h)
+    return m
+
+
+def build_tlam_hatch(d, w):
+    m = Mesh()
+    h = PVLS_MOD / 2 - 0.04
+    box(m, d - h, d + h, DECK_H - 0.14, DECK_H, w - h, w + h)
     return m
 
 
@@ -687,37 +706,65 @@ def build_mk46_tube(w):
 
 
 # Aft 155 mm Advanced Gun System (Mount 62), still fitted: faceted stealth shield, /62 barrel
-AGS_D = 76.5                     # turret centre station (aft of the PVLS block)
-AGS_TRUNNION = (AGS_D - 1.4, 2.0)  # (station, height above deck)
+AGS_D = 76.5                     # aft mount centre station (aft of the PVLS block)
+AGS2_D = 49.8                    # forward mount, ahead of the CPS (fires with the aft one)
+AGS_TRUNNION_DD, AGS_TRUNNION_H = -1.4, 2.0   # trunnion relative to the mount centre / above deck
+AGS_TRUNNION = (AGS_D + AGS_TRUNNION_DD, AGS_TRUNNION_H)
 AGS_BARREL = 9.6                 # 155 mm x 62 calibres
+AGS_RECOIL = 0.9                 # metres the tube runs back on firing
+# faceted stealth shield, front to back: (station offset, height, half-width at the deck, at the
+# knee (60 % up) and at the roof)
+AGS_SHIELD = ((-5.0, 0.5, 2.0, 1.9, 1.6), (-3.8, 2.2, 2.6, 2.5, 1.7), (-1.6, 3.2, 2.8, 2.7, 1.9),
+              (3.0, 3.5, 2.8, 2.7, 2.0), (4.6, 3.3, 2.6, 2.4, 1.7), (5.4, 2.4, 2.2, 2.0, 1.4))
 
 
-def build_ags_shield():
+def build_ags_base(dc):
+    """Fixed barbette ring the turret turns on."""
     m = Mesh()
     rings = []
-    for dd, hgt, half_b, half_t in ((-4.5, 0.9, 2.2, 1.4), (-2.0, 2.7, 2.7, 1.8), (4.5, 3.4, 2.7, 1.9)):
-        d = AGS_D + dd
-        y0, y1 = DECK_H, DECK_H + hgt
-        rings.append([P(d, y0, half_b), P(d, y1, half_t), P(d, y1, -half_t), P(d, y0, -half_b)])
+    for y in (DECK_H, DECK_H + 0.35):
+        rings.append([P(dc + 3.1 * math.cos(2 * math.pi * (i + 0.5) / 16), y, 3.1 * math.sin(2 * math.pi * (i + 0.5) / 16))
+                      for i in range(16)])
+    loft_rings(m, rings, cap_top=True)
+    return m
+
+
+def build_ags_shield(dc):
+    """Turret (yaw bone): the faceted shield with its gun-port frame and a sighting box."""
+    m = Mesh()
+    rings = []
+    for dd, hgt, wb, wk, wt in AGS_SHIELD:
+        d, y0 = dc + dd, DECK_H + 0.35
+        rings.append([P(d, y0, wb), P(d, y0 + 0.6 * hgt, wk), P(d, y0 + hgt, wt),
+                      P(d, y0 + hgt, -wt), P(d, y0 + 0.6 * hgt, -wk), P(d, y0, -wb)])
     loft_rings(m, rings, cap_top=True, cap_bottom=True)
+    td = dc + AGS_TRUNNION_DD
+    th = DECK_H + AGS_TRUNNION_H
+    box(m, td - 2.3, td - 1.3, th - 0.95, th + 0.95, -0.95, 0.95)           # gun-port frame
+    box(m, dc + 0.4, dc + 2.0, DECK_H + 3.65, DECK_H + 4.15, 0.9, 1.7)    # gunner's sight box
+    box(m, dc + 0.9, dc + 1.5, DECK_H + 4.15, DECK_H + 4.35, 1.1, 1.5)    # sight head
+    box(m, dc + 3.6, dc + 4.4, DECK_H + 3.75, DECK_H + 4.0, -1.4, -0.4)   # vent housing
     return m
 
 
-def build_ags_mantlet():
+def build_ags_mantlet(dc):
+    """Barrel (pitch bone): mantlet block and the fixed cradle round the breech."""
     m = Mesh()
-    d0, h = AGS_TRUNNION
-    prism_z(m, d0 + 1.2, d0 - 1.0, DECK_H + h, 0.0, 0.42, n=10)  # mantlet / breech end
+    d0, y = dc + AGS_TRUNNION_DD, DECK_H + AGS_TRUNNION_H
+    box(m, d0 - 1.4, d0 + 1.0, y - 0.6, y + 0.6, -0.65, 0.65)
+    prism_z(m, d0 - 1.6, d0 - 1.4, y, 0.0, 0.52, n=12)                      # sleeve collar
     return m
 
 
-AGS_RECOIL = 0.9                 # metres the tube runs back on firing
-
-
-def build_ags_tube():
+def build_ags_tube(dc):
+    """Recoiling part: thermal jacket, slim chase and the muzzle collar."""
     m = Mesh()
-    d0, h = AGS_TRUNNION
-    # starts inside the mantlet so the recoil stroke never opens a gap
-    prism_z(m, d0 - 1.0 + AGS_RECOIL + 0.1, d0 - AGS_BARREL, DECK_H + h, 0.0, 0.26, 0.21, n=10)
+    d0, y = dc + AGS_TRUNNION_DD, DECK_H + AGS_TRUNNION_H
+    tip = d0 - AGS_BARREL
+    prism_z(m, d0 - 1.4 + AGS_RECOIL + 0.1, d0 - 4.6, y, 0.0, 0.40, n=12)   # thermal jacket
+    prism_z(m, d0 - 4.6, d0 - 5.0, y, 0.0, 0.40, 0.29, n=12)
+    prism_z(m, d0 - 5.0, tip + 0.6, y, 0.0, 0.27, 0.23, n=12)               # chase
+    prism_z(m, tip + 0.6, tip, y, 0.0, 0.31, n=12)                          # muzzle collar
     return m
 
 
@@ -740,15 +787,22 @@ def weapon_bones():
     cps = bone("cps", "root", mesh=build_cps_block())
     cps["locators"] = cps_locs
     bones[0] = cps
-    # PVLS: one block bone with a launch locator per cell, one hatch bone per cell
+    # PVLS: one block bone with a launch locator per cell / Tomahawk module, a hatch bone each
     pv = bone("pvls", "root", mesh=build_pvls_block())
     pv["locators"] = {f"pvls{ci}": P(cd, DECK_H + 0.3, cw) for ci, cd, cw, _ in pvls_cells()}
+    pv["locators"].update({f"tlam{i}": P(d, DECK_H + 0.3, w) for i, d, w, _ in tlam_modules()})
     bones.append(pv)
     for ci, cd, cw, side in pvls_cells():
         hinge = P(cd, DECK_H, cw + side * PVLS_MOD / 4)
         hb = bone(f"move_pvlsHatch{ci}", "pvls", pivot=hinge, mesh=build_pvls_hatch(cd, cw))
         if OPEN:
             hb["rotation"] = [0, 0, side * PVLS_HATCH_OPEN]
+        bones.append(hb)
+    for i, d, w, side in tlam_modules():
+        hinge = P(d, DECK_H, w + side * PVLS_MOD / 2)
+        hb = bone(f"move_tlamHatch{i}", "pvls", pivot=hinge, mesh=build_tlam_hatch(d, w))
+        if OPEN:
+            hb["rotation"] = [0, 0, side * TLAM_HATCH_OPEN]
         bones.append(hb)
     # Mk 46 mounts: yaw bone -> pitch bone -> recoiling tube -> muzzle flash locator bone
     for side, tag in ((1, "L"), (-1, "R")):
@@ -759,13 +813,16 @@ def weapon_bones():
         bones.append(bone(f"mk46Tube{tag}", f"mk46Barrel{tag}", pivot=P(MK46_D - 0.9, MK46_ROOF + 0.75, w),
                           mesh=build_mk46_tube(w)))
         bones.append(bone(f"mk46Flare{tag}", f"mk46Tube{tag}", pivot=P(MK46_D - 4.3, MK46_ROOF + 0.75, w)))
-    # AGS: SBW turns the bones named "turret" (yaw) and "barrel" (pitch) from the turret
-    # controller's aim (data TurretPos / BarrelPos match these pivots)
-    d0, h = AGS_TRUNNION
-    bones.append(bone("turret", "root", pivot=P(AGS_D, DECK_H, 0.0), mesh=build_ags_shield()))
-    bones.append(bone("barrel", "turret", pivot=P(d0, DECK_H + h, 0.0), mesh=build_ags_mantlet()))
-    bones.append(bone("agsTube", "barrel", pivot=P(d0, DECK_H + h, 0.0), mesh=build_ags_tube()))
-    bones.append(bone("agsFlare", "agsTube", pivot=P(d0 - AGS_BARREL, DECK_H + h, 0.0)))
+    # 155 mm AGS, two mounts firing together. SBW turns the bones named "turret" (yaw) and
+    # "barrel" (pitch) of the aft mount from the gunner's aim (data TurretPos / BarrelPos match
+    # these pivots); the renderer copies the same angles onto turret2 / barrel2.
+    for tag, dc in (("", AGS_D), ("2", AGS2_D)):
+        d0, y = dc + AGS_TRUNNION_DD, DECK_H + AGS_TRUNNION_H
+        bones.append(bone(f"agsBase{tag}", "root", mesh=build_ags_base(dc)))
+        bones.append(bone(f"turret{tag}", "root", pivot=P(dc, DECK_H, 0.0), mesh=build_ags_shield(dc)))
+        bones.append(bone(f"barrel{tag}", f"turret{tag}", pivot=P(d0, y, 0.0), mesh=build_ags_mantlet(dc)))
+        bones.append(bone(f"agsTube{tag}", f"barrel{tag}", pivot=P(d0, y, 0.0), mesh=build_ags_tube(dc)))
+        bones.append(bone(f"agsFlare{tag}", f"agsTube{tag}", pivot=P(d0 - AGS_BARREL, y, 0.0)))
     return bones
 
 
@@ -801,11 +858,13 @@ def animations():
     pv = {}
     for ci, _, _, side in pvls_cells():
         pv[f"move_pvlsHatch{ci}"] = {"rotation": _keys(0.8, [0, 0, side * PVLS_HATCH_OPEN])}
+    for i, _, _, side in tlam_modules():
+        pv[f"move_tlamHatch{i}"] = {"rotation": _keys(0.8, [0, 0, side * TLAM_HATCH_OPEN])}
     anims["animation.pvls.open"] = {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": pv}
 
     # SBW plays animation.<weapon key in snake_case>.fire.<i> for a shot from launch position i
     # (plain .fire for i = 0). Each PVLS shot pops the hatch over its own cell open while the
-    # missile leaves, then shuts it.
+    # missile climbs out slowly, then shuts it.
     def hatch_clip(bone_name, angle, t_open, t_hold, t_shut):
         return {"animation_length": t_shut, "bones": {bone_name: {"rotation": {
             "0": [0, 0, 0], str(t_open): [0, 0, angle], str(t_hold): [0, 0, angle], str(t_shut): [0, 0, 0]}}}}
@@ -814,7 +873,10 @@ def animations():
         for i in range(count):
             ci, _, _, side = cells[first + i]
             anims[f"animation.{weapon}.fire" + (f".{i}" if i else "")] = hatch_clip(
-                f"move_pvlsHatch{ci}", side * PVLS_HATCH_OPEN, 0.25, 1.4, 1.8)
+                f"move_pvlsHatch{ci}", side * PVLS_HATCH_OPEN, 0.25, 2.2, 2.7)
+    for i, _, _, side in tlam_modules():
+        anims["animation.tomahawk.fire" + (f".{i}" if i else "")] = hatch_clip(
+            f"move_tlamHatch{i}", side * TLAM_HATCH_OPEN, 0.35, 3.0, 3.6)
     # CPS: launch position i is missile i (three per tube): the tube's hatch opens for the shot
     for i, _, w in cps_tubes():
         for k in range(3):
@@ -826,7 +888,11 @@ def animations():
         z = round(dist_m * PX, 3)
         return {"animation_length": t_end, "bones": {bone_name: {"position": {
             "0": [0, 0, 0], str(t_back): [0, 0, z], str(t_end): [0, 0, 0]}}}}
-    anims["animation.ags.fire"] = recoil("agsTube", AGS_RECOIL, 0.06, 0.9)
+    # both mounts fire together, so every AGS shot clip recoils both tubes
+    gun = recoil("agsTube", AGS_RECOIL, 0.06, 0.9)
+    gun["bones"].update(recoil("agsTube2", AGS_RECOIL, 0.06, 0.9)["bones"])
+    anims["animation.ags.fire"] = gun
+    anims["animation.ags.fire.1"] = gun
     anims["animation.mk46_left.fire"] = recoil("mk46TubeL", MK46_RECOIL, 0.03, 0.12)
     anims["animation.mk46_right.fire"] = recoil("mk46TubeR", MK46_RECOIL, 0.03, 0.12)
     # hangar door: the two leaves slide apart sideways into the wall pockets

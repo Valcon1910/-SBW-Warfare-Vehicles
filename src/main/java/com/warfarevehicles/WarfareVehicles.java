@@ -71,6 +71,7 @@ public class WarfareVehicles {
         public static void registerOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("radar", RadarHudOverlay.RADAR);
             event.registerAboveAll("zumwalt_radar", ZumwaltRadarHudOverlay.RADAR);
+            event.registerAboveAll("zumwalt_aim", com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
         }
 
         @SubscribeEvent

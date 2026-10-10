@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
  */
 public class Rim174MissileEntity extends VlsMissileEntity {
 
-    private static final Flight FLIGHT = new Flight(8, 7.0, 0.25, 10.0, 1.0, 0.0, 4.0, 400, true);
+    private static final Flight FLIGHT = new Flight(14, 15, 7.0, 0.25, 10.0, 1.0, 0.0, 4.0, 500, true);
 
     public Rim174MissileEntity(EntityType<? extends Rim174MissileEntity> type, Level level) {
         super(type, level);

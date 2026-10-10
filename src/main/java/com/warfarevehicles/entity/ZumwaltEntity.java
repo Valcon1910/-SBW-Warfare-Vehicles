@@ -51,6 +51,21 @@ import java.util.UUID;
 public class ZumwaltEntity extends VehicleEntity {
 
     /** Badge drawn on this vehicle's container (crate) item. */
+    /** Kill-feed icons (SBW draws the vehicle icon there for crew kills): missile or naval gun. */
+    private static final ResourceLocation KILL_MISSILE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
+    private static final ResourceLocation KILL_GUN = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_gun.png");
+    /** Last weapon this ship fired, as seen on this client (ZumwaltClientEvents). */
+    private String lastFiredWeapon = "";
+
+    public void setLastFiredWeapon(String weapon) {
+        this.lastFiredWeapon = weapon == null ? "" : weapon;
+    }
+
+    @Override
+    public ResourceLocation getVehicleIcon() {
+        return lastFiredWeapon.equals(WEAPON_AGS) || lastFiredWeapon.startsWith("Mk46") ? KILL_GUN : KILL_MISSILE;
+    }
+
     @Override
     public ResourceLocation getVehicleItemIcon() {
         return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png");
@@ -83,6 +98,10 @@ public class ZumwaltEntity extends VehicleEntity {
     public static final String WEAPON_SM6 = "Sm6";
     public static final String WEAPON_TOMAHAWK = "Tomahawk";
     public static final String WEAPON_CPS = "Cps";
+    public static final String WEAPON_AGS = "Ags";
+    /** Forward AGS mount: blocks ahead of the aft (SBW turret) mount along the hull; from
+     *  tools/zumwalt/build_zumwalt.py (AGS_D - AGS2_D) / SCALE. */
+    private static final double AGS2_FORWARD = (76.5 - 49.8) / 1.5;
 
     /** Ticks the hangar door stays open after the flight deck clears. */
     private static final int HANGAR_HOLD_TICKS = 100;
@@ -199,6 +218,7 @@ public class ZumwaltEntity extends VehicleEntity {
             scanAndIntercept();
         }
 
+        tickSecondGun();
         tickAttachedVehicle();
         tickHangarDoor();
         tickSeatTransitions();
@@ -262,12 +282,14 @@ public class ZumwaltEntity extends VehicleEntity {
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
         if (refuse(living, weaponName, null)) return;
         super.vehicleShoot(living, weaponName, aimIfNone(living, weaponName, null, targetPos));
+        fireSecondGun(living, weaponName, null, targetPos);
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         if (refuse(living, weaponName, uuid)) return;
         super.vehicleShoot(living, weaponName, uuid, aimIfNone(living, weaponName, uuid, targetPos));
+        fireSecondGun(living, weaponName, uuid, targetPos);
     }
 
     @Override
@@ -275,6 +297,39 @@ public class ZumwaltEntity extends VehicleEntity {
         String weaponName = living == null ? null : this.getGunName(this.getSeatIndex(living));
         if (refuse(living, weaponName, uuid)) return;
         super.vehicleShoot(living, uuid, aimIfNone(living, weaponName, uuid, targetPos));
+        fireSecondGun(living, weaponName, uuid, targetPos);
+    }
+
+    /** The forward AGS mount shares the aft mount's aim and fires with it: same shot, from its
+     *  own muzzle (the aft muzzle moved forward along the hull by the mount spacing). */
+    private void fireSecondGun(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid,
+                               @Nullable Vec3 targetPos) {
+        if (!WEAPON_AGS.equals(weaponName) || !(this.level() instanceof ServerLevel) || this.isWreck()) return;
+        pendingGun2 = new PendingShot(living, uuid, targetPos);   // fired next tick, after SBW's shot
+    }
+
+    private record PendingShot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+    }
+
+    @Nullable
+    private PendingShot pendingGun2;
+
+    private void tickSecondGun() {
+        PendingShot shot = pendingGun2;
+        pendingGun2 = null;
+        if (shot == null || !(this.level() instanceof ServerLevel sl)) return;
+        var t = this.getTransformFromString("Vehicle", 1f);
+        Vector4d a = VehicleVecUtils.transformPosition(t, 0, 0, 0);
+        Vector4d b = VehicleVecUtils.transformPosition(t, 0, 0, AGS2_FORWARD);
+        Vec3 pos = this.getShootPos(WEAPON_AGS, 1f).add(b.x - a.x, b.y - a.y, b.z - a.z);
+        Vec3 dir = this.getShootVec(WEAPON_AGS, 1f);
+        this.modifyGunData(WEAPON_AGS, data -> {
+            int ammo = data.ammo.get();                       // the twin shell doesn't cost a round
+            data.shoot(new com.atsuishio.superbwarfare.data.gun.ShootParameters(
+                    this.getAmmoSupplier(), shot.living(), sl, pos, dir, data, data.get(GunProp.SPREAD), true,
+                    shot.uuid(), shot.targetPos()));
+            data.ammo.set(ammo);
+        });
     }
 
     /** The SM-6 is an air-defence round: it is only launched at a locked target in the air. */

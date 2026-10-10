@@ -72,11 +72,10 @@ def seats():
             weapons=[f"Mk46{tag}"],
             camera={"Transform": "Vehicle", "UseFixedCameraPos": True,
                     "Position": v(z.MK46_D + 3.0, z.MK46_ROOF + 2.6, w)},
-            HidePassenger=True, IsEnclosed=True, Orientation=90 * side,
-            MinYaw=-120, MaxYaw=120, MinPitch=-20, MaxPitch=70))
+            HidePassenger=True, IsEnclosed=True, MinYaw=-180, MaxYaw=180, MinPitch=-20, MaxPitch=70))
     return [
         seat("Driver - helm; fires the PVLS (ESSM, SM-6, Tomahawk) and the CPS",
-             v(BRIDGE_D, CREW_FLOOR, 1.5), v(BRIDGE_D, DECK + 0.1, side_deck),
+             v(BRIDGE_D, CREW_FLOOR, 1.5), v(z.DH_FRONT - 2.0, DECK + 0.1, 6.0),
              weapons=["Essm", "Sm6", "Tomahawk", "Cps"],
              camera={"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": CAM_BRIDGE},
              HidePassenger=True, IsEnclosed=True, MinYaw=-150, MaxYaw=150, MinPitch=-30, MaxPitch=80),
@@ -95,6 +94,8 @@ def seats():
 
 
 def pvls_cells(weapon):
+    if weapon == "tomahawk":                          # one Tomahawk per whole module
+        return [v(d, DECK + 0.3, w) for _, d, w, _ in z.tlam_modules()]
     first, count = next((f, c) for name, f, c in z.PVLS_LOAD if name == weapon)
     cells = z.pvls_cells()[first:first + count]
     return [v(cd, DECK + 0.3, cw) for _, cd, cw, _ in cells]
@@ -124,7 +125,7 @@ def missile(name, ammo, icon, projectile, magazine, reload, damage, expl, radius
     w["ShootPos"] = {"Transform": "Vehicle", "ShootPositionForHud": CAM_BRIDGE, "Positions": cells,
                      "BoundUpWithAmmoAmount": True, "Directions": [[0, 1, 0]]}
     w["SoundInfo"] = sounds
-    w["Crosshair"] = "@VehicleCommonSeekMissile" if seek_info else "@VehicleDynamicCross"
+    w["Crosshair"] = "@VehicleCommonSeekMissile"     # centre reticle (the launch is vertical)
     w["CrosshairColor"] = colour
     w["SoundRadius"] = 24
     return w
@@ -141,21 +142,21 @@ def weapons():
         # small, quick-locking, rapid; a little weaker than a Hydra rocket; also fired by the
         # ship's automatic defence at missiles fired at it
         "Essm": missile("weapon.warfare_vehicles.rim_162_essm", "superbwarfare:medium_anti_air_missile",
-                        ICONS + "ru_9m336.png", "warfare_vehicles:rim_162_missile", 60, 400,
-                        60, 30, 4, 2.5, 300, 200, pvls_cells("essm"), MISSILE_SOUNDS, seek(160, 40, 4, 3)),
+                        ICONS + "ru_9m336.png", "warfare_vehicles:rim_162_missile", 30, 400,
+                        60, 30, 4, 0.35, 300, 200, pvls_cells("essm"), MISSILE_SOUNDS, seek(160, 40, 4, 3)),
         # air targets only (the ship won't launch it without an air lock), fast, hard-hitting
         "Sm6": missile("weapon.warfare_vehicles.rim_174_sm6", "superbwarfare:large_anti_air_missile",
                        ICONS + "missile_9m120.png", "warfare_vehicles:rim_174_missile", 10, 600,
-                       520, 140, 6, 3.0, 40, 400, pvls_cells("sm6"), MISSILE_SOUNDS, seek(320, 30, 14, 5)),
+                       520, 140, 6, 0.35, 40, 400, pvls_cells("sm6"), MISSILE_SOUNDS, seek(320, 30, 14, 5)),
         # slow off the rail and accelerating; homes on a locked air target, else flies to the aim point
         "Tomahawk": missile("weapon.warfare_vehicles.bgm_109_tomahawk", "superbwarfare:large_anti_ground_missile",
                             ICONS + "ru_3m14.png", "warfare_vehicles:tomahawk_missile", 10, 800,
-                            400, 420, 14, 1.2, 8, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
+                            400, 420, 14, 0.3, 8, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
                             seek(400, 25, 30, 5)),
         # hypersonic strike on the aim point
         "Cps": missile("weapon.warfare_vehicles.cps", "superbwarfare:extra_large_anti_ground_missile",
                        ICONS + "kh_39.png", "warfare_vehicles:cps_missile", 12, 1200,
-                       900, 600, 18, 2.0, 6, 600, cps_cells(), MISSILE_SOUNDS, colour="0xFF5500"),
+                       900, 600, 18, 0.3, 6, 600, cps_cells(), MISSILE_SOUNDS, colour="0xFF5500"),
         "Ags": {
             "Icon": ICONS + "he_shell.png", "DefaultFireMode": "Semi", "AvailableFireModes": "Semi",
             "Projectile": "superbwarfare:cannon_shell", "ShellType": "HE", "Magazine": 1, "EmptyReloadTime": 50,
@@ -220,7 +221,7 @@ def main():
     # 155 mm AGS: SBW's turret; the bones "turret" / "barrel" pivot at these points
     data["TurretPos"] = v(z.AGS_D, DECK)
     data["BarrelPos"] = rel(AGS_D0 - z.AGS_D, AGS_H)
-    data["TurretTurnSpeed"] = [6, 6]
+    data["TurretTurnSpeed"] = [2.5, 2]
     data["TurretPitchRange"] = [-5, 70]
     data["TurretYawRange"] = [-145, 145]
     data["TurretControllerIndex"] = 1

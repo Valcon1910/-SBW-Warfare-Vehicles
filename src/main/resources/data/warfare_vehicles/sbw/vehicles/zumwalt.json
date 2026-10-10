@@ -12,11 +12,11 @@
       "Position": [0.0, 0.793, 58.333]
     },
     {
-      "Size": [5.067, 7.0, 14.167],
+      "Size": [6.533, 7.0, 14.167],
       "Position": [0.0, 12.867, -7.833]
     },
     {
-      "Size": [5.467, 3.0, 4.833],
+      "Size": [6.933, 3.0, 4.833],
       "Position": [0.0, 8.867, -26.833]
     }
   ],
@@ -44,7 +44,7 @@
       ],
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [6.201, 5.933, -3.333]
+        "Position": [4.0, 5.933, 7.667]
       }
     },
     {
@@ -82,9 +82,8 @@
       },
       "HidePassenger": true,
       "IsEnclosed": true,
-      "Orientation": 90,
-      "MinYaw": -120,
-      "MaxYaw": 120,
+      "MinYaw": -180,
+      "MaxYaw": 180,
       "MinPitch": -20,
       "MaxPitch": 70,
       "Weapons": [
@@ -106,9 +105,8 @@
       },
       "HidePassenger": true,
       "IsEnclosed": true,
-      "Orientation": -90,
-      "MinYaw": -120,
-      "MaxYaw": 120,
+      "MinYaw": -180,
+      "MaxYaw": 180,
       "MinPitch": -20,
       "MaxPitch": 70,
       "Weapons": [
@@ -144,14 +142,14 @@
       "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ru_9m336.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
-      "Magazine": 60,
+      "Magazine": 30,
       "EmptyReloadTime": 400,
       "Projectile": "warfare_vehicles:rim_162_missile",
       "Name": "weapon.warfare_vehicles.rim_162_essm",
       "Damage": 60,
       "ExplosionDamage": 30,
       "ExplosionRadius": 4,
-      "Velocity": 2.5,
+      "Velocity": 0.35,
       "RPM": 300,
       "ProjectileLife": 200,
       "DefaultZoom": 2,
@@ -197,37 +195,7 @@
           [-1.15, 6.067, 20.05],
           [-1.783, 6.067, 20.05],
           [-2.617, 6.067, 20.05],
-          [-3.25, 6.067, 20.05],
-          [3.25, 6.067, 19.417],
-          [2.617, 6.067, 19.417],
-          [1.783, 6.067, 19.417],
-          [1.15, 6.067, 19.417],
-          [0.317, 6.067, 19.417],
-          [-0.317, 6.067, 19.417],
-          [-1.15, 6.067, 19.417],
-          [-1.783, 6.067, 19.417],
-          [-2.617, 6.067, 19.417],
-          [-3.25, 6.067, 19.417],
-          [3.25, 6.067, 18.583],
-          [2.617, 6.067, 18.583],
-          [1.783, 6.067, 18.583],
-          [1.15, 6.067, 18.583],
-          [0.317, 6.067, 18.583],
-          [-0.317, 6.067, 18.583],
-          [-1.15, 6.067, 18.583],
-          [-1.783, 6.067, 18.583],
-          [-2.617, 6.067, 18.583],
-          [-3.25, 6.067, 18.583],
-          [3.25, 6.067, 17.95],
-          [2.617, 6.067, 17.95],
-          [1.783, 6.067, 17.95],
-          [1.15, 6.067, 17.95],
-          [0.317, 6.067, 17.95],
-          [-0.317, 6.067, 17.95],
-          [-1.15, 6.067, 17.95],
-          [-1.783, 6.067, 17.95],
-          [-2.617, 6.067, 17.95],
-          [-3.25, 6.067, 17.95]
+          [-3.25, 6.067, 20.05]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -259,7 +227,7 @@
       "Damage": 520,
       "ExplosionDamage": 140,
       "ExplosionRadius": 6,
-      "Velocity": 3.0,
+      "Velocity": 0.35,
       "RPM": 40,
       "ProjectileLife": 400,
       "DefaultZoom": 2,
@@ -276,16 +244,16 @@
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
         "Positions": [
-          [3.25, 6.067, 16.483],
-          [2.617, 6.067, 16.483],
-          [1.783, 6.067, 16.483],
-          [1.15, 6.067, 16.483],
-          [0.317, 6.067, 16.483],
-          [-0.317, 6.067, 16.483],
-          [-1.15, 6.067, 16.483],
-          [-1.783, 6.067, 16.483],
-          [-2.617, 6.067, 16.483],
-          [-3.25, 6.067, 16.483]
+          [3.25, 6.067, 19.417],
+          [2.617, 6.067, 19.417],
+          [1.783, 6.067, 19.417],
+          [1.15, 6.067, 19.417],
+          [0.317, 6.067, 19.417],
+          [-0.317, 6.067, 19.417],
+          [-1.15, 6.067, 19.417],
+          [-1.783, 6.067, 19.417],
+          [-2.617, 6.067, 19.417],
+          [-3.25, 6.067, 19.417]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -317,7 +285,7 @@
       "Damage": 400,
       "ExplosionDamage": 420,
       "ExplosionRadius": 14,
-      "Velocity": 1.2,
+      "Velocity": 0.3,
       "RPM": 8,
       "ProjectileLife": 1200,
       "DefaultZoom": 2,
@@ -334,16 +302,16 @@
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
         "Positions": [
-          [3.25, 6.067, 17.117],
-          [2.617, 6.067, 17.117],
-          [1.783, 6.067, 17.117],
-          [1.15, 6.067, 17.117],
-          [0.317, 6.067, 17.117],
-          [-0.317, 6.067, 17.117],
-          [-1.15, 6.067, 17.117],
-          [-1.783, 6.067, 17.117],
-          [-2.617, 6.067, 17.117],
-          [-3.25, 6.067, 17.117]
+          [2.933, 6.067, 18.267],
+          [1.467, 6.067, 18.267],
+          [0.0, 6.067, 18.267],
+          [-1.467, 6.067, 18.267],
+          [-2.933, 6.067, 18.267],
+          [2.933, 6.067, 16.8],
+          [1.467, 6.067, 16.8],
+          [0.0, 6.067, 16.8],
+          [-1.467, 6.067, 16.8],
+          [-2.933, 6.067, 16.8]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -375,7 +343,7 @@
       "Damage": 900,
       "ExplosionDamage": 600,
       "ExplosionRadius": 18,
-      "Velocity": 2.0,
+      "Velocity": 0.3,
       "RPM": 6,
       "ProjectileLife": 600,
       "DefaultZoom": 2,
@@ -410,7 +378,7 @@
         "Locking": "superbwarfare:javelin_locking",
         "Locked": "superbwarfare:javelin_locked"
       },
-      "Crosshair": "@VehicleDynamicCross",
+      "Crosshair": "@VehicleCommonSeekMissile",
       "CrosshairColor": "0xFF5500",
       "SoundRadius": 24
     },
@@ -637,7 +605,7 @@
   },
   "TurretPos": [0.0, 5.867, 12.333],
   "BarrelPos": [0.0, 1.333, 0.933],
-  "TurretTurnSpeed": [6, 6],
+  "TurretTurnSpeed": [2.5, 2],
   "TurretPitchRange": [-5, 70],
   "TurretYawRange": [-145, 145],
   "TurretControllerIndex": 1
