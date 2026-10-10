@@ -15,6 +15,8 @@ import com.warfarevehicles.entity.projectile.VlsMissileEntity;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
 import com.atsuishio.superbwarfare.tools.OBB;
+import com.atsuishio.superbwarfare.init.ModSounds;
+import com.atsuishio.superbwarfare.init.ModDamageTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.material.FluidState;
@@ -244,6 +246,7 @@ public class ZumwaltEntity extends VehicleEntity {
             scanAndIntercept();
         }
         tickMounts();
+        tickHullCollisions();
         tickDocking();
         tickAttachedVehicle();
         tickSeatTransitions();
@@ -660,6 +663,91 @@ public class ZumwaltEntity extends VehicleEntity {
         attached.setDeltaMovement(Vec3.ZERO);
         attached.setYRot(this.getYRot());
         // (clients pin it to their own copy of the pad: see pinToPad)
+    }
+
+    // ── Vehicles hitting the hull ───────────────────────────────────────────
+    // SBW vehicles don't collide with each other's boxes, so aircraft and boats would fly or
+    // sail through the ship. Vehicles overlapping a hull box are pushed back out every tick, and
+    // one that hit it hard takes strike damage that grows with the square of the impact speed.
+
+    /** Impact speed into the hull (blocks/tick) below which nothing is damaged (~22 km/h). */
+    private static final double IMPACT_SAFE_SPEED = 0.3;
+    /** Damage per (block/tick)^2 above the safe speed: an RAH-66 (250 hp) dies at ~1.6 b/t. */
+    private static final float IMPACT_DAMAGE = 150f;
+    private static final double IMPACT_BOUNCE = 0.35;
+    private final Map<UUID, Integer> impactCooldown = new HashMap<>();
+
+    private void tickHullCollisions() {
+        impactCooldown.replaceAll((k, v) -> v - 1);
+        impactCooldown.values().removeIf(v -> v <= 0);
+        AABB around = this.getBoundingBox().inflate(2.0);
+        String attached = this.entityData.get(ATTACHED_VEHICLE_UUID), docking = this.entityData.get(DOCKING_UUID);
+        Vec3 shipVel = this.getDeltaMovement();
+        for (VehicleEntity other : this.level().getEntitiesOfClass(VehicleEntity.class, around, v -> v != this
+                && v.isAlive() && v.getRootVehicle() != this && !v.getStringUUID().equals(attached)
+                && !v.getStringUUID().equals(docking))) {
+            AABB box = other.getBoundingBox();
+            Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
+            Vec3 rel = moved.subtract(shipVel);
+            Vector3d push = null;
+            for (OBB obb : this.getOBBs()) {
+                Vector3d p = pushOut(obb, box, rel);
+                if (p != null && (push == null || p.lengthSquared() > push.lengthSquared())) push = p;
+            }
+            if (push == null) continue;
+            double depth = push.length();
+            Vec3 n = new Vec3(push.x / depth, push.y / depth, push.z / depth);       // out of the hull
+            Vec3 vel = other.getDeltaMovement().lengthSqr() > moved.lengthSqr() ? other.getDeltaMovement() : moved;
+            double into = -vel.subtract(shipVel).dot(n);                               // speed into the hull
+            other.setPos(other.getX() + push.x, other.getY() + push.y, other.getZ() + push.z);
+            Vec3 v = other.getDeltaMovement();
+            double vn = v.dot(n);
+            if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn * (1 + IMPACT_BOUNCE))));   // bounce off
+            if (into > IMPACT_SAFE_SPEED && !impactCooldown.containsKey(other.getUUID())) {
+                impactCooldown.put(other.getUUID(), 10);
+                float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED) * 4.0);
+                Entity driver = other.getFirstPassenger();
+                other.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), this,
+                        driver != null ? driver : this), damage);
+                this.level().playSound(null, other, ModSounds.VEHICLE_STRIKE.get(), other.getSoundSource(), 2f, 0.8f);
+            }
+        }
+    }
+
+    /**
+     * Push (along the box's own axes) that moves ``aabb`` out of ``obb``; null if apart. Out through
+     * the face it came in by (judged from where it was ``moved`` ago), so a fast vehicle that got
+     * deep in one tick is thrown back rather than out the far side; else the shallowest face.
+     */
+    @Nullable
+    private static Vector3d pushOut(OBB obb, AABB aabb, Vec3 moved) {
+        if (!OBB.Companion.isColliding(obb, aabb)) return null;
+        Vector3d[] axes = {new Vector3d(), new Vector3d(), new Vector3d()};
+        obb.getAxesInto(axes);
+        Vector3d ext = obb.extents();
+        double[] e = {ext.x, ext.y, ext.z};
+        Vec3 c = aabb.getCenter();
+        Vector3d d = new Vector3d(c.x - obb.center.x, c.y - obb.center.y, c.z - obb.center.z);
+        double hx = aabb.getXsize() / 2, hy = aabb.getYsize() / 2, hz = aabb.getZsize() / 2;
+        Vector3d best = null;
+        double bestPen = Double.MAX_VALUE;
+        for (int i = 0; i < 3; i++) {
+            Vector3d a = axes[i];
+            double proj = d.dot(a);
+            double r = Math.abs(a.x) * hx + Math.abs(a.y) * hy + Math.abs(a.z) * hz;
+            double pen = e[i] + r - Math.abs(proj);
+            if (pen <= 0) return null;
+            double prev = proj - (moved.x * a.x + moved.y * a.y + moved.z * a.z);
+            if (e[i] + r - Math.abs(prev) <= 0) {                    // entered through this face
+                double sign = Math.signum(prev);
+                return new Vector3d(a).mul(sign * (e[i] + r - sign * proj + 0.01));
+            }
+            if (pen < bestPen) {
+                bestPen = pen;
+                best = new Vector3d(a).mul(Math.signum(proj == 0 ? 1 : proj) * (pen + 0.01));
+            }
+        }
+        return best;
     }
 
     /** Distance from a point to the nearest of the ship's hull boxes (0 inside one). */
