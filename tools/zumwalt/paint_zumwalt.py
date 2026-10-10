@@ -209,6 +209,46 @@ def bridge_windows(g, col, lines, s_round, above, half):
     return col, lines
 
 
+def panel_box(lines, u, v, u0, v0, w, h, rim=0.12):
+    """Outline of a rectangle (door, hatch) one rim wide on face coordinates u (across), v (up)."""
+    box = (u > u0) & (u < u0 + w) & (v > v0) & (v < v0 + h)
+    return lines | (box & ~((u > u0 + rim) & (u < u0 + w - rim) & (v > v0 + rim) & (v < v0 + h - rim)))
+
+
+def end_faces(g, col, lines, above, front):
+    """Front and aft walls: plating seams (kept clear of the window band), weathertight doors
+    at deck level, ventilation grilles, access hatches, a grime gradient up from the deck
+    and, on the aft walls, a dark fire-station board."""
+    x = g.x
+    clear = ~((above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6))
+    for lvl in (3.0, 6.0, 9.0, 12.0, 15.0, 19.5):         # plating strakes
+        lines |= straight(g, g.y, bz.DECK_H + lvl, clear)
+    for w in np.arange(-6.0, 6.01, 2.0):                 # vertical butts
+        lines |= straight(g, x, w, clear & (above < WIN_Y0 - 0.6))
+    col *= (1 - 0.10 * np.clip(1 - above / 2.5, 0, 1))[..., None]          # deck grime
+    streak = (vnoise(g.P, (0.35, 6.0, 0.35), 7) > 0.72) & (above < 8)      # rain streaks
+    col[streak] *= 0.95
+    if front:
+        for s in (1, -1):
+            lines = panel_box(lines, s * x, above, 2.2, 0.2, 1.2, 2.1, 0.15)   # doors
+            grille = (s * x > 4.0) & (s * x < 5.6) & (above > 7.2) & (above < 8.6)
+            col[grille] = LOUVRE
+            col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
+            lines = panel_box(lines, s * x, above, 0.6, 10.2, 1.0, 1.0)        # hatches
+        plate = (np.abs(x) < 0.9) & (above > 3.6) & (above < 4.4)             # name board
+        col[plate] = DARK * 1.3
+    else:
+        for s in (1, -1):
+            lines = panel_box(lines, s * x, above, 3.0, 0.2, 1.2, 2.1, 0.15)   # doors
+            grille = (s * x > 0.8) & (s * x < 2.2) & (above > 3.0) & (above < 4.2)
+            col[grille] = LOUVRE
+            col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
+        board = (x > -5.4) & (x < -4.6) & (above > 1.0) & (above < 2.0)       # fire station
+        col[board] = np.array([128, 38, 34], float)
+        lines = panel_box(lines, x, above, -0.6, 6.0, 1.2, 1.2)               # access hatch
+    return col, lines
+
+
 def deckhouse(g):
     """Bridge windows round the front, panel framing, side doors and hatches, exhaust grilles
     high on the aft sides of the tower, roof plating and the aft block's louvres."""
@@ -253,6 +293,8 @@ def deckhouse(g):
     if abs(n[0]) > 0.5 and bz.HANGAR_H + 0.3 < above.mean() < bz.HANGAR_H + 2.4 and z.mean() > bz.DH_AFT - 12.0:
         lou = (above > bz.HANGAR_H + 0.7) & (above < bz.HANGAR_H + 1.9)          # aft block: louvres
         col[lou & ((above * 4.0) % 1.0 < 0.35)] *= 0.62
+    if abs(n[2]) > 0.3:                                  # front and aft faces
+        col, lines = end_faces(g, col, lines, above, front=n[2] < 0)
     if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
         for lvl in (3.0, 6.0, bz.HANGAR_H - 0.6, 12.0, 15.0, 18.0):
             lines |= straight(g, y, bz.DECK_H + lvl)
