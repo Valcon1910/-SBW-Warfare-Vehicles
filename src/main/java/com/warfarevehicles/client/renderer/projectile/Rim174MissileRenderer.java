@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws the missile with SBW's Bedrock projectile renderer
@@ -22,6 +23,10 @@ public class Rim174MissileRenderer extends BasicProjectileRenderer<Rim174Missile
     @Override
     public void render(Rim174MissileEntity entity, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
+        // SBW orients the model from the synced velocity, which lags the steering; use the
+        // entity's actual motion this tick so the missile points where it is going
+        Vec3 moved = new Vec3(entity.getX() - entity.xo, entity.getY() - entity.yo, entity.getZ() - entity.zo);
+        if (moved.lengthSqr() > 1e-8) entity.setDeltaMovement(moved);
         poseStack.pushPose();
         poseStack.scale(SCALE, SCALE, SCALE);
         super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);

@@ -1,46 +1,54 @@
 package com.warfarevehicles.entity;
 
-import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.data.gun.GunData;
 import com.atsuishio.superbwarfare.data.gun.GunProp;
+import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleVecUtils;
+import com.atsuishio.superbwarfare.item.container.ContainerBlockItem;
 import com.atsuishio.superbwarfare.network.message.receive.VehicleShootClientMessage;
 import com.atsuishio.superbwarfare.tools.EntityFindUtil;
 import com.atsuishio.superbwarfare.tools.MinecraftUtil;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.VlsMissileEntity;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
-import org.joml.Vector4d;
 import com.warfarevehicles.init.ModEntities;
-import com.warfarevehicles.menu.ZumwaltHeliSpawnerMenu;
+import com.warfarevehicles.menu.ZumwaltHelipadMenu;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4d;
+import org.joml.Vector4d;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -48,105 +56,104 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Zumwalt-class destroyer (DDG-1000, CPS refit). Model, seats and weapons come from
+ * tools/zumwalt (build_zumwalt.py / update_data.py); this class adds what SBW doesn't do itself:
+ * <ul>
+ *   <li>four gun mounts (two 155 mm AGS, two Mk 46) that slew toward their gunner's aim at a
+ *       limited rate, with shots leaving from the mount's own muzzle along its barrel;</li>
+ *   <li>vertical-launch missile rules (SM-6 needs an air lock, unlocked missiles fly to the aim point);</li>
+ *   <li>the automatic ESSM defence against missiles fired at the ship;</li>
+ *   <li>the helipad: a crate menu that deploys helicopters onto the pad, anchoring, and docking
+ *       of nearby helicopters (on their flare key);</li>
+ *   <li>the stern door.</li>
+ * </ul>
+ */
 public class ZumwaltEntity extends VehicleEntity {
-
-    /** Badge drawn on this vehicle's container (crate) item. */
-    /** Kill-feed icons (SBW draws the vehicle icon there for crew kills): missile or naval gun. */
-    private static final ResourceLocation KILL_MISSILE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
-    private static final ResourceLocation KILL_GUN = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_gun.png");
-    /** Last weapon this ship fired, as seen on this client (ZumwaltClientEvents). */
-    private String lastFiredWeapon = "";
-
-    public void setLastFiredWeapon(String weapon) {
-        this.lastFiredWeapon = weapon == null ? "" : weapon;
-    }
-
-    @Override
-    public ResourceLocation getVehicleIcon() {
-        return lastFiredWeapon.equals(WEAPON_AGS) || lastFiredWeapon.startsWith("Mk46") ? KILL_GUN : KILL_MISSILE;
-    }
-
-    @Override
-    public ResourceLocation getVehicleItemIcon() {
-        return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png");
-    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ZumwaltPDS");
 
-    /** Detection range for incoming missiles (blocks). */
-    private static final double INTERCEPT_RANGE = 160.0;
-
-    /** Flight-deck landing circle and deck height in the ship's local frame (blocks; origin on the
-     *  waterline, +z forward). From tools/zumwalt/update_data.py. */
+    // ── Layout (from tools/zumwalt/update_data.py; local frame in blocks, origin on the waterline,
+    //    +z forward, +x port) ──────────────────────────────────────────────────────────────────
     public static final double HELIPAD_Z = -44.667;
     public static final double HELIPAD_Y = 5.867;
     public static final double DECK_Y = 5.867;
-    /** Flight deck extent in the local frame (blocks): hangar face to stern, half-width. */
-    private static final double FLIGHT_DECK_FWD_Z = -31.667;
-    private static final double FLIGHT_DECK_AFT_Z = -63.333;
-    private static final double FLIGHT_DECK_HALF_W = 7.0;
 
-    /** How often to scan for threats (ticks). */
-    private static final int SCAN_INTERVAL = 5;
-
-    /** Position-guided fallback: a missile this close, flying within ~25° of the ship, is a threat. */
-    private static final double HEADING_RANGE = 64.0;
-    private static final double HEADING_THRESHOLD = 0.9;
+    /** Seat indices (data Seats order). */
+    public static final int SEAT_DRIVER = 0;
+    public static final int SEAT_AGS1 = 1;
+    public static final int SEAT_AGS2 = 2;
+    public static final int SEAT_MK46_LEFT = 3;
+    public static final int SEAT_MK46_RIGHT = 4;
+    public static final int SEAT_SPAWNER = 5;
+    public static final int SEAT_AUTOMOUNT = 6;
 
     /** Weapon keys in data/warfare_vehicles/sbw/vehicles/zumwalt.json. */
     public static final String WEAPON_ESSM = "Essm";
     public static final String WEAPON_SM6 = "Sm6";
     public static final String WEAPON_TOMAHAWK = "Tomahawk";
     public static final String WEAPON_CPS = "Cps";
-    public static final String WEAPON_AGS = "Ags";
-    /** Forward AGS mount: blocks ahead of the aft (SBW turret) mount along the hull; from
-     *  tools/zumwalt/build_zumwalt.py (AGS_D - AGS2_D) / SCALE. */
-    private static final double AGS2_FORWARD = (76.5 - 49.8) / 1.5;
 
-    /** Ticks the hangar door stays open after the flight deck clears. */
-    private static final int HANGAR_HOLD_TICKS = 100;
-    /** Door travel time on the client (ticks). */
-    private static final float HANGAR_DOOR_TICKS = 50f;
-    private static final float STERN_DOOR_TICKS = 60f;
-
-    /** UUIDs of missiles already responded to, preventing duplicate shots. */
-    private final Set<UUID> interceptedMissiles = new HashSet<>();
-
-    private int scanTick = 0;
-
-    // ── Attached-vehicle tracking (helipad) ─────────────────────────────────
+    // ── Gun mounts ──────────────────────────────────────────────────────────
 
     /**
-     * UUID (as string) of the vehicle currently parked on the ship. Empty string = none.
-     * Synced so the client can react (e.g. HUD hints, spawner-seat UI enable/disable).
+     * A gun mount: yaw pivot and barrel trunnion in ship metres (station d aft of the stem, height
+     * h above the waterline, half-breadth w, port +), barrel length, slew rates and limits.
      */
+    public record Mount(String weapon, int seat, double d, double h, double w, double trunD, double trunH,
+                        double length, float yawSpeed, float pitchSpeed, float yawLimit,
+                        float minElev, float maxElev, String yawBone, String pitchBone) {
+    }
+
+    public static final Mount[] MOUNTS = {
+            new Mount("Ags1", SEAT_AGS1, 58.0, 8.5, 0.0, 56.6, 10.5, 9.6, 2.5f, 2f, 150f, -5f, 70f, "move_agsTurret1", "move_agsBarrel1"),
+            new Mount("Ags2", SEAT_AGS2, 46.0, 8.5, 0.0, 44.6, 10.5, 9.6, 2.5f, 2f, 150f, -5f, 70f, "move_agsTurret2", "move_agsBarrel2"),
+            new Mount("Mk46Left", SEAT_MK46_LEFT, 139.0, 17.5, 5.4, 138.1, 18.25, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46L", "move_mk46BarrelL"),
+            new Mount("Mk46Right", SEAT_MK46_RIGHT, 139.0, 17.5, -5.4, 138.1, 18.25, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46R", "move_mk46BarrelR"),
+    };
+
+    /** Ship metres -> local blocks (same mapping as update_data.py). */
+    private static Vec3 local(double d, double h, double w) {
+        return new Vec3(w / 1.5, (h + 0.3) / 1.5, -(d - 95.0) / 1.5);
+    }
+
+    // Mount angles (yaw relative to the hull, elevation), and last tick's for render interpolation.
+    // Both sides run the same slew from the gunner's rotation, which the client already knows,
+    // so nothing has to be synced.
+    private final float[] mountYaw = new float[MOUNTS.length], mountYawO = new float[MOUNTS.length];
+    private final float[] mountElev = new float[MOUNTS.length], mountElevO = new float[MOUNTS.length];
+
+    // ── Synced state ────────────────────────────────────────────────────────
     private static final EntityDataAccessor<String> ATTACHED_VEHICLE_UUID =
             SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.STRING);
-
-    /** Seat indices (data Seats order). */
-    public static final int SEAT_DRIVER = 0;
-    public static final int SEAT_MK46_LEFT = 2;
-    public static final int SEAT_MK46_RIGHT = 3;
-    /** Seat index that opens the vehicle spawner menu when boarded. */
-    public static final int SEAT_SPAWNER = 4;
-
-    /** Seat index that auto-transfers its occupant into the attached heli. */
-    public static final int SEAT_AUTOMOUNT = 5;
-
-    private static final EntityDataAccessor<Boolean> HANGAR_OPEN =
-            SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<String> DOCKING_UUID =
+            SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> STERN_OPEN =
             SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.BOOLEAN);
-    private int hangarHold;
-    // client-side door travel, 0 = shut .. 1 = open
-    private float hangarDoor, hangarDoorO, sternDoor, sternDoorO;
 
-    /**
-     * Per-player last-known seat index. Lets us fire the "boarded" event both when
-     * a player first sits AND when they change seats (SW's {@code changeSeat}).
-     * -1 is used as a sentinel for "not yet resolved" — we avoid storing it so that
-     * a transient tick where {@code getSeatIndex} returns -1 doesn't poison the state.
-     */
+    private static final float STERN_DOOR_TICKS = 60f;
+    private float sternDoor, sternDoorO;
+
+    // ── Missile defence ─────────────────────────────────────────────────────
+    private static final double INTERCEPT_RANGE = 160.0;
+    private static final int SCAN_INTERVAL = 5;
+    private static final double HEADING_RANGE = 64.0;
+    private static final double HEADING_THRESHOLD = 0.9;
+    private final Set<UUID> interceptedMissiles = new HashSet<>();
+    private int scanTick;
+
+    // ── Docking ─────────────────────────────────────────────────────────────
+    /** Helicopters within this horizontal range (blocks) of the helipad can dock. */
+    public static final double DOCK_RANGE = 48.0;
+    private static final double DOCK_SLIDE = 0.35;   // blocks / tick across
+    private static final double DOCK_SINK = 0.15;    // blocks / tick down
+    private static final double DOCK_HOVER = 4.0;    // height above the pad the slide happens at
+
+    // ── Kill feed ───────────────────────────────────────────────────────────
+    private static final ResourceLocation KILL_MISSILE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
+    private static final ResourceLocation KILL_GUN = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_gun.png");
+    private String lastFiredWeapon = "";
+
     private final Map<UUID, Integer> seatedAt = new HashMap<>();
 
     public ZumwaltEntity(EntityType<?> type, Level level) {
@@ -162,42 +169,25 @@ public class ZumwaltEntity extends VehicleEntity {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(ATTACHED_VEHICLE_UUID, "");
-        this.entityData.define(HANGAR_OPEN, false);
+        this.entityData.define(DOCKING_UUID, "");
         this.entityData.define(STERN_OPEN, false);
     }
 
-    // ── Attached-vehicle accessors ──────────────────────────────────────────
+    // ── Icons ───────────────────────────────────────────────────────────────
 
-    /** True iff there is currently a live vehicle attached to (riding) this ship. */
-    public boolean hasAttachedVehicle() {
-        return getAttachedVehicle() != null;
+    public void setLastFiredWeapon(String weapon) {
+        this.lastFiredWeapon = weapon == null ? "" : weapon;
     }
 
-    /** Returns the attached vehicle entity, or null if none / gone. */
-    @Nullable
-    public VehicleEntity getAttachedVehicle() {
-        String s = this.entityData.get(ATTACHED_VEHICLE_UUID);
-        if (s == null || s.isEmpty()) return null;
-        if (!(this.level() instanceof ServerLevel sl)) {
-            // On client we can still search the loaded-entities list by UUID, but
-            // every consumer of this method runs server-side, so just return null.
-            return null;
-        }
-        try {
-            Entity e = sl.getEntity(UUID.fromString(s));
-            return (e instanceof VehicleEntity ve && e.isAlive()) ? ve : null;
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
+    /** SBW draws the vehicle icon in the kill feed for crew kills: show a missile or a gun. */
+    @Override
+    public ResourceLocation getVehicleIcon() {
+        return lastFiredWeapon.startsWith("Ags") || lastFiredWeapon.startsWith("Mk46") ? KILL_GUN : KILL_MISSILE;
     }
 
-    /**
-     * Register a vehicle as parked on the helipad. The vehicle is kept glued to
-     * the ship each tick via {@link #tickAttachedVehicle()} (position sync, not
-     * Minecraft's rider system — riding conflicts with the ship's seat layout).
-     */
-    public void setAttachedVehicle(@Nullable VehicleEntity v) {
-        this.entityData.set(ATTACHED_VEHICLE_UUID, v == null ? "" : v.getUUID().toString());
+    @Override
+    public ResourceLocation getVehicleItemIcon() {
+        return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png");
     }
 
     // ── Tick ────────────────────────────────────────────────────────────────
@@ -206,21 +196,19 @@ public class ZumwaltEntity extends VehicleEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {
-            hangarDoorO = hangarDoor;
             sternDoorO = sternDoor;
-            hangarDoor = approach(hangarDoor, this.entityData.get(HANGAR_OPEN) ? 1f : 0f, 1f / HANGAR_DOOR_TICKS);
             sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
+            tickMounts();
+            pinToClientPad();
             return;
         }
-
         if (--scanTick <= 0) {
             scanTick = SCAN_INTERVAL;
             scanAndIntercept();
         }
-
-        tickSecondGun();
+        tickMounts();
+        tickDocking();
         tickAttachedVehicle();
-        tickHangarDoor();
         tickSeatTransitions();
     }
 
@@ -228,68 +216,113 @@ public class ZumwaltEntity extends VehicleEntity {
         return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
     }
 
-    // ── Doors ───────────────────────────────────────────────────────────────
+    // ── Gun mounts ──────────────────────────────────────────────────────────
 
-    /** Hangar door travel for rendering, 0 = shut .. 1 = open. */
-    public float getHangarDoor(float partialTicks) {
-        return Mth.lerp(partialTicks, hangarDoorO, hangarDoor);
-    }
-
-    /** Stern door travel for rendering, 0 = shut .. 1 = lowered. */
-    public float getSternDoor(float partialTicks) {
-        return Mth.lerp(partialTicks, sternDoorO, sternDoor);
-    }
-
-    /** Driver's stern door key (ModKeys / ModNetwork). */
-    public void toggleSternDoor() {
-        this.entityData.set(STERN_OPEN, !this.entityData.get(STERN_OPEN));
-    }
-
-    /** The hangar opens while an aircraft is spawned or parked on the pad or sits on the flight
-     *  deck, and shuts a few seconds after the deck is clear again. */
-    private void tickHangarDoor() {
-        if (this.tickCount % 10 == 0 && (hasAttachedVehicle() || aircraftOnFlightDeck())) {
-            hangarHold = HANGAR_HOLD_TICKS;
-        } else if (hangarHold > 0) {
-            hangarHold--;
+    /** Each mount turns toward its gunner's aim (yaw relative to the hull, elevation) at its slew rate. */
+    private void tickMounts() {
+        for (int i = 0; i < MOUNTS.length; i++) {
+            Mount m = MOUNTS[i];
+            mountYawO[i] = mountYaw[i];
+            mountElevO[i] = mountElev[i];
+            Entity gunner = this.getNthEntity(m.seat());
+            if (gunner == null) continue;
+            float wantYaw = Mth.clamp(Mth.wrapDegrees(gunner.getYHeadRot() - this.getYRot()), -m.yawLimit(), m.yawLimit());
+            float wantElev = Mth.clamp(-gunner.getXRot(), m.minElev(), m.maxElev());
+            float yaw = mountYaw[i];
+            float elev = mountElev[i];
+            float dy = Mth.clamp(Mth.wrapDegrees(wantYaw - yaw), -m.yawSpeed(), m.yawSpeed());
+            if (m.yawLimit() < 180f) dy = Mth.clamp(wantYaw - yaw, -m.yawSpeed(), m.yawSpeed());   // no wrap past the stops
+            mountYaw[i] = Mth.wrapDegrees(yaw + dy);
+            mountElev[i] = elev + Mth.clamp(wantElev - elev, -m.pitchSpeed(), m.pitchSpeed());
         }
-        boolean open = hangarHold > 0;
-        if (this.entityData.get(HANGAR_OPEN) != open) this.entityData.set(HANGAR_OPEN, open);
     }
 
-    /** A landed or landing aircraft: a slow vehicle low over the flight deck. */
-    private boolean aircraftOnFlightDeck() {
-        double yaw = Math.toRadians(this.getYRot());
-        double sin = Math.sin(yaw), cos = Math.cos(yaw);
-        AABB around = this.getBoundingBox().inflate(70, 20, 70);
-        for (VehicleEntity v : this.level().getEntitiesOfClass(VehicleEntity.class, around, e -> e != this)) {
-            if (v.getVehicle() == this || v.getDeltaMovement().lengthSqr() > 0.09) continue;
-            double dx = v.getX() - this.getX(), dz = v.getZ() - this.getZ();
-            double localZ = -dx * sin + dz * cos;
-            double localX = dx * cos + dz * sin;
-            double up = v.getY() - (this.getY() + DECK_Y);
-            if (localZ < FLIGHT_DECK_FWD_Z && localZ > FLIGHT_DECK_AFT_Z && Math.abs(localX) < FLIGHT_DECK_HALF_W
-                    && up > -1 && up < 4) {
-                return true;
-            }
-        }
-        return false;
+    /** Mount yaw relative to the hull (degrees, + = toward starboard) for rendering. */
+    public float getMountYaw(int i, float pt) {
+        return mountYawO[i] + Mth.wrapDegrees(mountYaw[i] - mountYawO[i]) * pt;
     }
 
-    // ── Weapons ─────────────────────────────────────────────────────────────
+    /** Mount elevation (degrees, + = up) for rendering. */
+    public float getMountElev(int i, float pt) {
+        return Mth.lerp(pt, mountElevO[i], mountElev[i]);
+    }
+
+    @Nullable
+    private static Mount mountFor(@Nullable String weapon) {
+        if (weapon == null) return null;
+        for (Mount m : MOUNTS) if (m.weapon().equals(weapon)) return m;
+        return null;
+    }
+
+    private int mountIndex(Mount m) {
+        for (int i = 0; i < MOUNTS.length; i++) if (MOUNTS[i] == m) return i;
+        return 0;
+    }
+
+    /** Barrel direction in the local frame from yaw (+ starboard) and elevation. */
+    private static Vec3 localDir(float yaw, float elev) {
+        double y = Math.toRadians(yaw), e = Math.toRadians(elev);
+        return new Vec3(-Math.sin(y) * Math.cos(e), Math.sin(e), Math.cos(y) * Math.cos(e));
+    }
+
+    /** Muzzle in the local frame: the trunnion swung round the yaw pivot, plus the barrel. */
+    private Vec3 localMuzzle(Mount m, float yaw, float elev) {
+        Vec3 pivot = local(m.d(), m.h(), m.w());
+        Vec3 trun = local(m.trunD(), m.trunH(), m.w()).subtract(pivot);
+        double r = Math.toRadians(yaw), c = Math.cos(r), s = Math.sin(r);
+        Vec3 swung = new Vec3(trun.x * c - trun.z * s, trun.y, trun.x * s + trun.z * c);
+        return pivot.add(swung).add(localDir(yaw, elev).scale(m.length() / 1.5));
+    }
+
+    private Vec3 toWorld(Matrix4d t, Vec3 p) {
+        Vector4d w = VehicleVecUtils.transformPosition(t, p.x, p.y, p.z);
+        return new Vec3(w.x, w.y, w.z);
+    }
+
+    @Override
+    public Vec3 getShootPos(String weaponName, float pt) {
+        Mount m = mountFor(weaponName);
+        if (m == null) return super.getShootPos(weaponName, pt);
+        int i = mountIndex(m);
+        return toWorld(this.getTransformFromString("Vehicle", pt),
+                localMuzzle(m, mountYaw[i], mountElev[i]));
+    }
+
+    @Override
+    public Vec3 getShootVec(String weaponName, float pt) {
+        Mount m = mountFor(weaponName);
+        if (m == null) return super.getShootVec(weaponName, pt);
+        int i = mountIndex(m);
+        Matrix4d t = this.getTransformFromString("Vehicle", pt);
+        Vec3 a = toWorld(t, Vec3.ZERO);
+        Vec3 b = toWorld(t, localDir(mountYaw[i], mountElev[i]));
+        return b.subtract(a).normalize();
+    }
+
+    @Override
+    public Vec3 getShootPos(Entity entity, float pt) {
+        String w = this.getGunName(this.getSeatIndex(entity));
+        return mountFor(w) != null ? getShootPos(w, pt) : super.getShootPos(entity, pt);
+    }
+
+    @Override
+    public Vec3 getShootVec(Entity entity, float pt) {
+        String w = this.getGunName(this.getSeatIndex(entity));
+        return mountFor(w) != null ? getShootVec(w, pt) : super.getShootVec(entity, pt);
+    }
+
+    // ── Missiles ────────────────────────────────────────────────────────────
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
         if (refuse(living, weaponName, null)) return;
         super.vehicleShoot(living, weaponName, aimIfNone(living, weaponName, null, targetPos));
-        fireSecondGun(living, weaponName, null, targetPos);
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         if (refuse(living, weaponName, uuid)) return;
         super.vehicleShoot(living, weaponName, uuid, aimIfNone(living, weaponName, uuid, targetPos));
-        fireSecondGun(living, weaponName, uuid, targetPos);
     }
 
     @Override
@@ -297,39 +330,6 @@ public class ZumwaltEntity extends VehicleEntity {
         String weaponName = living == null ? null : this.getGunName(this.getSeatIndex(living));
         if (refuse(living, weaponName, uuid)) return;
         super.vehicleShoot(living, uuid, aimIfNone(living, weaponName, uuid, targetPos));
-        fireSecondGun(living, weaponName, uuid, targetPos);
-    }
-
-    /** The forward AGS mount shares the aft mount's aim and fires with it: same shot, from its
-     *  own muzzle (the aft muzzle moved forward along the hull by the mount spacing). */
-    private void fireSecondGun(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid,
-                               @Nullable Vec3 targetPos) {
-        if (!WEAPON_AGS.equals(weaponName) || !(this.level() instanceof ServerLevel) || this.isWreck()) return;
-        pendingGun2 = new PendingShot(living, uuid, targetPos);   // fired next tick, after SBW's shot
-    }
-
-    private record PendingShot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-    }
-
-    @Nullable
-    private PendingShot pendingGun2;
-
-    private void tickSecondGun() {
-        PendingShot shot = pendingGun2;
-        pendingGun2 = null;
-        if (shot == null || !(this.level() instanceof ServerLevel sl)) return;
-        var t = this.getTransformFromString("Vehicle", 1f);
-        Vector4d a = VehicleVecUtils.transformPosition(t, 0, 0, 0);
-        Vector4d b = VehicleVecUtils.transformPosition(t, 0, 0, AGS2_FORWARD);
-        Vec3 pos = this.getShootPos(WEAPON_AGS, 1f).add(b.x - a.x, b.y - a.y, b.z - a.z);
-        Vec3 dir = this.getShootVec(WEAPON_AGS, 1f);
-        this.modifyGunData(WEAPON_AGS, data -> {
-            int ammo = data.ammo.get();                       // the twin shell doesn't cost a round
-            data.shoot(new com.atsuishio.superbwarfare.data.gun.ShootParameters(
-                    this.getAmmoSupplier(), shot.living(), sl, pos, dir, data, data.get(GunProp.SPREAD), true,
-                    shot.uuid(), shot.targetPos()));
-            data.ammo.set(ammo);
-        });
     }
 
     /** The SM-6 is an air-defence round: it is only launched at a locked target in the air. */
@@ -357,140 +357,311 @@ public class ZumwaltEntity extends VehicleEntity {
         return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
     }
 
-    // ── Attached vehicle: release on takeoff ────────────────────────────────
+    // ── Stern door ──────────────────────────────────────────────────────────
 
-    /**
-     * If a vehicle is parked on the ship, watch its POWER value. As soon as the
-     * pilot spins the engine up (POWER > 0), unstick it so it can fly away.
-     * Otherwise, keep it glued to the helipad by snapping its position each tick.
-     */
+    public float getSternDoor(float partialTicks) {
+        return Mth.lerp(partialTicks, sternDoorO, sternDoor);
+    }
+
+    public void toggleSternDoor() {
+        this.entityData.set(STERN_OPEN, !this.entityData.get(STERN_OPEN));
+    }
+
+    // ── Helipad: anchoring ──────────────────────────────────────────────────
+
+    public boolean hasAttachedVehicle() {
+        return !this.entityData.get(ATTACHED_VEHICLE_UUID).isEmpty();
+    }
+
+    public boolean isDocking() {
+        return !this.entityData.get(DOCKING_UUID).isEmpty();
+    }
+
+    public boolean isDocking(Entity heli) {
+        return heli.getStringUUID().equals(this.entityData.get(DOCKING_UUID));
+    }
+
+    @Nullable
+    public VehicleEntity getAttachedVehicle() {
+        return findVehicle(this.entityData.get(ATTACHED_VEHICLE_UUID));
+    }
+
+    @Nullable
+    private VehicleEntity findVehicle(String uuid) {
+        if (uuid == null || uuid.isEmpty()) return null;
+        UUID id;
+        try {
+            id = UUID.fromString(uuid);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+        if (this.level() instanceof ServerLevel sl) {
+            return sl.getEntity(id) instanceof VehicleEntity ve && ve.isAlive() ? ve : null;
+        }
+        // client: no UUID index, but the aircraft is always close to the ship
+        for (VehicleEntity ve : this.level().getEntitiesOfClass(VehicleEntity.class,
+                this.getBoundingBox().inflate(DOCK_RANGE + 16), e -> e.getUUID().equals(id))) {
+            return ve.isAlive() ? ve : null;
+        }
+        return null;
+    }
+
+    public void setAttachedVehicle(@Nullable VehicleEntity v) {
+        VehicleEntity previous = getAttachedVehicle();
+        if (previous != null && previous != v) previous.setNoGravity(false);
+        // the client simulates an empty aircraft itself: without gravity it can't slide off the pad
+        if (v != null) v.setNoGravity(true);
+        this.entityData.set(ATTACHED_VEHICLE_UUID, v == null ? "" : v.getUUID().toString());
+    }
+
+    /** World position of the landing circle. */
+    public Vec3 padPosition() {
+        double yawRad = Math.toRadians(this.getYRot());
+        return new Vec3(this.getX() - HELIPAD_Z * Math.sin(yawRad), this.getY() + HELIPAD_Y,
+                this.getZ() + HELIPAD_Z * Math.cos(yawRad));
+    }
+
+    /** A parked aircraft stays pinned to the pad until its pilot spins the engine up. */
     private void tickAttachedVehicle() {
-        String stored = this.entityData.get(ATTACHED_VEHICLE_UUID);
-        if (stored == null || stored.isEmpty()) return;
-
+        if (!hasAttachedVehicle()) return;
         VehicleEntity attached = getAttachedVehicle();
         if (attached == null) {
-            // Stale UUID — entity gone. Clear the flag.
-            this.entityData.set(ATTACHED_VEHICLE_UUID, "");
+            setAttachedVehicle(null);
             return;
         }
-
         float power = attached.getEntityData().get(VehicleEntity.POWER);
-        if (power > 0f) {
-            // Takeoff: release. Give a small upward impulse so the heli clears the deck.
+        if (power > 0f) {                                  // take-off: unanchor
             attached.setDeltaMovement(attached.getDeltaMovement().add(0, 0.15, 0));
-            this.entityData.set(ATTACHED_VEHICLE_UUID, "");
+            setAttachedVehicle(null);
             return;
         }
-
-        // Still parked — pin it to the landing circle on the flight deck (local [0, HELIPAD_Y, HELIPAD_Z]).
-        double yawRad = Math.toRadians(this.getYRot());
-        double localZ = HELIPAD_Z;
-        double worldX = this.getX() - localZ * Math.sin(yawRad);
-        double worldZ = this.getZ() + localZ * Math.cos(yawRad);
-        attached.setPos(worldX, this.getY() + HELIPAD_Y, worldZ);
+        Vec3 pad = padPosition();
+        attached.setPos(pad.x, pad.y, pad.z);
         attached.setDeltaMovement(Vec3.ZERO);
         attached.setYRot(this.getYRot());
+        // (clients pin it to their own copy of the pad: see pinToClientPad)
+    }
+
+    /**
+     * The client's copy of the ship floats on its own and can sit a little higher or lower than
+     * the server's, so a parked aircraft is also pinned to the pad as this client sees it.
+     */
+    private void pinToClientPad() {
+        if (!hasAttachedVehicle()) return;
+        VehicleEntity attached = getAttachedVehicle();
+        if (attached == null || attached.getEntityData().get(VehicleEntity.POWER) > 0f) return;
+        Vec3 pad = padPosition();
+        attached.setPos(pad.x, pad.y, pad.z);
+        attached.setDeltaMovement(Vec3.ZERO);
+        attached.setYRot(this.getYRot());
+        attached.yRotO = this.getYRot();
+        attached.xo = pad.x;
+        attached.yo = pad.y;
+        attached.zo = pad.z;
+    }
+
+    /**
+     * Sends a server-placed aircraft's pose to the clients: its pilot's client owns a piloted
+     * vehicle's position and would otherwise overwrite ours.
+     */
+    private void pushPose(VehicleEntity v) {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        sl.getChunkSource().broadcast(v, new ClientboundTeleportEntityPacket(v));
+        if (v.getControllingPassenger() instanceof ServerPlayer pilot) {
+            pilot.connection.send(new ClientboundMoveVehiclePacket(v));
+        }
+    }
+
+    // ── Helipad: docking ────────────────────────────────────────────────────
+
+    public static boolean isHelicopter(@Nullable Entity e) {
+        return e instanceof VehicleEntity v && v.getVehicleType() == VehicleType.HELICOPTER;
+    }
+
+    /** The pad is free to take a helicopter (nothing parked, nothing docking). */
+    public boolean canAcceptDock() {
+        return !hasAttachedVehicle() && !isDocking() && !this.isWreck();
+    }
+
+    /** A Zumwalt near this helicopter whose pad is free, or null. Works on both sides. */
+    @Nullable
+    public static ZumwaltEntity findDockableShip(Entity heli) {
+        if (!isHelicopter(heli) || heli.getVehicle() != null) return null;
+        for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
+                heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
+            Vec3 pad = ship.padPosition();
+            double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
+            if (ship.canAcceptDock() && dx * dx + dz * dz < DOCK_RANGE * DOCK_RANGE && heli.getY() > pad.y - 2) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
+    /** The ship currently docking this helicopter (client and server), or null. */
+    @Nullable
+    public static ZumwaltEntity findDockingShip(Entity heli) {
+        for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
+                heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
+            if (ship.isDocking(heli)) return ship;
+        }
+        return null;
+    }
+
+    /** Called from the helicopter's flare key (VehicleEntityDockMixin): starts docking if possible. */
+    public static boolean tryStartDocking(VehicleEntity heli) {
+        if (heli.level().isClientSide()) return false;
+        ZumwaltEntity ship = findDockableShip(heli);
+        if (ship == null) return false;
+        ship.entityData.set(DOCKING_UUID, heli.getStringUUID());
+        return true;
+    }
+
+    /** Slides a docking helicopter over the pad at hover height, lowers it, then anchors it. */
+    private void tickDocking() {
+        if (!isDocking()) return;
+        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
+        if (heli == null || hasAttachedVehicle()) {
+            this.entityData.set(DOCKING_UUID, "");
+            return;
+        }
+        Vec3 pad = padPosition();
+        Vec3 pos = heli.position();
+        Vec3 flat = new Vec3(pad.x - pos.x, 0, pad.z - pos.z);
+        double y = pos.y;
+        if (flat.length() > 0.05) {                         // across at hover height
+            Vec3 step = flat.length() > DOCK_SLIDE ? flat.normalize().scale(DOCK_SLIDE) : flat;
+            double hover = pad.y + DOCK_HOVER;
+            y = y < hover ? Math.min(hover, y + DOCK_SINK) : y;
+            heli.setPos(pos.x + step.x, y, pos.z + step.z);
+        } else if (y - pad.y > 0.05) {                      // then straight down onto the pad
+            heli.setPos(pad.x, Math.max(pad.y, y - DOCK_SINK), pad.z);
+        } else {                                            // landed: anchor
+            heli.setPos(pad.x, pad.y, pad.z);
+            heli.getEntityData().set(VehicleEntity.POWER, 0f);
+            setAttachedVehicle(heli);
+            this.entityData.set(DOCKING_UUID, "");
+        }
+        heli.setDeltaMovement(Vec3.ZERO);
+        heli.setYRot(Mth.approachDegrees(heli.getYRot(), this.getYRot(), 3f));
+        pushPose(heli);
+    }
+
+    // ── Helipad: deployment menu ────────────────────────────────────────────
+
+    /** A helicopter crate in the ship's inventory: slot, the crate, the entity type it holds. */
+    public record HeliCrate(int slot, ItemStack stack, String entityType) {
+    }
+
+    /** Helicopter crates in the ship's inventory (server side). */
+    public List<HeliCrate> helicopterCrates() {
+        List<HeliCrate> out = new ArrayList<>();
+        for (int i = 0; i < this.getContainerSize(); i++) {
+            ItemStack stack = this.getItem(i);
+            if (!(stack.getItem() instanceof ContainerBlockItem)) continue;
+            CompoundTag be = BlockItem.getBlockEntityData(stack);
+            if (be == null) continue;
+            String type = be.getString("EntityType");
+            if (isHelicopterType(type)) out.add(new HeliCrate(i, stack.copy(), type));
+        }
+        return out;
+    }
+
+    private boolean isHelicopterType(String id) {
+        return EntityType.byString(id).map(t -> isHelicopter(t.create(this.level()))).orElse(false);
+    }
+
+    /** Why deploying is blocked right now, or null when the pad is clear. */
+    @Nullable
+    public Component deployBlockedReason() {
+        if (isDocking()) return Component.translatable("gui.warfare_vehicles.helipad.docking");
+        if (hasAttachedVehicle()) return Component.translatable("gui.warfare_vehicles.helipad.occupied");
+        return null;
+    }
+
+    /** Unpacks the helicopter crate in ``slot`` onto the pad and anchors it. */
+    public void deployFromCrate(ServerPlayer player, int slot) {
+        if (deployBlockedReason() != null || slot < 0 || slot >= this.getContainerSize()) return;
+        ItemStack stack = this.getItem(slot);
+        if (!(stack.getItem() instanceof ContainerBlockItem)) return;
+        CompoundTag be = BlockItem.getBlockEntityData(stack);
+        if (be == null || !isHelicopterType(be.getString("EntityType"))) return;
+        EntityType<?> type = EntityType.byString(be.getString("EntityType")).orElse(null);
+        if (type == null) return;
+        Entity heli = null;
+        if (be.contains("Entity")) heli = EntityType.loadEntityRecursive(be.getCompound("Entity").copy(), this.level(), e -> e);
+        if (heli == null) heli = type.create(this.level());
+        if (!(heli instanceof VehicleEntity vehicle)) return;
+        Vec3 pad = padPosition();
+        heli.moveTo(pad.x, pad.y, pad.z, this.getYRot(), 0f);
+        if (!player.isCreative()) {
+            ItemStack left = stack.copy();
+            left.shrink(1);
+            this.setItem(slot, left);
+        }
+        this.level().addFreshEntity(heli);
+        setAttachedVehicle(vehicle);
+        player.closeContainer();
+    }
+
+    private void openHelipadMenu(ServerPlayer sp) {
+        final ZumwaltEntity self = this;
+        final List<HeliCrate> crates = helicopterCrates();
+        final Component blocked = deployBlockedReason();
+        MenuProvider provider = new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return Component.translatable("menu.warfare_vehicles.helipad");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int windowId, Inventory inv, Player player) {
+                return new ZumwaltHelipadMenu(windowId, self.getId(), crates, blocked);
+            }
+        };
+        NetworkHooks.openScreen(sp, provider, (FriendlyByteBuf buf) -> ZumwaltHelipadMenu.write(buf, self.getId(), crates, blocked));
+    }
+
+    private void tryAutoMountAttachedVehicle(ServerPlayer sp) {
+        VehicleEntity heli = getAttachedVehicle();
+        if (heli == null) {
+            sp.sendSystemMessage(Component.translatable("gui.warfare_vehicles.helipad.empty"));
+            return;
+        }
+        sp.stopRiding();
+        if (!sp.startRiding(heli, true)) {
+            sp.sendSystemMessage(Component.literal("Aircraft has no available seats."));
+        }
     }
 
     // ── Seat transitions ────────────────────────────────────────────────────
 
-    /**
-     * Detects when a passenger lands on a seat we care about. Fires on initial
-     * board AND on seat changes (SW's {@code changeSeat}).
-     *
-     * <p>Correct seat lookup uses SW's {@code getSeatIndex(Entity)} — the ordering
-     * of {@link #getPassengers()} is boarding order, not seat order.
-     */
     private void tickSeatTransitions() {
         Set<UUID> stillSeated = new HashSet<>();
         for (Entity r : this.getPassengers()) {
             stillSeated.add(r.getUUID());
             if (!(r instanceof ServerPlayer sp)) continue;
-
             int seatIdx = this.getSeatIndex(r);
-            if (seatIdx < 0) continue; // transient state — try again next tick
-
+            if (seatIdx < 0) continue;
             Integer prev = seatedAt.get(r.getUUID());
             if (prev == null || prev != seatIdx) {
                 seatedAt.put(r.getUUID(), seatIdx);
                 LOGGER.info("[ZumwaltSeat] {} boarded seat {}", sp.getGameProfile().getName(), seatIdx);
-                onPlayerBoardedSeat(sp, seatIdx);
+                if (seatIdx == SEAT_SPAWNER) openHelipadMenu(sp);
+                else if (seatIdx == SEAT_AUTOMOUNT) tryAutoMountAttachedVehicle(sp);
             }
         }
-        // Drop anyone who dismounted so a future re-board fires the event again.
         seatedAt.keySet().retainAll(stillSeated);
     }
 
-    private void onPlayerBoardedSeat(ServerPlayer sp, int seatIndex) {
-        if (seatIndex == SEAT_SPAWNER) {
-            LOGGER.info("[ZumwaltSeat] opening heli spawner menu for {}", sp.getGameProfile().getName());
-            openHeliSpawnerMenu(sp);
-        } else if (seatIndex == SEAT_AUTOMOUNT) {
-            tryAutoMountAttachedVehicle(sp);
-        }
-    }
-
-    /**
-     * Opens the aircraft-only vehicle assembling menu backed by this ship's inventory.
-     * The extra-data buffer carries the ship entity ID so the client factory can
-     * add the same hidden inventory slots the server adds (keeping slot counts in sync).
-     */
-    private void openHeliSpawnerMenu(ServerPlayer sp) {
-        if (hasAttachedVehicle()) {
-            LOGGER.info("[ZumwaltSeat] spawner menu skipped — helipad occupied");
-            sp.sendSystemMessage(Component.literal(
-                    "Helipad is occupied. Wait for the aircraft to take off."));
-            return;
-        }
-
-        final ZumwaltEntity self = this;
-        MenuProvider provider = new MenuProvider() {
-            @Override
-            public Component getDisplayName() {
-                return Component.translatable("menu.warfare_vehicles.heli_spawner");
-            }
-
-            @Override
-            public AbstractContainerMenu createMenu(int windowId, Inventory inv, Player player) {
-                LOGGER.info("[ZumwaltSeat] server-side menu factory invoked for {}", player.getGameProfile().getName());
-                return ZumwaltHeliSpawnerMenu.createServer(windowId, inv, self);
-            }
-        };
-
-        LOGGER.info("[ZumwaltSeat] calling NetworkHooks.openScreen for {} (shipId={})",
-                sp.getGameProfile().getName(), self.getId());
-        NetworkHooks.openScreen(sp, provider, (FriendlyByteBuf buf) -> buf.writeInt(self.getId()));
-    }
-
-    /**
-     * Teleports the player from the auto-mount seat into the lowest-index empty
-     * seat of the currently-attached vehicle. SW's seat assignment picks the
-     * first available slot automatically via startRiding, so we just delegate.
-     */
-    private void tryAutoMountAttachedVehicle(ServerPlayer sp) {
-        VehicleEntity heli = getAttachedVehicle();
-        if (heli == null) {
-            sp.sendSystemMessage(Component.literal("No aircraft on the helipad."));
-            return;
-        }
-        // Dismount from the ship first, then board the heli. `force=true` so SW's
-        // rider checks don't reject us for already having a vehicle.
-        sp.stopRiding();
-        boolean ok = sp.startRiding(heli, true);
-        if (!ok) {
-            sp.sendSystemMessage(Component.literal("Aircraft has no available seats."));
-        }
-    }
-
-    // ── Intercept logic ─────────────────────────────────────────────────────
+    // ── Missile defence ─────────────────────────────────────────────────────
 
     private void scanAndIntercept() {
         Level level = this.level();
         List<MissileProjectile> threats = level.getEntitiesOfClass(
                 MissileProjectile.class, this.getBoundingBox().inflate(INTERCEPT_RANGE), this::isThreat);
         for (MissileProjectile threat : threats) {
-            if (!launchEssm(threat)) break;               // out of ESSMs (or reloading)
+            if (!launchEssm(threat)) break;
             interceptedMissiles.add(threat.getUUID());
             LOGGER.info("[ZumwaltPDS] ESSM launched at missile {}", threat.getId());
         }
@@ -502,11 +673,6 @@ public class ZumwaltEntity extends VehicleEntity {
         }
     }
 
-    /**
-     * A missile is a threat if it is guided at this ship or one of its crew, or (for missiles
-     * flown at a position) it is close and heading straight at the ship. The ship's own missiles
-     * and its crew's never count.
-     */
     private boolean isThreat(MissileProjectile missile) {
         if (!missile.isAlive() || interceptedMissiles.contains(missile.getUUID())) return false;
         Entity owner = missile.getOwner();
@@ -524,12 +690,7 @@ public class ZumwaltEntity extends VehicleEntity {
         return vel.normalize().dot(toShip.normalize()) > HEADING_THRESHOLD;
     }
 
-    // ── ESSM launch (automatic defence) ─────────────────────────────────────
-
-    /**
-     * Fires one ESSM at the threat the same way the driver would: from the next loaded ESSM cell
-     * (launch position ammo - 1), using up a round and opening that cell's hatch on the clients.
-     */
+    /** One ESSM from the next loaded cell, the way the driver would fire it. */
     private boolean launchEssm(MissileProjectile target) {
         GunData data = this.getGunData(WEAPON_ESSM);
         if (data == null || data.reloading()) return false;

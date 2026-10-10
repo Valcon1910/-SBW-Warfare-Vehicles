@@ -191,12 +191,24 @@ def deckhouse(g):
     lines = np.zeros(x.shape, bool)
     above = y - bz.DECK_H
     if n[2] < -0.3:                                      # forward faces: the bridge window band
-        half = bz.dh_half_w(17.0, bz.DH_FRONT + 8.0) - 1.6
-        band = (above > 16.1) & (above < 17.9) & (np.abs(x) < half)
-        col[band] = WINDOW
-        col[band & (np.abs(((x + half) % 1.3) - 0.65) > 0.6)] = HAZE * 0.7      # mullions
-        lines |= straight(g, y, bz.DECK_H + 15.7, np.abs(x) < half + 0.3)
-        lines |= straight(g, y, bz.DECK_H + 18.3, np.abs(x) < half + 0.3)
+        y0, y1 = 15.9, 18.1
+        front = bz.dh_half_w(17.0, bz.DH_FRONT + 8.0) - (1.2 + 0.07 * 17.0)   # front face half-width
+        half = front + 1.7                               # wraps round onto the corner facets
+        band = (above > y0) & (above < y1) & (np.abs(x) < half)
+        frac = np.clip((above - y0) / (y1 - y0), 0, 1)
+        glass = WINDOW + (np.array([70, 84, 96], float) - WINDOW) * (frac ** 2)[..., None]   # sky reflection
+        col[band] = glass[band]
+        pane = 1.25
+        mull = np.abs(((x + half) % pane) - pane / 2) > pane / 2 - 0.09
+        col[band & mull] = HAZE * 0.55                   # mullions
+        wiper = band & (np.abs(((x + half) % pane) - pane * 0.5) < 0.04) & (above > y0 + 0.1) & (above < y0 + 0.9)
+        col[wiper] = np.array([20, 22, 24], float)
+        eyebrow = (above >= y1) & (above < y1 + 0.35) & (np.abs(x) < half + 0.2)
+        col[eyebrow] *= 0.62                             # sun visor / eyebrow
+        sill = (above > y0 - 0.25) & (above <= y0) & (np.abs(x) < half + 0.2)
+        col[sill] *= 0.8
+        lines |= straight(g, y, bz.DECK_H + y1 + 0.35, np.abs(x) < half + 0.2)
+        lines |= straight(g, y, bz.DECK_H + y0 - 0.25, np.abs(x) < half + 0.2)
     if abs(n[0]) > 0.6:                                  # sides
         for d0 in (96.0, 118.0, 134.0):                  # doors at deck level
             box = (z > d0) & (z < d0 + 1.4) & (above > 0.2) & (above < 2.3)

@@ -29,12 +29,15 @@ public final class StealthStatusLine {
     }
 
     private static String text(RAH66Entity rah66) {
+        String dock = DockStatusLine.text(rah66);          // near a Zumwalt the key docks instead
+        if (dock != null && !rah66.isStealthActive()) return dock;
         if (rah66.isStealthActive()) return "STEALTH ACTIVE " + seconds(rah66.getStealthTicks());
         if (rah66.getStealthCooldown() > 0) return "STEALTH RELOADING " + seconds(rah66.getStealthCooldown());
         return "STEALTH READY [" + ModKeyMappings.RELEASE_DECOY.getKey().getDisplayName().getString() + "]";
     }
 
     private static int color(RAH66Entity rah66, int hudColor) {
+        if (!rah66.isStealthActive() && DockStatusLine.text(rah66) != null) return hudColor;
         return !rah66.isStealthActive() && rah66.getStealthCooldown() > 0 ? 0xFF0000 : hudColor;
     }
 

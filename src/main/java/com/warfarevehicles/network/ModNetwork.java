@@ -27,6 +27,11 @@ public final class ModNetwork {
                 .decoder(ToggleSternDoor::decode)
                 .consumerMainThread(ToggleSternDoor::handle)
                 .add();
+        CHANNEL.messageBuilder(DeployHelicopter.class, 1)
+                .encoder(DeployHelicopter::encode)
+                .decoder(DeployHelicopter::decode)
+                .consumerMainThread(DeployHelicopter::handle)
+                .add();
     }
 
     /** Client -> server: the Zumwalt's driver pressed the stern door key. */
@@ -43,6 +48,27 @@ public final class ModNetwork {
             if (player != null && player.getVehicle() instanceof ZumwaltEntity ship
                     && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_DRIVER) {
                 ship.toggleSternDoor();
+            }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Client -> server: deploy the helicopter crate in ship inventory ``slot`` onto the pad. */
+    public record DeployHelicopter(int shipId, int slot) {
+        static void encode(DeployHelicopter msg, FriendlyByteBuf buf) {
+            buf.writeInt(msg.shipId);
+            buf.writeVarInt(msg.slot);
+        }
+
+        static DeployHelicopter decode(FriendlyByteBuf buf) {
+            return new DeployHelicopter(buf.readInt(), buf.readVarInt());
+        }
+
+        static void handle(DeployHelicopter msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            if (player != null && player.getVehicle() instanceof ZumwaltEntity ship && ship.getId() == msg.shipId
+                    && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_SPAWNER) {
+                ship.deployFromCrate(player, msg.slot);
             }
             ctx.get().setPacketHandled(true);
         }

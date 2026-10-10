@@ -18,7 +18,6 @@
   "entity.warfare_vehicles.rim_174_missile": "RIM-174 SM-6",
   "entity.warfare_vehicles.vl_asroc_missile": "RUM-139 VL-ASROC",
   "weapon.warfare_vehicles.rim_162_essm": "RIM-162 ESSM",
-  "menu.warfare_vehicles.heli_spawner": "Helipad Assembler",
   "item.warfare_vehicles.radar_module": "Radar Module",
   "entity.warfare_vehicles.cps_missile": "Conventional Prompt Strike",
   "weapon.warfare_vehicles.rim_174_sm6": "RIM-174 SM-6",
@@ -30,5 +29,12 @@
   "weapon.warfare_vehicles.mk46_30mm_he": "Mk 46 30mm (HE)",
   "tips.warfare_vehicles.sm6_air_lock": "SM-6 needs a locked air target",
   "key.categories.warfare_vehicles": "Warfare Vehicles",
-  "key.warfare_vehicles.stern_door": "Zumwalt: Stern Door"
+  "key.warfare_vehicles.stern_door": "Zumwalt: Stern Door",
+  "menu.warfare_vehicles.helipad": "Zumwalt Helipad",
+  "gui.warfare_vehicles.helipad.ready": "Helicopter crates in ship inventory",
+  "gui.warfare_vehicles.helipad.none": "No helicopter crates in the ship inventory",
+  "gui.warfare_vehicles.helipad.deploy": "Deploy",
+  "gui.warfare_vehicles.helipad.docking": "A helicopter is docking - deployment disabled",
+  "gui.warfare_vehicles.helipad.occupied": "The helipad is occupied",
+  "gui.warfare_vehicles.helipad.empty": "No helicopter on the helipad"
 }

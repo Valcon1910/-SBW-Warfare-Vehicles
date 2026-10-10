@@ -12,12 +12,28 @@
       "Position": [0.0, 0.793, 58.333]
     },
     {
-      "Size": [6.533, 7.0, 14.167],
-      "Position": [0.0, 12.867, -7.833]
+      "Size": [6.672, 3.0, 13.452],
+      "Position": [0.0, 8.867, -8.548]
     },
     {
-      "Size": [6.933, 3.0, 4.833],
+      "Size": [5.293, 4.0, 11.286],
+      "Position": [0.0, 15.867, -9.714]
+    },
+    {
+      "Size": [6.672, 3.0, 4.833],
       "Position": [0.0, 8.867, -26.833]
+    },
+    {
+      "Size": [1.0, 2.0, 3.0],
+      "Position": [0.0, 21.867, -14.333]
+    },
+    {
+      "Size": [1.867, 1.333, 3.467],
+      "Position": [0.0, 7.2, 24.533]
+    },
+    {
+      "Size": [1.867, 1.333, 3.467],
+      "Position": [0.0, 7.2, 32.533]
     }
   ],
   "Seats": [
@@ -48,27 +64,51 @@
       }
     },
     {
-      "__comment": "Gunner Front - 155 mm Advanced Gun System (the turret follows this seat's aim)",
-      "Transform": "Turret",
-      "Position": [0.0, 0.4, -0.0],
+      "__comment": "Gunner Front 1 - aft 155 mm AGS (the mount slews toward this seat's aim)",
+      "Transform": "Vehicle",
+      "Position": [0.0, 6.133, 24.667],
       "CameraPos": {
-        "Transform": "Turret",
+        "Transform": "Vehicle",
         "UseFixedCameraPos": true,
-        "Position": [0.0, 4.333, -6.0],
-        "ZoomPosition": [0.0, 2.067, 2.667],
-        "Direction": "Barrel"
+        "Position": [0.0, 11.2, 22.0]
       },
       "HidePassenger": true,
       "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
       "MinPitch": -5,
       "MaxPitch": 70,
       "Sensitivity": [0.5, 0.7, 0.9],
       "Weapons": [
-        "Ags"
+        "Ags1"
       ],
       "DismountInfo": {
         "Transform": "Vehicle",
-        "Position": [6.201, 5.933, 16.333]
+        "Position": [4.0, 5.933, 29.0]
+      }
+    },
+    {
+      "__comment": "Gunner Front 2 - forward 155 mm AGS (the mount slews toward this seat's aim)",
+      "Transform": "Vehicle",
+      "Position": [0.0, 6.133, 32.667],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [0.0, 11.2, 30.0]
+      },
+      "HidePassenger": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -5,
+      "MaxPitch": 70,
+      "Sensitivity": [0.5, 0.7, 0.9],
+      "Weapons": [
+        "Ags2"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [4.0, 5.933, 37.0]
       }
     },
     {
@@ -118,7 +158,7 @@
       }
     },
     {
-      "__comment": "Vehicle Spawner - sitting here opens the aircraft assembler",
+      "__comment": "Helipad - sitting here opens the helicopter deployment menu (crates in the ship's inventory)",
       "Transform": "Vehicle",
       "Position": [1.0, 5.867, -34.0],
       "DismountInfo": {
@@ -139,7 +179,7 @@
   "Weapons": {
     "Essm": {
       "AmmoType": "superbwarfare:medium_anti_air_missile",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ru_9m336.png",
+      "Icon": "warfare_vehicles:textures/gui/weapon/essm.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Magazine": 30,
@@ -166,36 +206,36 @@
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
         "Positions": [
-          [3.25, 6.067, 21.517],
-          [2.617, 6.067, 21.517],
-          [1.783, 6.067, 21.517],
-          [1.15, 6.067, 21.517],
-          [0.317, 6.067, 21.517],
-          [-0.317, 6.067, 21.517],
-          [-1.15, 6.067, 21.517],
-          [-1.783, 6.067, 21.517],
-          [-2.617, 6.067, 21.517],
-          [-3.25, 6.067, 21.517],
-          [3.25, 6.067, 20.883],
-          [2.617, 6.067, 20.883],
-          [1.783, 6.067, 20.883],
-          [1.15, 6.067, 20.883],
-          [0.317, 6.067, 20.883],
-          [-0.317, 6.067, 20.883],
-          [-1.15, 6.067, 20.883],
-          [-1.783, 6.067, 20.883],
-          [-2.617, 6.067, 20.883],
-          [-3.25, 6.067, 20.883],
-          [3.25, 6.067, 20.05],
-          [2.617, 6.067, 20.05],
-          [1.783, 6.067, 20.05],
-          [1.15, 6.067, 20.05],
-          [0.317, 6.067, 20.05],
-          [-0.317, 6.067, 20.05],
-          [-1.15, 6.067, 20.05],
-          [-1.783, 6.067, 20.05],
-          [-2.617, 6.067, 20.05],
-          [-3.25, 6.067, 20.05]
+          [3.25, 6.067, 19.85],
+          [2.617, 6.067, 19.85],
+          [1.783, 6.067, 19.85],
+          [1.15, 6.067, 19.85],
+          [0.317, 6.067, 19.85],
+          [-0.317, 6.067, 19.85],
+          [-1.15, 6.067, 19.85],
+          [-1.783, 6.067, 19.85],
+          [-2.617, 6.067, 19.85],
+          [-3.25, 6.067, 19.85],
+          [3.25, 6.067, 19.217],
+          [2.617, 6.067, 19.217],
+          [1.783, 6.067, 19.217],
+          [1.15, 6.067, 19.217],
+          [0.317, 6.067, 19.217],
+          [-0.317, 6.067, 19.217],
+          [-1.15, 6.067, 19.217],
+          [-1.783, 6.067, 19.217],
+          [-2.617, 6.067, 19.217],
+          [-3.25, 6.067, 19.217],
+          [3.25, 6.067, 18.383],
+          [2.617, 6.067, 18.383],
+          [1.783, 6.067, 18.383],
+          [1.15, 6.067, 18.383],
+          [0.317, 6.067, 18.383],
+          [-0.317, 6.067, 18.383],
+          [-1.15, 6.067, 18.383],
+          [-1.783, 6.067, 18.383],
+          [-2.617, 6.067, 18.383],
+          [-3.25, 6.067, 18.383]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -217,7 +257,7 @@
     },
     "Sm6": {
       "AmmoType": "superbwarfare:large_anti_air_missile",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/missile_9m120.png",
+      "Icon": "warfare_vehicles:textures/gui/weapon/sm6.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Magazine": 10,
@@ -244,16 +284,16 @@
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
         "Positions": [
-          [3.25, 6.067, 19.417],
-          [2.617, 6.067, 19.417],
-          [1.783, 6.067, 19.417],
-          [1.15, 6.067, 19.417],
-          [0.317, 6.067, 19.417],
-          [-0.317, 6.067, 19.417],
-          [-1.15, 6.067, 19.417],
-          [-1.783, 6.067, 19.417],
-          [-2.617, 6.067, 19.417],
-          [-3.25, 6.067, 19.417]
+          [3.25, 6.067, 17.75],
+          [2.617, 6.067, 17.75],
+          [1.783, 6.067, 17.75],
+          [1.15, 6.067, 17.75],
+          [0.317, 6.067, 17.75],
+          [-0.317, 6.067, 17.75],
+          [-1.15, 6.067, 17.75],
+          [-1.783, 6.067, 17.75],
+          [-2.617, 6.067, 17.75],
+          [-3.25, 6.067, 17.75]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -275,7 +315,7 @@
     },
     "Tomahawk": {
       "AmmoType": "superbwarfare:large_anti_ground_missile",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ru_3m14.png",
+      "Icon": "warfare_vehicles:textures/gui/weapon/tomahawk.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Magazine": 10,
@@ -302,16 +342,16 @@
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
         "Positions": [
-          [2.933, 6.067, 18.267],
-          [1.467, 6.067, 18.267],
-          [0.0, 6.067, 18.267],
-          [-1.467, 6.067, 18.267],
-          [-2.933, 6.067, 18.267],
-          [2.933, 6.067, 16.8],
-          [1.467, 6.067, 16.8],
-          [0.0, 6.067, 16.8],
-          [-1.467, 6.067, 16.8],
-          [-2.933, 6.067, 16.8]
+          [2.933, 6.067, 16.6],
+          [1.467, 6.067, 16.6],
+          [0.0, 6.067, 16.6],
+          [-1.467, 6.067, 16.6],
+          [-2.933, 6.067, 16.6],
+          [2.933, 6.067, 15.133],
+          [1.467, 6.067, 15.133],
+          [0.0, 6.067, 15.133],
+          [-1.467, 6.067, 15.133],
+          [-2.933, 6.067, 15.133]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -333,7 +373,7 @@
     },
     "Cps": {
       "AmmoType": "superbwarfare:extra_large_anti_ground_missile",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/kh_39.png",
+      "Icon": "warfare_vehicles:textures/gui/weapon/cps.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Magazine": 12,
@@ -351,18 +391,18 @@
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
         "Positions": [
-          [1.133, 6.067, 25.387],
-          [0.775, 6.067, 26.007],
-          [1.491, 6.067, 26.007],
-          [-1.133, 6.067, 25.387],
-          [-1.491, 6.067, 26.007],
-          [-0.775, 6.067, 26.007],
-          [1.133, 6.067, 23.12],
-          [0.775, 6.067, 23.74],
-          [1.491, 6.067, 23.74],
-          [-1.133, 6.067, 23.12],
-          [-1.491, 6.067, 23.74],
-          [-0.775, 6.067, 23.74]
+          [1.133, 6.067, 11.387],
+          [0.775, 6.067, 12.007],
+          [1.491, 6.067, 12.007],
+          [-1.133, 6.067, 11.387],
+          [-1.491, 6.067, 12.007],
+          [-0.775, 6.067, 12.007],
+          [1.133, 6.067, 9.12],
+          [0.775, 6.067, 9.74],
+          [1.491, 6.067, 9.74],
+          [-1.133, 6.067, 9.12],
+          [-1.491, 6.067, 9.74],
+          [-0.775, 6.067, 9.74]
         ],
         "BoundUpWithAmmoAmount": true,
         "Directions": [
@@ -382,8 +422,8 @@
       "CrosshairColor": "0xFF5500",
       "SoundRadius": 24
     },
-    "Ags": {
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/he_shell.png",
+    "Ags1": {
+      "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Projectile": "superbwarfare:cannon_shell",
@@ -420,7 +460,7 @@
         {
           "Ammo": "superbwarfare:large_shell_ap",
           "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ap_shell.png",
+            "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
             "ShellType": "AP",
             "Damage": 450,
             "ExplosionDamage": 120,
@@ -431,12 +471,70 @@
         }
       ],
       "ShootPos": {
-        "Transform": "Barrel",
+        "Transform": "Vehicle",
         "Positions": [
-          [0.0, 0.0, 6.4]
+          [0.0, 7.2, 25.6]
         ],
         "Directions": [
-          "Barrel"
+          "Passenger"
+        ]
+      }
+    },
+    "Ags2": {
+      "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Projectile": "superbwarfare:cannon_shell",
+      "ShellType": "HE",
+      "Magazine": 1,
+      "EmptyReloadTime": 50,
+      "DefaultZoom": 5,
+      "Velocity": 18,
+      "Gravity": 0.05,
+      "Damage": 300,
+      "ExplosionDamage": 150,
+      "ExplosionRadius": 10,
+      "RecoilTime": 42,
+      "RecoilForce": 1.1,
+      "ShootShake": [12, 14, 80],
+      "Spread": 0.05,
+      "ProjectileLife": 900,
+      "ShootAnimationTime": 30,
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCommonCannonZooming",
+      "Name": "weapon.warfare_vehicles.ags_155",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:mk_42_fire_1p",
+        "Fire3P": "superbwarfare:mk_42_fire_3p",
+        "Fire3PFar": "superbwarfare:mk_42_far",
+        "Fire3PVeryFar": "superbwarfare:mk_42_veryfar",
+        "VehicleReload3p": "superbwarfare:cannon_reload",
+        "VehicleReloadSoundTime": 30,
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 48,
+      "AmmoType": [
+        "superbwarfare:large_shell_he",
+        {
+          "Ammo": "superbwarfare:large_shell_ap",
+          "Override": {
+            "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
+            "ShellType": "AP",
+            "Damage": 450,
+            "ExplosionDamage": 120,
+            "ExplosionRadius": 4,
+            "ApDurability": 100,
+            "Name": "weapon.warfare_vehicles.ags_155_ap"
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [0.0, 7.2, 33.6]
+        ],
+        "Directions": [
+          "Passenger"
         ]
       }
     },
@@ -468,13 +566,13 @@
         "Change": "superbwarfare:into_cannon"
       },
       "SoundRadius": 24,
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
       "AmmoType": [
         "superbwarfare:small_shell_ap",
         {
           "Ammo": "superbwarfare:small_shell_he",
           "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
+            "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
             "Velocity": 16,
             "Damage": 20,
             "ExplosionDamage": 22,
@@ -521,13 +619,13 @@
         "Change": "superbwarfare:into_cannon"
       },
       "SoundRadius": 24,
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
       "AmmoType": [
         "superbwarfare:small_shell_ap",
         {
           "Ammo": "superbwarfare:small_shell_he",
           "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
+            "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
             "Velocity": 16,
             "Damage": 20,
             "ExplosionDamage": 22,
@@ -602,11 +700,5 @@
     "ExplosionDamage": 500,
     "ExplosionRadius": 15,
     "CrashPassengers": true
-  },
-  "TurretPos": [0.0, 5.867, 12.333],
-  "BarrelPos": [0.0, 1.333, 0.933],
-  "TurretTurnSpeed": [2.5, 2],
-  "TurretPitchRange": [-5, 70],
-  "TurretYawRange": [-145, 145],
-  "TurretControllerIndex": 1
+  }
 }

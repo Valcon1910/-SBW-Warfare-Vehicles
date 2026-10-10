@@ -12,7 +12,6 @@ import com.warfarevehicles.client.renderer.projectile.CpsMissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.Rim174MissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.TomahawkMissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.VlAsrocMissileRenderer;
-import com.warfarevehicles.client.screens.ZumwaltHeliSpawnerScreen;
 import com.warfarevehicles.init.ModCreativeTabs;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.init.ModItems;
@@ -95,19 +94,8 @@ public class WarfareVehicles {
                 return animation == null ? null : new RAH66AnimationInstance(vehicle, animation);
             };
             event.enqueueWork(() -> {
-                // Screen registration — a lambda (not a method reference) sidesteps the
-                // generic gap. ZumwaltHeliSpawnerScreen inherits
-                // AbstractContainerScreen<VehicleAssemblingMenu>, so its constructor can't
-                // be resolved directly against ScreenConstructor's AbstractContainerMenu
-                // parameter. The MenuType factory only ever produces ZumwaltHeliSpawnerMenu
-                // instances (which extend VehicleAssemblingMenu), so the cast is safe.
-                MenuScreens.register(
-                        (MenuType) ModMenuTypes.HELI_SPAWNER.get(),
-                        (MenuScreens.ScreenConstructor) (menu, inv, title) ->
-                                new ZumwaltHeliSpawnerScreen(
-                                        (com.atsuishio.superbwarfare.inventory.menu.VehicleAssemblingMenu) menu,
-                                        inv, title));
-
+                MenuScreens.register(ModMenuTypes.HELIPAD.get(),
+                        com.warfarevehicles.client.screens.ZumwaltHelipadScreen::new);
             });
         }
     }

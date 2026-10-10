@@ -5,6 +5,7 @@ import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import com.warfarevehicles.network.ModNetwork;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -39,6 +40,15 @@ public final class ModKeys {
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
+            // driver, helipad and boarding seats have no first-person view of their own
+            if (mc.player != null && mc.player.getVehicle() instanceof ZumwaltEntity ship
+                    && mc.options.getCameraType().isFirstPerson()) {
+                int seat = ship.getSeatIndex(mc.player);
+                if (seat == ZumwaltEntity.SEAT_DRIVER || seat == ZumwaltEntity.SEAT_SPAWNER
+                        || seat == ZumwaltEntity.SEAT_AUTOMOUNT) {
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                }
+            }
             while (STERN_DOOR.consumeClick()) {
                 if (mc.player != null && mc.player.getVehicle() instanceof ZumwaltEntity ship
                         && ship.getSeatIndex(mc.player) == ZumwaltEntity.SEAT_DRIVER) {

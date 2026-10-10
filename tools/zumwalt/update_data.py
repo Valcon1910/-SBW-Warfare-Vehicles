@@ -24,6 +24,7 @@ DATA = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources
                                      'warfare_vehicles', 'sbw', 'vehicles', 'zumwalt.json'))
 S = z.SCALE
 ICONS = "superbwarfare:textures/overlay/vehicle/weapon/icons/"
+OWN = "warfare_vehicles:textures/gui/weapon/"
 
 
 def v(d, h, w=0.0):
@@ -73,20 +74,23 @@ def seats():
             camera={"Transform": "Vehicle", "UseFixedCameraPos": True,
                     "Position": v(z.MK46_D + 3.0, z.MK46_ROOF + 2.6, w)},
             HidePassenger=True, IsEnclosed=True, MinYaw=-180, MaxYaw=180, MinPitch=-20, MaxPitch=70))
+    ags = []
+    for n, dc in ((1, z.AGS_D), (2, z.AGS2_D)):
+        ags.append(seat(
+            f"Gunner Front {n} - {'aft' if n == 1 else 'forward'} 155 mm AGS (the mount slews toward this seat's aim)",
+            v(dc, DECK + 0.4), v(dc - 6.5, DECK + 0.1, 6.0), weapons=[f"Ags{n}"],
+            camera={"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": v(dc + 4.0, DECK + 8.0)},
+            HidePassenger=True, IsEnclosed=True, MinYaw=-180, MaxYaw=180, MinPitch=-5, MaxPitch=70,
+            Sensitivity=[0.5, 0.7, 0.9]))
     return [
         seat("Driver - helm; fires the PVLS (ESSM, SM-6, Tomahawk) and the CPS",
              v(BRIDGE_D, CREW_FLOOR, 1.5), v(z.DH_FRONT - 2.0, DECK + 0.1, 6.0),
              weapons=["Essm", "Sm6", "Tomahawk", "Cps"],
              camera={"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": CAM_BRIDGE},
              HidePassenger=True, IsEnclosed=True, MinYaw=-150, MaxYaw=150, MinPitch=-30, MaxPitch=80),
-        seat("Gunner Front - 155 mm Advanced Gun System (the turret follows this seat's aim)",
-             rel(0.0, 0.6), v(z.AGS_D - 6.0, DECK + 0.1, side_deck), weapons=["Ags"], transform="Turret",
-             camera={"Transform": "Turret", "UseFixedCameraPos": True, "Position": rel(9.0, 6.5),
-                     "ZoomPosition": rel(-4.0, AGS_H + 1.1), "Direction": "Barrel"},
-             HidePassenger=True, IsEnclosed=True, MinPitch=-5, MaxPitch=70,
-             Sensitivity=[0.5, 0.7, 0.9]),
+        *ags,
         *mk46,
-        seat("Vehicle Spawner - sitting here opens the aircraft assembler",
+        seat("Helipad - sitting here opens the helicopter deployment menu (crates in the ship's inventory)",
              v(146.0, DECK, 1.5), v(149.0, DECK + 0.1, 3.0)),
         seat("Auto-Mount - boarding this seat transfers you into the parked aircraft",
              v(146.0, DECK, -1.5), v(149.0, DECK + 0.1, -3.0)),
@@ -142,23 +146,25 @@ def weapons():
         # small, quick-locking, rapid; a little weaker than a Hydra rocket; also fired by the
         # ship's automatic defence at missiles fired at it
         "Essm": missile("weapon.warfare_vehicles.rim_162_essm", "superbwarfare:medium_anti_air_missile",
-                        ICONS + "ru_9m336.png", "warfare_vehicles:rim_162_missile", 30, 400,
+                        OWN + "essm.png", "warfare_vehicles:rim_162_missile", 30, 400,
                         60, 30, 4, 0.35, 300, 200, pvls_cells("essm"), MISSILE_SOUNDS, seek(160, 40, 4, 3)),
         # air targets only (the ship won't launch it without an air lock), fast, hard-hitting
         "Sm6": missile("weapon.warfare_vehicles.rim_174_sm6", "superbwarfare:large_anti_air_missile",
-                       ICONS + "missile_9m120.png", "warfare_vehicles:rim_174_missile", 10, 600,
+                       OWN + "sm6.png", "warfare_vehicles:rim_174_missile", 10, 600,
                        520, 140, 6, 0.35, 40, 400, pvls_cells("sm6"), MISSILE_SOUNDS, seek(320, 30, 14, 5)),
         # slow off the rail and accelerating; homes on a locked air target, else flies to the aim point
         "Tomahawk": missile("weapon.warfare_vehicles.bgm_109_tomahawk", "superbwarfare:large_anti_ground_missile",
-                            ICONS + "ru_3m14.png", "warfare_vehicles:tomahawk_missile", 10, 800,
+                            OWN + "tomahawk.png", "warfare_vehicles:tomahawk_missile", 10, 800,
                             400, 420, 14, 0.3, 8, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
                             seek(400, 25, 30, 5)),
         # hypersonic strike on the aim point
         "Cps": missile("weapon.warfare_vehicles.cps", "superbwarfare:extra_large_anti_ground_missile",
-                       ICONS + "kh_39.png", "warfare_vehicles:cps_missile", 12, 1200,
+                       OWN + "cps.png", "warfare_vehicles:cps_missile", 12, 1200,
                        900, 600, 18, 0.3, 6, 600, cps_cells(), MISSILE_SOUNDS, colour="0xFF5500"),
-        "Ags": {
-            "Icon": ICONS + "he_shell.png", "DefaultFireMode": "Semi", "AvailableFireModes": "Semi",
+    }
+    for n, dc in ((1, z.AGS_D), (2, z.AGS2_D)):
+        out[f"Ags{n}"] = {
+            "Icon": OWN + "ags.png", "DefaultFireMode": "Semi", "AvailableFireModes": "Semi",
             "Projectile": "superbwarfare:cannon_shell", "ShellType": "HE", "Magazine": 1, "EmptyReloadTime": 50,
             "DefaultZoom": 5, "Velocity": 18, "Gravity": 0.05, "Damage": 300, "ExplosionDamage": 150,
             "ExplosionRadius": 10, "RecoilTime": 42, "RecoilForce": 1.1, "ShootShake": [12, 14, 80],
@@ -172,12 +178,13 @@ def weapons():
             "SoundRadius": 48,
             "AmmoType": ["superbwarfare:large_shell_he",
                          {"Ammo": "superbwarfare:large_shell_ap",
-                          "Override": {"Icon": ICONS + "ap_shell.png", "ShellType": "AP", "Damage": 450,
+                          "Override": {"Icon": OWN + "ags.png", "ShellType": "AP", "Damage": 450,
                                        "ExplosionDamage": 120, "ExplosionRadius": 4, "ApDurability": 100,
                                        "Name": "weapon.warfare_vehicles.ags_155_ap"}}],
-            "ShootPos": {"Transform": "Barrel", "Positions": [rel(-z.AGS_BARREL, 0.0)], "Directions": ["Barrel"]},
-        },
-    }
+            # shells leave from this mount's muzzle along its barrel (ZumwaltEntity overrides
+            # getShootPos / getShootVec with the mount's slewed aim)
+            "ShootPos": {"Transform": "Vehicle", "Positions": [v(dc - 1.4, DECK + 2.0)], "Directions": ["Passenger"]},
+        }
     for tag, side in (("Left", 1), ("Right", -1)):
         out[f"Mk46{tag}"] = {
             "DefaultFireMode": "Auto", "AvailableFireModes": "Auto", "DefaultZoom": 3, "RPM": 200,
@@ -189,10 +196,10 @@ def weapons():
                           "Fire3PFar": "superbwarfare:bradley_cannon_far",
                           "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
                           "Change": "superbwarfare:into_cannon"},
-            "SoundRadius": 24, "Icon": ICONS + "cannon_30mm_ap.png",
+            "SoundRadius": 24, "Icon": OWN + "mk46.png",
             "AmmoType": ["superbwarfare:small_shell_ap",
                          {"Ammo": "superbwarfare:small_shell_he",
-                          "Override": {"Icon": ICONS + "cannon_30mm_he.png", "Velocity": 16, "Damage": 20,
+                          "Override": {"Icon": OWN + "mk46.png", "Velocity": 16, "Damage": 20,
                                        "ExplosionDamage": 22, "ExplosionRadius": 5,
                                        "Name": "weapon.warfare_vehicles.mk46_30mm_he"}}],
             # rounds leave from the mount (the barrel drawn on it follows the gunner's aim)
@@ -210,21 +217,27 @@ def inline_lists(text):
 
 def main():
     data = json.load(open(DATA))
+    # hit / interaction boxes over the whole ship, so right-clicking any part boards it
+    tower = []
+    for y0, y1 in ((0.0, z.HANGAR_H), (z.HANGAR_H, z.TOWER_H)):
+        ym = (y0 + y1) / 2
+        d_f = z.DH_FRONT + 10.0 * ym / z.TOWER_H
+        d_a = z.TOWER_AFT if y1 <= z.HANGAR_H else z.TOWER_AFT - 1.5
+        tower.append(box(d_f, d_a, DECK + y0, DECK + y1, z.dh_half_w(ym, z.DH_FRONT + 20.0)))
     data["OBB"] = [
         box(z.STEM_DECK_D, z.LENGTH, -z.DRAFT, DECK, z.BEAM / 2 - 0.4),                  # hull
         box(0.0, z.STEM_DECK_D, -z.DRAFT * 0.8, DECK, 3.5),                             # bow
-        box(z.DH_FRONT, z.TOWER_AFT, DECK, DECK + z.TOWER_H, z.DH_BASE_W - 1.0),          # tower
-        box(z.TOWER_AFT, z.DH_AFT, DECK, DECK + z.HANGAR_H, z.DH_BASE_W - 0.4),           # hangar
+        *tower,                                                                          # tower
+        box(z.TOWER_AFT, z.DH_AFT, DECK, DECK + z.HANGAR_H, z.dh_half_w(4.5, z.DH_AFT)), # hangar
+        box(112.0, 121.0, DECK + z.TOWER_H, DECK + z.TOWER_H + 6.0, 1.5),               # mast
+        box(z.AGS_D - 5.0, z.AGS_D + 5.4, DECK, DECK + 4.0, 2.8),                       # aft gun
+        box(z.AGS2_D - 5.0, z.AGS2_D + 5.4, DECK, DECK + 4.0, 2.8),                     # forward gun
     ]
     data["Seats"] = seats()
     data["Weapons"] = weapons()
-    # 155 mm AGS: SBW's turret; the bones "turret" / "barrel" pivot at these points
-    data["TurretPos"] = v(z.AGS_D, DECK)
-    data["BarrelPos"] = rel(AGS_D0 - z.AGS_D, AGS_H)
-    data["TurretTurnSpeed"] = [2.5, 2]
-    data["TurretPitchRange"] = [-5, 70]
-    data["TurretYawRange"] = [-145, 145]
-    data["TurretControllerIndex"] = 1
+    for k in ("TurretPos", "BarrelPos", "TurretTurnSpeed", "TurretPitchRange", "TurretYawRange",
+              "TurretControllerIndex"):
+        data.pop(k, None)                 # the gun mounts are aimed by ZumwaltEntity, not SBW's turret
     half_l = z.LENGTH / 2 / S * 0.8
     half_w = z.BEAM / 2 / S * 0.6
     data["TerrainCompat"] = [[round(x, 2), 0, round(zz, 2)] for zz in (-half_l, -half_l / 2, 0.0, half_l / 2, half_l)

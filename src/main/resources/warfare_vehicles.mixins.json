@@ -4,11 +4,10 @@
   "package": "com.warfarevehicles.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "VehicleAssemblingMenuMixin",
+    "VehicleEntityDockMixin",
     "ContainerBlockCompanionMixin"
   ],
   "client": [
-    "VehicleAssemblingScreenMixin",
     "GeoVehicleRendererMixin",
     "DecoyOverlayHelperMixin"
   ],

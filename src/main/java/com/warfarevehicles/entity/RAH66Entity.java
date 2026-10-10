@@ -207,8 +207,10 @@ public class RAH66Entity extends VehicleEntity {
     @Override
     public void processInput(short keys) {
         boolean decoyPressed = (keys & 0x40) != 0 && !decoyInputDown();
+        // near a Zumwalt with a free helipad the flare key docks instead of switching stealth on
+        boolean docking = decoyPressed && !level().isClientSide() && ZumwaltEntity.tryStartDocking(this);
         super.processInput(keys);
-        if (decoyPressed) activateStealth();
+        if (decoyPressed && !docking && ZumwaltEntity.findDockingShip(this) == null) activateStealth();
     }
 
     @Override
