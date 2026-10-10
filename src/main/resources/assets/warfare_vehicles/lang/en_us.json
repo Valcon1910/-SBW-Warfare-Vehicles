@@ -15,9 +15,20 @@
   "info.warfare_vehicles.zumwalt": "The Zumwalt-Class Destroyer is a heavily armored stealth warship designed for multi-mission naval combat.",
   "entity.warfare_vehicles.rim_162_missile": "RIM-162 ESSM",
   "entity.warfare_vehicles.tomahawk_missile": "Tomahawk Missile",
-  "entity.warfare_vehicles.rim_174_missile": "RIM-174 Standard ERAM",
+  "entity.warfare_vehicles.rim_174_missile": "RIM-174 SM-6",
   "entity.warfare_vehicles.vl_asroc_missile": "RUM-139 VL-ASROC",
   "weapon.warfare_vehicles.rim_162_essm": "RIM-162 ESSM",
   "menu.warfare_vehicles.heli_spawner": "Helipad Assembler",
-  "item.warfare_vehicles.radar_module": "Radar Module"
+  "item.warfare_vehicles.radar_module": "Radar Module",
+  "entity.warfare_vehicles.cps_missile": "Conventional Prompt Strike",
+  "weapon.warfare_vehicles.rim_174_sm6": "RIM-174 SM-6",
+  "weapon.warfare_vehicles.bgm_109_tomahawk": "BGM-109 Tomahawk",
+  "weapon.warfare_vehicles.cps": "Conventional Prompt Strike",
+  "weapon.warfare_vehicles.ags_155": "155mm AGS (HE)",
+  "weapon.warfare_vehicles.ags_155_ap": "155mm AGS (AP)",
+  "weapon.warfare_vehicles.mk46_30mm": "Mk 46 30mm (AP)",
+  "weapon.warfare_vehicles.mk46_30mm_he": "Mk 46 30mm (HE)",
+  "tips.warfare_vehicles.sm6_air_lock": "SM-6 needs a locked air target",
+  "key.categories.warfare_vehicles": "Warfare Vehicles",
+  "key.warfare_vehicles.stern_door": "Zumwalt: Stern Door"
 }

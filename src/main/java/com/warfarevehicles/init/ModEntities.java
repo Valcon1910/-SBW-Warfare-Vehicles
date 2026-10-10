@@ -4,6 +4,7 @@ import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.JetskiEntity;
 import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.projectile.CpsMissileEntity;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
 import com.warfarevehicles.entity.projectile.TomahawkMissileEntity;
@@ -65,6 +66,14 @@ public class ModEntities {
                             .clientTrackingRange(20)
                             .updateInterval(1)
                             .build("rim_174_missile"));
+
+    public static final RegistryObject<EntityType<CpsMissileEntity>> CPS =
+            ENTITY_TYPES.register("cps_missile", () ->
+                    EntityType.Builder.<CpsMissileEntity>of(CpsMissileEntity::new, MobCategory.MISC)
+                            .sized(0.4f, 0.4f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("cps_missile"));
 
     public static final RegistryObject<EntityType<VlAsrocMissileEntity>> VL_ASROC =
             ENTITY_TYPES.register("vl_asroc_missile", () ->

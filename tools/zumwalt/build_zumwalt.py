@@ -4,7 +4,7 @@ Generates the Zumwalt-class destroyer (USS Zumwalt, DDG-1000, CPS refit) Bedrock
 SBW, from the real dimensions, so the tumblehome hull and faceted deckhouse stay exact and
 can be regenerated after tweaks.
 
-Scale 1:6 (1 block = 6 m). Real ship: length 190 m, beam 24.6 m, draft 8.4 m.
+Scale 1:1.5 (1 block = 1.5 m). Real ship: length 190 m, beam 24.6 m, draft 8.4 m.
 Model axes (Bedrock / SBW convention): +Y up, bow toward -Z, origin at mid-length on the
 centreline, FLOAT_RAISE below the waterline (where SBW's ship physics floats the entity).
 
@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
 from build_rah66 import Mesh  # noqa: E402  (shared flat-shaded poly_mesh builder)
 
-SCALE = 6.0                    # metres per block
+SCALE = 1.5                    # metres per block
 PX = 16.0 / SCALE              # model px per metre
 LENGTH = 190.0
 BEAM = 24.6
@@ -43,7 +43,7 @@ BBMODEL_OUT = os.path.join(HERE, 'zumwalt.bbmodel')
 # SBW's ship physics floats the entity with its origin ~0.2 blocks below the water surface
 # (measured in game), so the model sits this much above the origin to put the waterline on
 # the water.
-FLOAT_RAISE = 1.2                  # metres
+FLOAT_RAISE = 0.2 * SCALE          # metres
 
 
 def P(d, h, w=0.0):
@@ -589,29 +589,29 @@ def build_cps_missile(top):
     return m
 
 
-# PVLS: 20 Mk 57 modules (2x2 cells each) along the deck edges: 6+6 forward, 4+4 aft (approved).
-PVLS_MOD = 1.9                   # module hatch size (square)
-PVLS_INSET = 1.25                # module centre inboard of the deck edge
+# PVLS: 20 Mk 57 modules (2x2 cells each, 80 cells) packed in one block of 4 rows x 5 columns
+# between the CPS and the AGS. Every cell has its own hatch, hinged on the module's outboard
+# edge so neighbouring hatches swing apart.
+PVLS_MOD = 1.9                   # module size (square)
+PVLS_GAP = 0.3                   # deck strip between modules
+PVLS_ROWS, PVLS_COLS = 4, 5
+PVLS_D = 66.5                    # block centre station
 PVLS_DEPTH = 1.0
-PVLS_FWD = [52.0 + i * 5.6 for i in range(6)]
-PVLS_AFT = [149.5, 158.5, 167.5, 176.5]
-PVLS_HATCH_OPEN = 100.0
+PVLS_HATCH_OPEN = 93.0
+# Cell loadout, in cell order (rows from forward, port to starboard): the data ShootPos lists use
+# these ranges, so launch position i of a weapon is cell first + i.
+PVLS_LOAD = (("essm", 0, 60), ("tomahawk", 60, 10), ("sm6", 70, 10))
 
 
 def pvls_modules():
-    """(module index, group bone, station, half-breadth, side) in launch-index order."""
+    """(module index, station, half-breadth) row by row from forward, port first."""
+    pitch = PVLS_MOD + PVLS_GAP
     out = []
-    for group, stations, side in (("pvlsFwdL", PVLS_FWD, 1), ("pvlsFwdR", PVLS_FWD, -1),
-                                  ("pvlsAftL", PVLS_AFT, 1), ("pvlsAftR", PVLS_AFT, -1)):
-        for d in stations:
-            out.append((len(out), group, d, side * (deck_edge(d) - PVLS_INSET), side))
+    for r in range(PVLS_ROWS):
+        for c in range(PVLS_COLS):
+            out.append((len(out), PVLS_D + (r - (PVLS_ROWS - 1) / 2) * pitch,
+                        ((PVLS_COLS - 1) / 2 - c) * pitch))
     return out
-
-
-def essm_cell_modules():
-    """(PVLS module, side) for each ESSM launch position, in data ShootPos order (4 cells per
-    module); update_data.py writes the positions in the same order."""
-    return [(mi, side) for mi, _, _, _, side in pvls_modules() if mi in ESSM_MODULES for _ in range(4)]
 
 
 def pvls_hole(d, w):
@@ -619,24 +619,38 @@ def pvls_hole(d, w):
     return (d - h, d + h, w - h, w + h)
 
 
-def pvls_cells(d, w):
-    """Cell centres of a module (2x2), ship coords at deck level."""
+def pvls_cells():
+    """(cell index, station, half-breadth, side) for the 80 cells: rows of 10 from forward, port
+    first. ``side`` (+1 port, -1 starboard) is the module edge the cell's hatch hinges on."""
     q = PVLS_MOD / 4
-    return [(d + dd * q, DECK_H, w + ww * q) for dd in (-1, 1) for ww in (-1, 1)]
+    mods = pvls_modules()
+    out = []
+    for r in range(PVLS_ROWS * 2):
+        for c in range(PVLS_COLS * 2):
+            _, d, w = mods[(r // 2) * PVLS_COLS + c // 2]
+            dd = -q if r % 2 == 0 else q
+            side = 1 if c % 2 == 0 else -1
+            out.append((len(out), d + dd, w + side * q, side))
+    return out
 
 
-def build_pvls_group(mods):
+def pvls_cell_module(ci):
+    _, d, w, side = pvls_cells()[ci]
+    return d, w, side
+
+
+def build_pvls_block():
     m = Mesh()
-    for _, _, d, w, _ in mods:
+    for _, d, w in pvls_modules():
         well(m, *pvls_hole(d, w), PVLS_DEPTH)
-        for cd, _, cw in pvls_cells(d, w):           # cell lids on the well floor
-            box(m, cd - 0.36, cd + 0.36, DECK_H - PVLS_DEPTH, DECK_H - PVLS_DEPTH + 0.06, cw - 0.36, cw + 0.36)
+    for _, cd, cw, _ in pvls_cells():                  # canister lids on the well floor
+        box(m, cd - 0.36, cd + 0.36, DECK_H - PVLS_DEPTH, DECK_H - PVLS_DEPTH + 0.06, cw - 0.36, cw + 0.36)
     return m
 
 
 def build_pvls_hatch(d, w):
     m = Mesh()
-    h = PVLS_MOD / 2 - 0.04
+    h = PVLS_MOD / 4 - 0.03
     box(m, d - h, d + h, DECK_H - 0.12, DECK_H, w - h, w + h)
     return m
 
@@ -660,32 +674,50 @@ def build_mk46_barrel(w):
     m = Mesh()
     y = MK46_ROOF + 0.75
     prism_z(m, MK46_D - 0.9, MK46_D - 1.9, y, w, 0.22, n=8)      # shroud
-    prism_z(m, MK46_D - 1.9, MK46_D - 4.3, y, w, 0.10, n=8)      # barrel
+    return m
+
+
+MK46_RECOIL = 0.25
+
+
+def build_mk46_tube(w):
+    m = Mesh()
+    prism_z(m, MK46_D - 1.9 + MK46_RECOIL + 0.05, MK46_D - 4.3, MK46_ROOF + 0.75, w, 0.10, n=8)
     return m
 
 
 # Aft 155 mm Advanced Gun System (Mount 62), still fitted: faceted stealth shield, /62 barrel
-AGS_D = 74.0                     # turret centre station
-AGS_TRUNNION = (72.6, 2.0)       # (station, height above deck)
+AGS_D = 76.5                     # turret centre station (aft of the PVLS block)
+AGS_TRUNNION = (AGS_D - 1.4, 2.0)  # (station, height above deck)
 AGS_BARREL = 9.6                 # 155 mm x 62 calibres
 
 
 def build_ags_shield():
     m = Mesh()
     rings = []
-    for d, hgt, half_b, half_t in ((69.5, 0.9, 2.2, 1.4), (72.0, 2.7, 2.7, 1.8), (78.5, 3.4, 2.7, 1.9)):
+    for dd, hgt, half_b, half_t in ((-4.5, 0.9, 2.2, 1.4), (-2.0, 2.7, 2.7, 1.8), (4.5, 3.4, 2.7, 1.9)):
+        d = AGS_D + dd
         y0, y1 = DECK_H, DECK_H + hgt
         rings.append([P(d, y0, half_b), P(d, y1, half_t), P(d, y1, -half_t), P(d, y0, -half_b)])
     loft_rings(m, rings, cap_top=True, cap_bottom=True)
     return m
 
 
-def build_ags_barrel():
+def build_ags_mantlet():
     m = Mesh()
     d0, h = AGS_TRUNNION
-    y = DECK_H + h
-    prism_z(m, d0 + 1.2, d0 - 1.0, y, 0.0, 0.42, n=10)          # mantlet / breech end
-    prism_z(m, d0 - 1.0, d0 - AGS_BARREL, y, 0.0, 0.26, 0.21, n=10)
+    prism_z(m, d0 + 1.2, d0 - 1.0, DECK_H + h, 0.0, 0.42, n=10)  # mantlet / breech end
+    return m
+
+
+AGS_RECOIL = 0.9                 # metres the tube runs back on firing
+
+
+def build_ags_tube():
+    m = Mesh()
+    d0, h = AGS_TRUNNION
+    # starts inside the mantlet so the recoil stroke never opens a gap
+    prism_z(m, d0 - 1.0 + AGS_RECOIL + 0.1, d0 - AGS_BARREL, DECK_H + h, 0.0, 0.26, 0.21, n=10)
     return m
 
 
@@ -708,39 +740,39 @@ def weapon_bones():
     cps = bone("cps", "root", mesh=build_cps_block())
     cps["locators"] = cps_locs
     bones[0] = cps
-    # PVLS
-    mods = pvls_modules()
-    for group in ("pvlsFwdL", "pvlsFwdR", "pvlsAftL", "pvlsAftR"):
-        gm = [x for x in mods if x[1] == group]
-        gb = bone(group, "root", mesh=build_pvls_group(gm))
-        gb["locators"] = {f"pvls{mi * 4 + c}": P(cd, DECK_H + 0.3, cw)
-                          for mi, _, d, w, _ in gm for c, (cd, _, cw) in enumerate(pvls_cells(d, w))}
-        bones.append(gb)
-        for mi, _, d, w, side in gm:
-            hinge = P(d, DECK_H, w + side * PVLS_MOD / 2)
-            hb = bone(f"move_pvlsHatch{mi}", group, pivot=hinge, mesh=build_pvls_hatch(d, w))
-            if OPEN:
-                hb["rotation"] = [0, 0, side * PVLS_HATCH_OPEN]
-            bones.append(hb)
-    # Mk 46 mounts: yaw bone -> pitch bone -> muzzle flash locator bone
+    # PVLS: one block bone with a launch locator per cell, one hatch bone per cell
+    pv = bone("pvls", "root", mesh=build_pvls_block())
+    pv["locators"] = {f"pvls{ci}": P(cd, DECK_H + 0.3, cw) for ci, cd, cw, _ in pvls_cells()}
+    bones.append(pv)
+    for ci, cd, cw, side in pvls_cells():
+        hinge = P(cd, DECK_H, cw + side * PVLS_MOD / 4)
+        hb = bone(f"move_pvlsHatch{ci}", "pvls", pivot=hinge, mesh=build_pvls_hatch(cd, cw))
+        if OPEN:
+            hb["rotation"] = [0, 0, side * PVLS_HATCH_OPEN]
+        bones.append(hb)
+    # Mk 46 mounts: yaw bone -> pitch bone -> recoiling tube -> muzzle flash locator bone
     for side, tag in ((1, "L"), (-1, "R")):
         w = side * MK46_W
         bones.append(bone(f"mk46{tag}", "root", pivot=P(MK46_D, MK46_ROOF, w), mesh=build_mk46_housing(w)))
         bones.append(bone(f"mk46Barrel{tag}", f"mk46{tag}", pivot=P(MK46_D - 0.9, MK46_ROOF + 0.75, w),
                           mesh=build_mk46_barrel(w)))
-        bones.append(bone(f"mk46Flare{tag}", f"mk46Barrel{tag}", pivot=P(MK46_D - 4.3, MK46_ROOF + 0.75, w)))
-    # aft AGS: yaw -> pitch -> muzzle flash
+        bones.append(bone(f"mk46Tube{tag}", f"mk46Barrel{tag}", pivot=P(MK46_D - 0.9, MK46_ROOF + 0.75, w),
+                          mesh=build_mk46_tube(w)))
+        bones.append(bone(f"mk46Flare{tag}", f"mk46Tube{tag}", pivot=P(MK46_D - 4.3, MK46_ROOF + 0.75, w)))
+    # AGS: SBW turns the bones named "turret" (yaw) and "barrel" (pitch) from the turret
+    # controller's aim (data TurretPos / BarrelPos match these pivots)
     d0, h = AGS_TRUNNION
-    bones.append(bone("agsTurret", "root", pivot=P(AGS_D, DECK_H, 0.0), mesh=build_ags_shield()))
-    bones.append(bone("agsBarrel", "agsTurret", pivot=P(d0, DECK_H + h, 0.0), mesh=build_ags_barrel()))
-    bones.append(bone("agsFlare", "agsBarrel", pivot=P(d0 - AGS_BARREL, DECK_H + h, 0.0)))
+    bones.append(bone("turret", "root", pivot=P(AGS_D, DECK_H, 0.0), mesh=build_ags_shield()))
+    bones.append(bone("barrel", "turret", pivot=P(d0, DECK_H + h, 0.0), mesh=build_ags_mantlet()))
+    bones.append(bone("agsTube", "barrel", pivot=P(d0, DECK_H + h, 0.0), mesh=build_ags_tube()))
+    bones.append(bone("agsFlare", "agsTube", pivot=P(d0 - AGS_BARREL, DECK_H + h, 0.0)))
     return bones
 
 
 def deck_holes():
     holes = [cps_hole(d, w) for _, d, w in cps_tubes()]
     holes.append((DH_AFT - HANGAR_DEPTH, DH_AFT, -HANGAR_DOOR_W, HANGAR_DOOR_W))   # hangar floor
-    holes += [pvls_hole(d, w) for _, _, d, w, _ in pvls_modules()]
+    holes += [pvls_hole(d, w) for _, d, w in pvls_modules()]
     return holes
 
 
@@ -748,9 +780,6 @@ def deck_holes():
 # ── Animations ────────────────────────────────────────────────────────────────
 # Rotations are added to each bone's rest rotation; positions are in model px. Opening clips
 # hold their last frame; play them forward to open and backward to close.
-ESSM_MODULES = (0, 1, 2, 6, 7, 8)          # PVLS modules the ESSM launches from (data ShootPos)
-
-
 def _keys(t1, v, t0=0.0, steps=6):
     out = {}
     for i in range(steps + 1):
@@ -769,21 +798,37 @@ def animations():
                                                  "bones": {f"move_cpsHatch{i}": {"rotation": _keys(1.2, rot)}}}
         cps[f"move_cpsHatch{i}"] = {"rotation": _keys(1.2, rot)}
     anims["animation.cps.open"] = {"loop": "hold_on_last_frame", "animation_length": 1.2, "bones": cps}
-    groups = {}
-    for mi, group, _, _, side in pvls_modules():
-        rot = [0, 0, side * PVLS_HATCH_OPEN]
-        anims[f"animation.pvls_hatch{mi}.open"] = {"loop": "hold_on_last_frame", "animation_length": 0.8,
-                                                   "bones": {f"move_pvlsHatch{mi}": {"rotation": _keys(0.8, rot)}}}
-        groups.setdefault(group, {})[f"move_pvlsHatch{mi}"] = {"rotation": _keys(0.8, rot)}
-    for group, bones in groups.items():
-        anims[f"animation.{group}.open"] = {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": bones}
-    # SBW plays animation.<weapon>.fire.<i> for a shot from launch position i (plain .fire for
-    # i = 0): the hatch over that ESSM cell pops open while the missile leaves, then shuts
-    for i, (mi, side) in enumerate(essm_cell_modules()):
-        a = side * PVLS_HATCH_OPEN
-        clip = {"animation_length": 1.8, "bones": {f"move_pvlsHatch{mi}": {"rotation": {
-            "0": [0, 0, 0], "0.25": [0, 0, a], "1.4": [0, 0, a], "1.8": [0, 0, 0]}}}}
-        anims["animation.essm.fire" + (f".{i}" if i else "")] = clip
+    pv = {}
+    for ci, _, _, side in pvls_cells():
+        pv[f"move_pvlsHatch{ci}"] = {"rotation": _keys(0.8, [0, 0, side * PVLS_HATCH_OPEN])}
+    anims["animation.pvls.open"] = {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": pv}
+
+    # SBW plays animation.<weapon key in snake_case>.fire.<i> for a shot from launch position i
+    # (plain .fire for i = 0). Each PVLS shot pops the hatch over its own cell open while the
+    # missile leaves, then shuts it.
+    def hatch_clip(bone_name, angle, t_open, t_hold, t_shut):
+        return {"animation_length": t_shut, "bones": {bone_name: {"rotation": {
+            "0": [0, 0, 0], str(t_open): [0, 0, angle], str(t_hold): [0, 0, angle], str(t_shut): [0, 0, 0]}}}}
+    cells = pvls_cells()
+    for weapon, first, count in PVLS_LOAD:
+        for i in range(count):
+            ci, _, _, side = cells[first + i]
+            anims[f"animation.{weapon}.fire" + (f".{i}" if i else "")] = hatch_clip(
+                f"move_pvlsHatch{ci}", side * PVLS_HATCH_OPEN, 0.25, 1.4, 1.8)
+    # CPS: launch position i is missile i (three per tube): the tube's hatch opens for the shot
+    for i, _, w in cps_tubes():
+        for k in range(3):
+            n = i * 3 + k
+            anims["animation.cps.fire" + (f".{n}" if n else "")] = hatch_clip(
+                f"move_cpsHatch{i}", (1 if w > 0 else -1) * CPS_HATCH_OPEN, 0.4, 1.8, 2.4)
+    # guns: the tube runs back along the bore and returns
+    def recoil(bone_name, dist_m, t_back, t_end):
+        z = round(dist_m * PX, 3)
+        return {"animation_length": t_end, "bones": {bone_name: {"position": {
+            "0": [0, 0, 0], str(t_back): [0, 0, z], str(t_end): [0, 0, 0]}}}}
+    anims["animation.ags.fire"] = recoil("agsTube", AGS_RECOIL, 0.06, 0.9)
+    anims["animation.mk46_left.fire"] = recoil("mk46TubeL", MK46_RECOIL, 0.03, 0.12)
+    anims["animation.mk46_right.fire"] = recoil("mk46TubeR", MK46_RECOIL, 0.03, 0.12)
     # hangar door: the two leaves slide apart sideways into the wall pockets
     slide = HANGAR_LEAF_SLIDE * PX
     anims["animation.hangar_door.open"] = {"loop": "hold_on_last_frame", "animation_length": 2.5, "bones": {
@@ -815,11 +860,12 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
 
 
 # ── Texture ───────────────────────────────────────────────────────────────────
-TEX_W = TEX_H = 1024
-TEXELS_PER_M = 5.6                 # ~34 texels per block at 1:6 (vanilla blocks have 16); fits 1024x1024
+TEX_W = TEX_H = 2048
+TEXELS_PER_M = 11.2                # ~17 texels per block at 1:1.5 (vanilla blocks have 16); fits 2048x2048
 SOLID_BONES = (                    # single-colour parts share one atlas cell per material
     ("cpsMissile", "missile"), ("move_propeller", "bronze"), ("propeller", "bronze"),
-    ("shaft", "metal"), ("mk46Barrel", "metal"), ("agsBarrel", "metal"))
+    ("shaft", "metal"), ("mk46Barrel", "metal"), ("mk46Tube", "metal"), ("barrel", "metal"),
+    ("agsTube", "metal"))
 
 
 def material_for(bone_name):
@@ -838,7 +884,8 @@ def texture_and_uvs(bones):
     sys.path.insert(0, HERE)
     import uv_atlas as ua
     import paint_zumwalt as pz
-    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted={"paint"})
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted={"paint"},
+                        align=True)
     for b in bones:
         m = b.get("_mesh")
         if m is not None:
@@ -899,8 +946,8 @@ def build():
             "description": {
                 "identifier": "geometry.zumwalt",
                 "texture_width": TEX_W, "texture_height": TEX_H,
-                "visible_bounds_width": 36, "visible_bounds_height": 10,
-                "visible_bounds_offset": [0, 1, 0],
+                "visible_bounds_width": 140, "visible_bounds_height": 40,
+                "visible_bounds_offset": [0, 4, 0],
             },
             "bones": bones,
         }],

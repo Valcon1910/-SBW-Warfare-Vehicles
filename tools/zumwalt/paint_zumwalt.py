@@ -96,7 +96,28 @@ def deck(g):
     col[straight(g, z, bz.CPS_D + bz.CPS_PITCH + 0.3, abs(x) < bz.CPS_PITCH + 0.3)] *= 0.7
     col[straight(g, x, bz.CPS_PITCH + 0.3, abs(z - bz.CPS_D) < bz.CPS_PITCH + 0.3)] *= 0.7
     col[straight(g, x, -bz.CPS_PITCH - 0.3, abs(z - bz.CPS_D) < bz.CPS_PITCH + 0.3)] *= 0.7
+    # PVLS block: darker plate with an outline round the 20 modules
+    pd = (bz.PVLS_MOD + bz.PVLS_GAP) * bz.PVLS_ROWS / 2 + 0.2
+    pw = (bz.PVLS_MOD + bz.PVLS_GAP) * bz.PVLS_COLS / 2 + 0.2
+    inside = (abs(z - bz.PVLS_D) < pd) & (abs(x) < pw)
+    col[inside] *= 0.94
+    for v, f, keep in ((bz.PVLS_D - pd, z, abs(x) < pw), (bz.PVLS_D + pd, z, abs(x) < pw),
+                       (pw, x, abs(z - bz.PVLS_D) < pd), (-pw, x, abs(z - bz.PVLS_D) < pd)):
+        col[straight(g, f, v, keep)] *= 0.7
     return col
+
+
+PAD_D = 162.0                                          # landing circle centre station
+PAD_R0, PAD_R1 = 4.0, 4.4                              # landing circle ring radii
+
+
+def thick(g, field, value, keep, texels=2):
+    """A straight line ``texels`` wide (adjacent texel rows/columns). straight() spans the
+    whole extent of ``keep``, so gaps in it (dashes, the circle) are cut out again here."""
+    m = np.zeros(g.x.shape, bool)
+    for k in range(texels):
+        m |= straight(g, field, value + (k - (texels - 1) / 2) / g.D, keep)
+    return m & keep
 
 
 def flight_deck(g):
@@ -106,16 +127,16 @@ def flight_deck(g):
     mark = np.zeros(x.shape, bool)
     d0, d1 = bz.DH_AFT + 1.0, bz.LENGTH - 1.5
     run = (z > d0) & (z < d1)
-    for s in (1, -1):                                    # deck-edge lines inboard of the PVLS
-        lim = s * (bz.deck_edge(165.0) - 2.6)
-        mark |= straight(g, x, lim, run)
-        mark |= straight(g, x, lim - s * 0.17, run)
+    edge = bz.deck_edge(bz.LENGTH - 1.5) - 0.9
+    for s in (1, -1):                                    # deck-edge safety lines
+        mark |= thick(g, x, s * edge, run)
+    r = np.hypot(z - PAD_D, x)
+    clear = r > PAD_R1 + 0.6                             # lines stop short of the circle
     dash = ((z - d0) % 5.0) < 3.0
-    mark |= straight(g, x, 0.0, run & dash)              # dashed centreline
-    r = np.hypot(z - 162.0, x)
-    mark |= (r > 3.95) & (r < 4.32)                      # landing circle: solid 2-texel ring
-    mark |= straight(g, z, bz.DH_AFT + 3.0, abs(x) < 7.0)        # hangar foul line
-    mark |= straight(g, z, bz.LENGTH - 1.5, abs(x) < 9.0)        # stern edge line
+    mark |= thick(g, x, 0.0, run & dash & clear)         # dashed centreline
+    mark |= (r > PAD_R0) & (r < PAD_R1)                  # landing circle: one closed ring
+    mark |= thick(g, z, bz.DH_AFT + 3.0, abs(x) < 7.0)  # hangar foul line
+    mark |= thick(g, z, bz.LENGTH - 1.5, abs(x) < edge)  # stern edge line
     col[mark] = MARK
     return col
 
@@ -143,7 +164,7 @@ def deckhouse(g):
 def arrays(g):
     """SPY-3 faces: darker, with a faint tile pattern of the radiating elements."""
     col = finish(g, ARRAY, 0.4)
-    tiles = (((g.ix // 3) + (g.iy // 3)) % 2 == 0)
+    tiles = (((g.ix // 5) + (g.iy // 5)) % 2 == 0)
     col[tiles] *= 1.06
     return col
 
@@ -203,7 +224,7 @@ def shader_for(bone):
     if bone.startswith("move_cpsHatch"):
         return lambda g: hatch(g, False)
     if bone.startswith("move_pvlsHatch"):
-        return lambda g: hatch(g, True)
+        return lambda g: hatch(g, False)
     if bone.startswith("move_hangarDoor") or bone == "move_sternDoor":
         return door
     return plain

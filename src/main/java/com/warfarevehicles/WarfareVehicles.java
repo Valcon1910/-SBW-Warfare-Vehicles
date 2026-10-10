@@ -8,6 +8,7 @@ import com.warfarevehicles.client.renderer.JetskiRenderer;
 import com.warfarevehicles.client.renderer.RAH66Renderer;
 import com.warfarevehicles.client.renderer.ZumwaltRenderer;
 import com.warfarevehicles.client.renderer.projectile.Rim162MissileRenderer;
+import com.warfarevehicles.client.renderer.projectile.CpsMissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.Rim174MissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.TomahawkMissileRenderer;
 import com.warfarevehicles.client.renderer.projectile.VlAsrocMissileRenderer;
@@ -50,6 +51,8 @@ public class WarfareVehicles {
         ModMenuTypes.MENUS.register(modEventBus);
 
         modEventBus.addListener(this::registerContainers);
+        modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) ->
+                e.enqueueWork(com.warfarevehicles.network.ModNetwork::register));
 
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -79,6 +82,7 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.RIM_162.get(), Rim162MissileRenderer::new);
             event.registerEntityRenderer(ModEntities.TOMAHAWK.get(), TomahawkMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.RIM_174.get(), Rim174MissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.CPS.get(), CpsMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.VL_ASROC.get(), VlAsrocMissileRenderer::new);
         }
 

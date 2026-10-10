@@ -1,11 +1,24 @@
 package com.warfarevehicles.entity;
 
 import net.minecraft.resources.ResourceLocation;
+import com.atsuishio.superbwarfare.data.gun.GunData;
+import com.atsuishio.superbwarfare.data.gun.GunProp;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
-import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
-import com.warfarevehicles.WarfareVehicles;
+import com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleVecUtils;
+import com.atsuishio.superbwarfare.network.message.receive.VehicleShootClientMessage;
+import com.atsuishio.superbwarfare.tools.EntityFindUtil;
+import com.atsuishio.superbwarfare.tools.MinecraftUtil;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
+import com.warfarevehicles.entity.projectile.VlsMissileEntity;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import org.joml.Vector4d;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.menu.ZumwaltHeliSpawnerMenu;
 import net.minecraft.network.FriendlyByteBuf;
@@ -46,28 +59,36 @@ public class ZumwaltEntity extends VehicleEntity {
     private static final Logger LOGGER = LoggerFactory.getLogger("ZumwaltPDS");
 
     /** Detection range for incoming missiles (blocks). */
-    private static final double INTERCEPT_RANGE = 96.0;
+    private static final double INTERCEPT_RANGE = 160.0;
 
     /** Flight-deck landing circle and deck height in the ship's local frame (blocks; origin on the
      *  waterline, +z forward). From tools/zumwalt/update_data.py. */
-    public static final double HELIPAD_Z = -11.167;
-    public static final double HELIPAD_Y = 1.617;
-    public static final double DECK_Y = 1.617;
+    public static final double HELIPAD_Z = -44.667;
+    public static final double HELIPAD_Y = 5.867;
+    public static final double DECK_Y = 5.867;
+    /** Flight deck extent in the local frame (blocks): hangar face to stern, half-width. */
+    private static final double FLIGHT_DECK_FWD_Z = -31.667;
+    private static final double FLIGHT_DECK_AFT_Z = -63.333;
+    private static final double FLIGHT_DECK_HALF_W = 7.0;
 
     /** How often to scan for threats (ticks). */
-    private static final int SCAN_INTERVAL = 10;
+    private static final int SCAN_INTERVAL = 5;
 
-    /** Probability (0–1) that an ESSM is fired at each detected threat. */
-    private static final float INTERCEPT_CHANCE = 0.80f;
+    /** Position-guided fallback: a missile this close, flying within ~25° of the ship, is a threat. */
+    private static final double HEADING_RANGE = 64.0;
+    private static final double HEADING_THRESHOLD = 0.9;
 
-    /** Missile spread at VLS launch position (blocks). */
-    private static final double VLS_SPREAD = 2.0;
+    /** Weapon keys in data/warfare_vehicles/sbw/vehicles/zumwalt.json. */
+    public static final String WEAPON_ESSM = "Essm";
+    public static final String WEAPON_SM6 = "Sm6";
+    public static final String WEAPON_TOMAHAWK = "Tomahawk";
+    public static final String WEAPON_CPS = "Cps";
 
-    /**
-     * Dot-product threshold for the velocity-heading fallback detector.
-     * 0.5 = missile must be aimed within ~60° of the ship to count as a threat.
-     */
-    private static final double HEADING_THRESHOLD = 0.5;
+    /** Ticks the hangar door stays open after the flight deck clears. */
+    private static final int HANGAR_HOLD_TICKS = 100;
+    /** Door travel time on the client (ticks). */
+    private static final float HANGAR_DOOR_TICKS = 50f;
+    private static final float STERN_DOOR_TICKS = 60f;
 
     /** UUIDs of missiles already responded to, preventing duplicate shots. */
     private final Set<UUID> interceptedMissiles = new HashSet<>();
@@ -83,11 +104,23 @@ public class ZumwaltEntity extends VehicleEntity {
     private static final EntityDataAccessor<String> ATTACHED_VEHICLE_UUID =
             SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.STRING);
 
+    /** Seat indices (data Seats order). */
+    public static final int SEAT_DRIVER = 0;
+    public static final int SEAT_MK46_LEFT = 2;
+    public static final int SEAT_MK46_RIGHT = 3;
     /** Seat index that opens the vehicle spawner menu when boarded. */
-    public static final int SEAT_SPAWNER = 5;
+    public static final int SEAT_SPAWNER = 4;
 
     /** Seat index that auto-transfers its occupant into the attached heli. */
-    public static final int SEAT_AUTOMOUNT = 6;
+    public static final int SEAT_AUTOMOUNT = 5;
+
+    private static final EntityDataAccessor<Boolean> HANGAR_OPEN =
+            SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> STERN_OPEN =
+            SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.BOOLEAN);
+    private int hangarHold;
+    // client-side door travel, 0 = shut .. 1 = open
+    private float hangarDoor, hangarDoorO, sternDoor, sternDoorO;
 
     /**
      * Per-player last-known seat index. Lets us fire the "boarded" event both when
@@ -110,6 +143,8 @@ public class ZumwaltEntity extends VehicleEntity {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(ATTACHED_VEHICLE_UUID, "");
+        this.entityData.define(HANGAR_OPEN, false);
+        this.entityData.define(STERN_OPEN, false);
     }
 
     // ── Attached-vehicle accessors ──────────────────────────────────────────
@@ -151,16 +186,120 @@ public class ZumwaltEntity extends VehicleEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide()) return;
+        if (this.level().isClientSide()) {
+            hangarDoorO = hangarDoor;
+            sternDoorO = sternDoor;
+            hangarDoor = approach(hangarDoor, this.entityData.get(HANGAR_OPEN) ? 1f : 0f, 1f / HANGAR_DOOR_TICKS);
+            sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
+            return;
+        }
 
-        // Interception system temporarily disabled — re-enable by uncommenting below.
-        // if (--scanTick <= 0) {
-        //     scanTick = SCAN_INTERVAL;
-        //     scanAndIntercept();
-        // }
+        if (--scanTick <= 0) {
+            scanTick = SCAN_INTERVAL;
+            scanAndIntercept();
+        }
 
         tickAttachedVehicle();
+        tickHangarDoor();
         tickSeatTransitions();
+    }
+
+    private static float approach(float v, float target, float step) {
+        return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+    }
+
+    // ── Doors ───────────────────────────────────────────────────────────────
+
+    /** Hangar door travel for rendering, 0 = shut .. 1 = open. */
+    public float getHangarDoor(float partialTicks) {
+        return Mth.lerp(partialTicks, hangarDoorO, hangarDoor);
+    }
+
+    /** Stern door travel for rendering, 0 = shut .. 1 = lowered. */
+    public float getSternDoor(float partialTicks) {
+        return Mth.lerp(partialTicks, sternDoorO, sternDoor);
+    }
+
+    /** Driver's stern door key (ModKeys / ModNetwork). */
+    public void toggleSternDoor() {
+        this.entityData.set(STERN_OPEN, !this.entityData.get(STERN_OPEN));
+    }
+
+    /** The hangar opens while an aircraft is spawned or parked on the pad or sits on the flight
+     *  deck, and shuts a few seconds after the deck is clear again. */
+    private void tickHangarDoor() {
+        if (this.tickCount % 10 == 0 && (hasAttachedVehicle() || aircraftOnFlightDeck())) {
+            hangarHold = HANGAR_HOLD_TICKS;
+        } else if (hangarHold > 0) {
+            hangarHold--;
+        }
+        boolean open = hangarHold > 0;
+        if (this.entityData.get(HANGAR_OPEN) != open) this.entityData.set(HANGAR_OPEN, open);
+    }
+
+    /** A landed or landing aircraft: a slow vehicle low over the flight deck. */
+    private boolean aircraftOnFlightDeck() {
+        double yaw = Math.toRadians(this.getYRot());
+        double sin = Math.sin(yaw), cos = Math.cos(yaw);
+        AABB around = this.getBoundingBox().inflate(70, 20, 70);
+        for (VehicleEntity v : this.level().getEntitiesOfClass(VehicleEntity.class, around, e -> e != this)) {
+            if (v.getVehicle() == this || v.getDeltaMovement().lengthSqr() > 0.09) continue;
+            double dx = v.getX() - this.getX(), dz = v.getZ() - this.getZ();
+            double localZ = -dx * sin + dz * cos;
+            double localX = dx * cos + dz * sin;
+            double up = v.getY() - (this.getY() + DECK_Y);
+            if (localZ < FLIGHT_DECK_FWD_Z && localZ > FLIGHT_DECK_AFT_Z && Math.abs(localX) < FLIGHT_DECK_HALF_W
+                    && up > -1 && up < 4) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ── Weapons ─────────────────────────────────────────────────────────────
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        if (refuse(living, weaponName, null)) return;
+        super.vehicleShoot(living, weaponName, aimIfNone(living, weaponName, null, targetPos));
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (refuse(living, weaponName, uuid)) return;
+        super.vehicleShoot(living, weaponName, uuid, aimIfNone(living, weaponName, uuid, targetPos));
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        String weaponName = living == null ? null : this.getGunName(this.getSeatIndex(living));
+        if (refuse(living, weaponName, uuid)) return;
+        super.vehicleShoot(living, uuid, aimIfNone(living, weaponName, uuid, targetPos));
+    }
+
+    /** The SM-6 is an air-defence round: it is only launched at a locked target in the air. */
+    private boolean refuse(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid) {
+        if (!WEAPON_SM6.equals(weaponName)) return false;
+        Entity target = uuid == null ? null : EntityFindUtil.findEntity(this.level(), uuid.toString());
+        if (target != null && !target.onGround()) return false;
+        if (living instanceof Player p) {
+            p.displayClientMessage(Component.translatable("tips.warfare_vehicles.sm6_air_lock"), true);
+        }
+        return true;
+    }
+
+    /** Vertically launched missiles fired without a lock fly to the point the shooter aimed at. */
+    @Nullable
+    private Vec3 aimIfNone(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid,
+                           @Nullable Vec3 targetPos) {
+        if (living == null || uuid != null || targetPos != null) return targetPos;
+        if (!(WEAPON_ESSM.equals(weaponName) || WEAPON_TOMAHAWK.equals(weaponName) || WEAPON_CPS.equals(weaponName))) {
+            return null;
+        }
+        Vec3 eye = living.getEyePosition();
+        Vec3 end = eye.add(living.getViewVector(1f).scale(1024));
+        HitResult hit = this.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, living));
+        return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
     }
 
     // ── Attached vehicle: release on takeoff ────────────────────────────────
@@ -293,34 +432,13 @@ public class ZumwaltEntity extends VehicleEntity {
 
     private void scanAndIntercept() {
         Level level = this.level();
-        String myUuid = this.getUUID().toString();
-
         List<MissileProjectile> threats = level.getEntitiesOfClass(
-                MissileProjectile.class,
-                this.getBoundingBox().inflate(INTERCEPT_RANGE),
-                missile -> isThreat(missile, myUuid)
-        );
-
-        LOGGER.debug("[ZumwaltPDS] scan @ {} — {} missiles in range, {} threats detected",
-                this.blockPosition(), countNearbyMissiles(level), threats.size());
-
+                MissileProjectile.class, this.getBoundingBox().inflate(INTERCEPT_RANGE), this::isThreat);
         for (MissileProjectile threat : threats) {
+            if (!launchEssm(threat)) break;               // out of ESSMs (or reloading)
             interceptedMissiles.add(threat.getUUID());
-
-            String targetUuid = threat.getEntityData().get(MissileProjectile.TARGET_UUID);
-            Vec3 vel = threat.getDeltaMovement();
-            LOGGER.info("[ZumwaltPDS] THREAT detected! missile={} TARGET_UUID='{}' myUUID='{}' vel={}",
-                    threat.getId(), targetUuid, myUuid, vel);
-
-            if (this.random.nextFloat() < INTERCEPT_CHANCE) {
-                launchEssm(threat);
-                LOGGER.info("[ZumwaltPDS] ESSM launched at missile {}", threat.getId());
-            } else {
-                LOGGER.info("[ZumwaltPDS] ESSM withheld (80% roll failed) for missile {}", threat.getId());
-            }
+            LOGGER.info("[ZumwaltPDS] ESSM launched at missile {}", threat.getId());
         }
-
-        // Purge stale entries
         if (level instanceof ServerLevel serverLevel) {
             interceptedMissiles.removeIf(uuid -> {
                 var entity = serverLevel.getEntity(uuid);
@@ -330,58 +448,58 @@ public class ZumwaltEntity extends VehicleEntity {
     }
 
     /**
-     * A missile is a threat if it passes EITHER check:
-     * <ol>
-     *   <li><b>Primary</b>  – SW set TARGET_UUID to this ship's UUID (entity-guided mode).</li>
-     *   <li><b>Fallback</b> – The missile is heading toward the ship (position-guided / any mode).
-     *       SW sometimes stores a position target rather than an entity UUID.</li>
-     * </ol>
+     * A missile is a threat if it is guided at this ship or one of its crew, or (for missiles
+     * flown at a position) it is close and heading straight at the ship. The ship's own missiles
+     * and its crew's never count.
      */
-    private boolean isThreat(MissileProjectile missile, String myUuid) {
-        if (!missile.isAlive()) return false;
-        if (interceptedMissiles.contains(missile.getUUID())) return false;
-        if (missile.getOwner() == this) return false; // never intercept our own ESSMs
-
-        // Primary: entity-guided — TARGET_UUID matches our UUID
-        String targetUuid = missile.getEntityData().get(MissileProjectile.TARGET_UUID);
-        if (myUuid.equals(targetUuid)) return true;
-
-        // Fallback: velocity is pointing toward us (position-guided missiles)
+    private boolean isThreat(MissileProjectile missile) {
+        if (!missile.isAlive() || interceptedMissiles.contains(missile.getUUID())) return false;
+        Entity owner = missile.getOwner();
+        if (owner == this || owner != null && owner.getVehicle() == this) return false;
+        if (missile instanceof VlsMissileEntity && owner == null) return false;
+        String target = missile.getTargetUUID();
+        if (this.getStringUUID().equals(target)) return true;
+        for (Entity p : this.getPassengers()) {
+            if (p.getStringUUID().equals(target)) return true;
+        }
         Vec3 vel = missile.getDeltaMovement();
-        if (vel.lengthSqr() < 0.01) return false; // stationary / just spawned
+        if (vel.lengthSqr() < 0.01) return false;
         Vec3 toShip = this.position().subtract(missile.position());
-        double dot = vel.normalize().dot(toShip.normalize());
-        return dot > HEADING_THRESHOLD;
+        if (toShip.length() > HEADING_RANGE) return false;
+        return vel.normalize().dot(toShip.normalize()) > HEADING_THRESHOLD;
     }
 
-    private int countNearbyMissiles(Level level) {
-        return level.getEntitiesOfClass(MissileProjectile.class,
-                this.getBoundingBox().inflate(INTERCEPT_RANGE), e -> true).size();
-    }
+    // ── ESSM launch (automatic defence) ─────────────────────────────────────
 
-    // ── ESSM launch ─────────────────────────────────────────────────────────
+    /**
+     * Fires one ESSM at the threat the same way the driver would: from the next loaded ESSM cell
+     * (launch position ammo - 1), using up a round and opening that cell's hatch on the clients.
+     */
+    private boolean launchEssm(MissileProjectile target) {
+        GunData data = this.getGunData(WEAPON_ESSM);
+        if (data == null || data.reloading()) return false;
+        int ammo = this.getAmmo(data);
+        var cells = data.get(GunProp.SHOOT_POS).getPositions();
+        if (ammo <= 0 || cells.isEmpty()) return false;
+        int index = Math.min(ammo - 1, cells.size() - 1);
+        Vec3 cell = cells.get(index);
+        Vector4d world = VehicleVecUtils.transformPosition(this.getTransformFromString("Vehicle", 1f), cell.x, cell.y, cell.z);
 
-    private void launchEssm(MissileProjectile target) {
-        Rim162MissileEntity rim162 = new Rim162MissileEntity(ModEntities.RIM_162.get(), this.level());
+        Rim162MissileEntity essm = new Rim162MissileEntity(ModEntities.RIM_162.get(), this.level());
+        essm.setPos(world.x, world.y, world.z);
+        essm.setOwner(this);
+        essm.setTargetUuid(target.getStringUUID());
+        essm.setDamage(data.get(GunProp.DAMAGE).floatValue());
+        essm.setExplosionDamage(data.get(GunProp.EXPLOSION_DAMAGE).floatValue());
+        essm.setExplosionRadius(data.get(GunProp.EXPLOSION_RADIUS).floatValue());
+        essm.setDeltaMovement(new Vec3(0, data.get(GunProp.VELOCITY), 0));
+        this.level().addFreshEntity(essm);
 
-        // Random VLS cell position on deck
-        double spawnX = this.getX() + (this.random.nextDouble() - 0.5) * VLS_SPREAD;
-        double spawnY = this.getY() + DECK_Y + 0.3;
-        double spawnZ = this.getZ() + (this.random.nextDouble() - 0.5) * VLS_SPREAD;
-        rim162.setPos(spawnX, spawnY, spawnZ);
-
-        rim162.setOwner(this);
-        rim162.setTargetUuid(target.getUUID().toString());
-
-        rim162.setDamage(150f);
-        rim162.setExplosionDamage(60f);
-        rim162.setExplosionRadius(6f);
-
-        // Initial launch: clear the superstructure, bias toward threat
-        Vec3 toTarget = target.position().subtract(rim162.position()).normalize();
-        double launchY = Math.max(0.7, toTarget.y + 0.4);
-        rim162.shoot(toTarget.x * 0.4, launchY, toTarget.z * 0.4, 10.0f, 0.5f);
-
-        this.level().addFreshEntity(rim162);
+        data.ammo.set(ammo - 1);
+        MinecraftUtil.sendPacketToTrackingEntity(this,
+                new VehicleShootClientMessage(this.getUUID(), this.getUUID(), index, WEAPON_ESSM));
+        this.level().playSound(null, world.x, world.y, world.z, SoundEvents.FIREWORK_ROCKET_LAUNCH,
+                SoundSource.HOSTILE, 3.0f, 0.8f);
+        return true;
     }
 }

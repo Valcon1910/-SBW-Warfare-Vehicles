@@ -8,11 +8,12 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 /**
  * Draws the missile with SBW's Bedrock projectile renderer
- * (models/bedrock/projectile/ and textures/bedrock/projectile/), scaled up as before.
+ * (models/bedrock/projectile/ and textures/bedrock/projectile/). The model is built at game size
+ * (tools/missiles/build_missiles.py), so no extra scale.
  */
 public class Rim174MissileRenderer extends BasicProjectileRenderer<Rim174MissileEntity> {
 
-    private static final float SCALE = 2.5f;
+    private static final float SCALE = 1.0f;
 
     public Rim174MissileRenderer(EntityRendererProvider.Context context) {
         super(context);

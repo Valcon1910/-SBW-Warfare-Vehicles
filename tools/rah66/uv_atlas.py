@@ -54,10 +54,13 @@ class Chart:
 
 
 class Atlas:
-    def __init__(self, width, height, density, metric=None, painted=None):
+    def __init__(self, width, height, density, metric=None, painted=None, align=False):
         """``metric`` maps a geo-px position to the painter's metre frame (x side, y up, z aft);
-        ``painted`` is the set of materials that get their own painted charts."""
+        ``painted`` is the set of materials that get their own painted charts; ``align`` puts
+        every chart's texels on one world grid, so lines painted across coplanar charts meet
+        without a 1-texel step at the chart borders."""
         self.W, self.H, self.D = width, height, density
+        self.align = align
         self._metric = metric or _metric
         self.painted = painted or PAINTED
         self.charts = []
@@ -149,10 +152,16 @@ class Atlas:
         if ev[1] < -1e-6 or (abs(ev[1]) <= 1e-6 and ev[2] < 0):
             ev = (-ev[0], -ev[1], -ev[2])
         p0 = next(iter(pts.values()))
+        if self.align:                     # the plane's closest point to the origin: s, t absolute
+            k = _dot(p0, n)
+            p0 = (n[0] * k, n[1] * k, n[2] * k)
         st = {pi: (_dot(_sub(p, p0), eu), _dot(_sub(p, p0), ev)) for pi, p in pts.items()}
         ss = [v[0] for v in st.values()]
         ts = [v[1] for v in st.values()]
         smin, smax, tmin, tmax = min(ss), max(ss), min(ts), max(ts)
+        if self.align:
+            smin = math.floor(smin * self.D) / self.D
+            tmin = math.floor(tmin * self.D) / self.D
         if (smax - smin) * self.D < 2.0 or (tmax - tmin) * self.D < 2.0:
             return None
         c = Chart(bone, mat)
