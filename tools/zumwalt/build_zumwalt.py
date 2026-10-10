@@ -342,7 +342,7 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-TOWER_CHAMFER = 1.1              # narrow corner faces between the front/aft faces and the sides (photos)
+TOWER_CHAMFER = 4.0              # wide corner faces, constant width deck to roof, between the front/aft faces and the sides (photos)
 CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
 CROWN_IN = 1.5                   # how far that wall steps the roof edge in
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
