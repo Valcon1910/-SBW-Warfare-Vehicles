@@ -14,7 +14,9 @@ public final class DockStatusLine {
     @Nullable
     public static String text(VehicleEntity heli) {
         if (!ZumwaltEntity.isHelicopter(heli)) return null;
-        if (ZumwaltEntity.findDockingShip(heli) != null) return "DOCKING...";
+        if (ZumwaltEntity.findDockingShip(heli) != null) {
+            return "DOCKING... [" + ModKeyMappings.RELEASE_DECOY.getKey().getDisplayName().getString() + "] CANCEL";
+        }
         if (ZumwaltEntity.findDockableShip(heli) != null) {
             return "DOCK WITH ZUMWALT [" + ModKeyMappings.RELEASE_DECOY.getKey().getDisplayName().getString() + "]";
         }

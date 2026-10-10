@@ -532,6 +532,9 @@ def build():
         # right sill. Bones ending in "Glass" are drawn in the addon's late translucent pass.
         bone("canopy", "root"),
         bone("canopy_fairing", "canopy", mesh=ck.build_rear_fairing(M, loft)),
+        # fixed windscreen glazing ahead of the pilot's hood (a glass bone, so it is drawn in the
+        # late pass and frosts over in stealth like the hood glass)
+        bone("move_windscreenGlass", "canopy", mesh=ck.windscreen_glass(M)),
     ] + hood_bones(M, "Front", ck.FRONT, ck.DIVIDER) \
       + hood_bones(M, "Rear", ck.DIVIDER, ck.REAR) + [
 

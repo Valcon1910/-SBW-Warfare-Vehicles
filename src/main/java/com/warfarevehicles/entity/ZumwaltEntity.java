@@ -750,7 +750,22 @@ public class ZumwaltEntity extends VehicleEntity {
         return null;
     }
 
-    /** Called from the helicopter's flare key (VehicleEntityDockMixin): starts docking if possible. */
+    /**
+     * The helicopter's flare key (VehicleEntityDockMixin, RAH66Entity): cancels a docking in
+     * progress, otherwise starts one if a ship with a free pad is near. Returns true if it did
+     * either (the key is then used up).
+     */
+    public static boolean toggleDocking(VehicleEntity heli) {
+        if (heli.level().isClientSide()) return false;
+        ZumwaltEntity docking = findDockingShip(heli);
+        if (docking != null) {
+            docking.entityData.set(DOCKING_UUID, "");         // pilot takes back control where it is
+            return true;
+        }
+        return tryStartDocking(heli);
+    }
+
+    /** Starts docking if a ship with a free pad is near (server side). */
     public static boolean tryStartDocking(VehicleEntity heli) {
         if (heli.level().isClientSide()) return false;
         ZumwaltEntity ship = findDockableShip(heli);

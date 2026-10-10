@@ -99,9 +99,16 @@ public class RAH66Entity extends VehicleEntity {
         stealthDataDefined = true;
     }
 
-    /** Activates stealth if it is off cooldown. Server side only. */
+    /** Below this fraction of max health the damaged RAM coating can't hide the aircraft. */
+    public static final float STEALTH_MIN_HEALTH = 0.3f;
+
+    public boolean stealthDamaged() {
+        return this.getHealth() < STEALTH_MIN_HEALTH * this.getMaxHealth();
+    }
+
+    /** Activates stealth if it is off cooldown and the airframe isn't too damaged. Server side only. */
     public boolean activateStealth() {
-        if (this.level().isClientSide() || getStealthCooldown() > 0) return false;
+        if (this.level().isClientSide() || getStealthCooldown() > 0 || stealthDamaged()) return false;
         this.entityData.set(STEALTH_TICKS, STEALTH_DURATION);
         this.entityData.set(STEALTH_COOLDOWN, STEALTH_COOLDOWN_TICKS);
         this.entityData.set(STEALTH, true);
@@ -153,6 +160,11 @@ public class RAH66Entity extends VehicleEntity {
         shutDownWhenLanded();
         if (this.level().isClientSide()) return;
         int ticks = getStealthTicks();
+        if (ticks > 0 && stealthDamaged() && !this.level().isClientSide()) {   // damage breaks stealth
+            this.entityData.set(STEALTH_TICKS, 0);
+            this.entityData.set(STEALTH, false);
+            ticks = 0;
+        }
         if (ticks > 0) {
             this.entityData.set(STEALTH_TICKS, ticks - 1);
             if (ticks == 1) this.entityData.set(STEALTH, false);
@@ -207,8 +219,9 @@ public class RAH66Entity extends VehicleEntity {
     @Override
     public void processInput(short keys) {
         boolean decoyPressed = (keys & 0x40) != 0 && !decoyInputDown();
-        // near a Zumwalt with a free helipad the flare key docks instead of switching stealth on
-        boolean docking = decoyPressed && !level().isClientSide() && ZumwaltEntity.tryStartDocking(this);
+        // near a Zumwalt with a free helipad the flare key docks (or cancels docking) instead of
+        // switching stealth on
+        boolean docking = decoyPressed && !level().isClientSide() && ZumwaltEntity.toggleDocking(this);
         super.processInput(keys);
         if (decoyPressed && !docking && ZumwaltEntity.findDockingShip(this) == null) activateStealth();
     }

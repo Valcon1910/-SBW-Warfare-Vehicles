@@ -18,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.warfarevehicles.entity.RAH66Entity;
 import java.util.function.Function;
 
 /**
@@ -31,6 +32,9 @@ import java.util.function.Function;
  * show through them. Their texture's alpha sets how clear the glass is.
  */
 public final class GlassPass {
+
+    /** Layers of glass drawn over each other for the RAH-66's frosted stealth canopy. */
+    private static final int FROST_LAYERS = 20;
 
     private static final Map<VehicleModelInstance, int[]> GLASS_BONES = new WeakHashMap<>();
 
@@ -83,8 +87,15 @@ public final class GlassPass {
             if (!ancestorsVisible(instance, index)) continue;
             BoneState bone = instance.getBone(index);
             bone.visible = true;
-            instance.renderSingleBone(poseStack, index, buffer, quads, triangles, packedLight, OverlayTexture.NO_OVERLAY,
-                    1f, 1f, 1f, 1f, false);
+            // RAH-66 in stealth: the canopy goes frosted / near-opaque (stacked tinted layers;
+            // the glass alpha compounds), so the crew can't be seen through it
+            boolean frosted = vehicle instanceof RAH66Entity rah && rah.isStealthActive();
+            int layers = frosted ? FROST_LAYERS : 1;
+            float tint = frosted ? 0.62f : 1f;
+            for (int l = 0; l < layers; l++) {
+                instance.renderSingleBone(poseStack, index, buffer, quads, triangles, packedLight, OverlayTexture.NO_OVERLAY,
+                        tint, tint, tint * 0.95f, 1f, false);
+            }
             bone.visible = false;              // keep it out of the emissive pass
         }
     }
