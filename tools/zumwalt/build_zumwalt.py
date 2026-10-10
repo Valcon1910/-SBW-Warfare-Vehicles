@@ -342,36 +342,45 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 5.0, 1.2   # corner faces: wide at the deck, tapering toward the roof (photos)
+# corner faces (photos): very wide at the deck, flaring out of the tower in the lower section,
+# narrowing up the tower and running out to a sliver at the roof
+TOWER_CHAMFER_BOT, TOWER_CHAMFER_MID, TOWER_CHAMFER_TOP, TOWER_CHAMFER_CROWN = 6.5, 3.0, 1.2, 0.3
 CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
 CROWN_IN = 1.5                   # how far that wall steps the roof edge in
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
 
 
-def tower_ring(y, aft_chamfer=True, grow=0.0):
-    """Plan of the tower at height y above the deck: a rectangle with small corner chamfers,
-    front face raked aft, aft face (above the hangar roof) raked forward. ``grow`` widens it
-    (the overhanging lip at the hangar roof)."""
-    d_f = DH_FRONT + TOWER_FRONT_RAKE * y / TOWER_H - grow
+def tower_chamfer(y):
+    """Corner-face width at height y: flaring strongly in the lower section (deck to hangar
+    roof), tapering on up the tower to a narrow strip under the crown (photos)."""
+    if y <= HANGAR_H:
+        return TOWER_CHAMFER_BOT + (TOWER_CHAMFER_MID - TOWER_CHAMFER_BOT) * max(0.0, y) / HANGAR_H
+    t = (y - HANGAR_H) / (TOWER_H - CROWN_H - HANGAR_H)
+    return TOWER_CHAMFER_MID + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_MID) * min(1.0, t)
+
+
+def tower_ring(y, aft_chamfer=True, grow=0.0, inset=0.0, cf=None, rise=0.0):
+    """Plan of the tower at height y above the deck: a rectangle with corner faces, front face
+    raked aft, aft face (above the hangar roof) raked forward. ``grow`` widens it (the
+    overhanging lip at the hangar roof); ``inset``, ``cf`` and ``rise`` make the crown ring
+    (stepped in, its own corner width, raised to the roof)."""
+    d_f = DH_FRONT + TOWER_FRONT_RAKE * y / TOWER_H - grow + inset
     d_a = (TOWER_AFT if y <= HANGAR_H
-           else TOWER_AFT - TOWER_AFT_RAKE * (y - HANGAR_H) / (TOWER_H - HANGAR_H) + grow)
-    cf = TOWER_CHAMFER_BOT + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_BOT) * max(0.0, y) / TOWER_H
+           else TOWER_AFT - TOWER_AFT_RAKE * (y - HANGAR_H) / (TOWER_H - HANGAR_H) + grow) - inset
+    if cf is None:
+        cf = tower_chamfer(y)
     ca = cf if aft_chamfer else 0.0
-    wf, wa = dh_half_w(y, d_f + cf) + grow, dh_half_w(y, d_a - ca) + grow
-    h = DECK_H + y
+    wf = dh_half_w(y, d_f - inset + cf) + grow - inset
+    wa = dh_half_w(y, d_a + inset - ca) + grow - inset
+    h = DECK_H + y + rise
     return [P(d_f, h, wf - cf), P(d_f + cf, h, wf), P(d_a - ca, h, wa), P(d_a, h, wa - ca),
             P(d_a, h, -(wa - ca)), P(d_a - ca, h, -wa), P(d_f + cf, h, -wf), P(d_f, h, -(wf - cf))]
 
 
-def crown_ring(ring):
-    """The roof edge: ``ring`` (model px points, the top of the main faces) stepped in by
-    CROWN_IN on every side and raised CROWN_H to the roof."""
-    z0 = min(p[2] for p in ring)
-    z1 = max(p[2] for p in ring)
-    mid = (z0 + z1) / 2
-    step = CROWN_IN * PX
-    return [[p[0] - math.copysign(step, p[0]), p[1] + CROWN_H * PX, p[2] + (step if p[2] < mid else -step)]
-            for p in ring]
+def crown_ring():
+    """The roof edge: the top of the main faces stepped in by CROWN_IN on every side, raised
+    CROWN_H, with the corner faces running on to a point-like strip so they meet the roof flush."""
+    return tower_ring(TOWER_H - CROWN_H, inset=CROWN_IN, cf=TOWER_CHAMFER_CROWN, rise=CROWN_H)
 
 
 def tower_d_front(y):
@@ -400,7 +409,7 @@ def build_deckhouse():
     lower = [tower_ring(0.0, False), tower_ring(HANGAR_H, False)]
     loft_rings(m, lower, cap_top=False)
     lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H - CROWN_H)
-    crown = crown_ring(top)
+    crown = crown_ring()
     ref = centroid(top + lower[1])
     # lip: the horizontal underside of the overhang, from the lower walls out to the upper ones
     for j in (range(8) if TOWER_LIP > 0 else ()):
