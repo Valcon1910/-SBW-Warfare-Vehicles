@@ -124,7 +124,7 @@ def missile(name, ammo, icon, projectile, magazine, reload, damage, expl, radius
     w = {"AmmoType": ammo, "Icon": icon, "DefaultFireMode": "Semi", "AvailableFireModes": "Semi",
          "Magazine": magazine, "EmptyReloadTime": reload, "Projectile": projectile, "Name": name,
          "Damage": damage, "ExplosionDamage": expl, "ExplosionRadius": radius, "Velocity": velocity,
-         "RPM": rpm, "ProjectileLife": life, "DefaultZoom": 2}
+         "RPM": rpm, "ProjectileLife": life, "DefaultZoom": 1.4}
     if seek_info:
         w["SeekWeaponInfo"] = seek_info
     w["ShootPos"] = {"Transform": "Vehicle", "ShootPositionForHud": CAM_BRIDGE, "Positions": cells,

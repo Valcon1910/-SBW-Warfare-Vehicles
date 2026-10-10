@@ -538,6 +538,26 @@ public class ZumwaltEntity extends VehicleEntity {
         return mountFor(w) != null ? getShootVec(w, pt) : super.getShootVec(entity, pt);
     }
 
+    // ── Driver camera ───────────────────────────────────────────────────────
+    // Right-click (zoom) with the missiles keeps the third-person view round the ship (SBW would
+    // jump to the fixed bridge camera, inside the tower); only the field of view narrows a little.
+
+    @Override
+    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public net.minecraft.world.phys.Vec2 getCameraRotation(float partialTicks, Player player, boolean zoom, boolean isFirstPerson) {
+        return super.getCameraRotation(partialTicks, player, zoom && !thirdPersonZoom(player, isFirstPerson), isFirstPerson);
+    }
+
+    @Override
+    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public Vec3 getCameraPosition(float partialTicks, Player player, boolean zoom, boolean isFirstPerson) {
+        return super.getCameraPosition(partialTicks, player, zoom && !thirdPersonZoom(player, isFirstPerson), isFirstPerson);
+    }
+
+    private boolean thirdPersonZoom(Player player, boolean isFirstPerson) {
+        return !isFirstPerson && this.getSeatIndex(player) == SEAT_DRIVER;
+    }
+
     // ── Missiles ────────────────────────────────────────────────────────────
 
     @Override

@@ -192,7 +192,7 @@
       "Velocity": 0.35,
       "RPM": 300,
       "ProjectileLife": 200,
-      "DefaultZoom": 2,
+      "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
         "SeekDirection": "Default",
         "SeekRange": 160,
@@ -270,7 +270,7 @@
       "Velocity": 0.35,
       "RPM": 40,
       "ProjectileLife": 400,
-      "DefaultZoom": 2,
+      "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
         "SeekDirection": "Default",
         "SeekRange": 320,
@@ -328,7 +328,7 @@
       "Velocity": 0.3,
       "RPM": 60,
       "ProjectileLife": 1200,
-      "DefaultZoom": 2,
+      "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
         "SeekDirection": "Default",
         "SeekRange": 400,
@@ -386,7 +386,7 @@
       "Velocity": 0.3,
       "RPM": 6,
       "ProjectileLife": 600,
-      "DefaultZoom": 2,
+      "DefaultZoom": 1.4,
       "ShootPos": {
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
