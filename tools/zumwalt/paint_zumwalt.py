@@ -183,40 +183,51 @@ def flight_deck(g):
 LOUVRE = np.array([62, 66, 70], float)
 
 
+WIN_Y0, WIN_Y1 = 16.0, 17.5      # bridge window row (height above the deck)
+WIN_PITCH, WIN_W = 1.45, 1.05    # pane spacing / width round the tower
+WIN_REACH = 2.6                  # how far the row runs back along the sides
+
+
+def bridge_windows(g, col, lines, s_round, above, half):
+    """Separate framed bridge windows: dark glass with a sky reflection grading up the pane,
+    a light frame round each, a shallow darker recess strip behind the whole row, and the row
+    stepping round the corner so the last panes sit on the side walls."""
+    reach = half + WIN_REACH
+    row = (above > WIN_Y0 - 0.3) & (above < WIN_Y1 + 0.3) & (s_round < reach)
+    col[row] *= 0.86                                     # recess strip
+    k = np.floor(s_round / WIN_PITCH)
+    off = s_round - k * WIN_PITCH - (WIN_PITCH - WIN_W) / 2   # position within the pane
+    pane = row & (above > WIN_Y0) & (above < WIN_Y1) & (off > 0) & (off < WIN_W) & (k * WIN_PITCH + WIN_PITCH <= reach + 0.3)
+    frac = np.clip((above - WIN_Y0) / (WIN_Y1 - WIN_Y0), 0, 1)
+    glass = WINDOW + (np.array([78, 92, 104], float) - WINDOW) * (frac ** 1.6)[..., None]
+    col[pane] = glass[pane]
+    inner = pane & (off > 0.08) & (off < WIN_W - 0.08) & (above > WIN_Y0 + 0.08) & (above < WIN_Y1 - 0.08)
+    col[pane & ~inner] = HAZE * 0.7                      # pane frames
+    col[inner & (off > 0.12) & (off < 0.2) & (frac > 0.25) & (frac < 0.7)] *= 1.25   # glint
+    lines |= straight(g, g.y, bz.DECK_H + WIN_Y1 + 0.3, s_round < reach)
+    lines |= straight(g, g.y, bz.DECK_H + WIN_Y0 - 0.3, s_round < reach)
+    return col, lines
+
+
 def deckhouse(g):
-    """Wide bridge window band across the front, panel framing, side doors and hatches,
-    exhaust grilles high on the aft sides of the tower."""
+    """Bridge windows round the front, panel framing, side doors and hatches, exhaust grilles
+    high on the aft sides of the tower, roof plating and the aft block's louvres."""
     x, y, z, n = g.x, g.y, g.z, g.n
     col = finish(g, HAZE * 1.04)
     lines = np.zeros(x.shape, bool)
     above = y - bz.DECK_H
-    if n[2] < -0.3:                                      # forward faces: the bridge window band
-        y0, y1 = 15.9, 18.1
-        half = bz.dh_half_w(17.0, bz.tower_d_front(17.0)) + bz.TOWER_LIP   # front face half-width
-        band = (above > y0) & (above < y1) & (np.abs(x) < half)
-        frac = np.clip((above - y0) / (y1 - y0), 0, 1)
-        glass = WINDOW + (np.array([70, 84, 96], float) - WINDOW) * (frac ** 2)[..., None]   # sky reflection
-        col[band] = glass[band]
-        pane = 1.25
-        mull = np.abs(((x + half) % pane) - pane / 2) > pane / 2 - 0.09
-        col[band & mull] = HAZE * 0.55                   # mullions
-        wiper = band & (np.abs(((x + half) % pane) - pane * 0.5) < 0.04) & (above > y0 + 0.1) & (above < y0 + 0.9)
-        col[wiper] = np.array([20, 22, 24], float)
-        eyebrow = (above >= y1) & (above < y1 + 0.35) & (np.abs(x) < half + 0.2)
-        col[eyebrow] *= 0.62                             # sun visor / eyebrow
-        sill = (above > y0 - 0.25) & (above <= y0) & (np.abs(x) < half + 0.2)
-        col[sill] *= 0.8
-        lines |= straight(g, y, bz.DECK_H + y1 + 0.35, np.abs(x) < half + 0.2)
-        lines |= straight(g, y, bz.DECK_H + y0 - 0.25, np.abs(x) < half + 0.2)
-    if abs(n[0]) > 0.6:                                  # sides: the window band wraps round
-        y0, y1 = 15.9, 18.1
+    # bridge windows: a row of separate framed panes high on the front face that carries on
+    # round the corners onto the sides; s runs round the tower from the centreline
+    half = bz.dh_half_w(17.0, bz.tower_d_front(17.0)) + bz.TOWER_LIP      # front face half-width
+    s_round = None
+    if n[2] < -0.3:
+        s_round = np.abs(x)
+    elif abs(n[0]) > 0.6:
         lead = z - (bz.DH_FRONT + bz.TOWER_FRONT_RAKE * above / bz.TOWER_H - bz.TOWER_LIP)
-        band = (above > y0) & (above < y1) & (lead < 1.9)
-        frac = np.clip((above - y0) / (y1 - y0), 0, 1)
-        glass = WINDOW + (np.array([70, 84, 96], float) - WINDOW) * (frac ** 2)[..., None]
-        col[band] = glass[band]
-        col[band & (np.abs(lead - 0.95) < 0.08)] = HAZE * 0.55          # mullion
-        col[(above >= y1) & (above < y1 + 0.35) & (lead < 2.1)] *= 0.62
+        s_round = half + np.maximum(lead, 0) + np.where(lead < 0, 99.0, 0.0)
+    if s_round is not None:
+        col, lines = bridge_windows(g, col, lines, s_round, above, half)
+    if abs(n[0]) > 0.6:                                  # sides
         for d0 in (96.0, 118.0, 134.0):                  # doors at deck level
             box = (z > d0) & (z < d0 + 1.4) & (above > 0.2) & (above < 2.3)
             edge = box & ~((z > d0 + 0.17) & (z < d0 + 1.23) & (above > 0.37) & (above < 2.13))
@@ -227,6 +238,21 @@ def deckhouse(g):
         grille = (z > 114.5) & (z < 120.5) & (above > 14.5) & (above < 18.5)   # exhaust grilles
         col[grille] = LOUVRE
         col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
+    if n[1] > 0.9:                                       # roofs (hangar roof, tower roof, aft block)
+        for d in np.arange(bz.DH_FRONT, bz.DH_AFT, 3.0):
+            lines |= straight(g, z, d)
+        for w in (-4.5, -1.5, 1.5, 4.5):
+            lines |= straight(g, x, w)
+        walk = np.abs(x) < 1.1                           # non-skid walkway down the middle
+        col[walk] = col[walk] * 0.82
+        dots = (np.abs(((z * 2.0) % 1.0) - 0.5) < 0.06) & (np.abs(((x * 2.0) % 1.0) - 0.5) < 0.06) & ~walk
+        col[dots & (above < bz.HANGAR_H + 0.5)] *= 0.7   # tie-down studs on the hangar roof
+        for d0, w0 in ((132.0, 2.5), (132.0, -3.5), (124.0, 2.0)):   # roof hatches
+            hb = (z > d0) & (z < d0 + 1.2) & (x > w0) & (x < w0 + 1.0)
+            lines |= hb & ~((z > d0 + 0.12) & (z < d0 + 1.08) & (x > w0 + 0.12) & (x < w0 + 0.88))
+    if abs(n[0]) > 0.5 and bz.HANGAR_H + 0.3 < above.mean() < bz.HANGAR_H + 2.4 and z.mean() > bz.DH_AFT - 12.0:
+        lou = (above > bz.HANGAR_H + 0.7) & (above < bz.HANGAR_H + 1.9)          # aft block: louvres
+        col[lou & ((above * 4.0) % 1.0 < 0.35)] *= 0.62
     if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
         for lvl in (3.0, 6.0, bz.HANGAR_H - 0.6, 12.0, 15.0, 18.0):
             lines |= straight(g, y, bz.DECK_H + lvl)
@@ -249,6 +275,22 @@ def gun(g):
     if n[2] > 0.5:                                       # rear face: access door
         door = (np.abs(x) < 0.7) & (above > 0.6) & (above < 2.4)
         col[door & ~((np.abs(x) < 0.58) & (above > 0.72) & (above < 2.28))] *= 0.6
+    return col
+
+
+def mk46(g):
+    """Mk 46 gun house: panel edges, the sight window, louvres on the drum housing."""
+    x, y, z, n = g.x, g.y, g.z, g.n
+    col = finish(g, HAZE * 1.0)
+    col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.75
+    above = y - bz.MK46_ROOF
+    if n[2] > 0.5:                                       # rear: drum housing louvres
+        col[((above * 5.0) % 1.0 < 0.3) & (above > 0.45) & (above < 0.95)] *= 0.6
+    if abs(n[0]) > 0.8:                                  # cheeks: sight window on the pod
+        win = (np.abs(z - (bz.MK46_D - 0.3)) < 0.18) & (above > 1.0) & (above < 1.3)
+        col[win] = WINDOW
+    if n[1] > 0.8:                                       # roof seams
+        col[(np.abs(z - bz.MK46_D) < 0.03)] *= 0.75
     return col
 
 
@@ -308,6 +350,8 @@ def shader_for(bone):
         return deckhouse
     if bone.startswith("turret"):
         return gun
+    if bone in ("move_mk46L", "move_mk46R"):
+        return mk46
     if bone == "deckhouse_arrays":
         return arrays
     if bone in ("hangar", "boatBay", "cps"):

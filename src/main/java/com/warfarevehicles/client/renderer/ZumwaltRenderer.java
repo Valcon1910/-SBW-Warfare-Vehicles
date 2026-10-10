@@ -74,6 +74,9 @@ public class ZumwaltRenderer extends BasicVehicleRenderer {
             BoneState barrel = instance.getBone(m.pitchBone());
             if (barrel != null) barrel.rotation.rotationX((float) Math.toRadians(ship.getMountElev(i, partialTicks)));
         }
+        // surface-search radar plate on the mast turns while the radar is on
+        BoneState plate = instance.getBone("move_radarPlate");
+        if (plate != null) plate.rotation.rotationY((float) Math.toRadians(ship.getRadarAngle(partialTicks)));
         // the stern door folds down into a ramp
         BoneState stern = instance.getBone("move_sternDoor");
         if (stern != null) stern.rotation.rotationX((float) Math.toRadians(STERN_DOOR_DEG) * ship.getSternDoor(partialTicks));

@@ -167,6 +167,27 @@ public class ZumwaltEntity extends VehicleEntity {
 
     public ZumwaltEntity(EntityType<?> type, Level level) {
         super(type, level);
+        for (int i = 0; i < MOUNTS.length; i++) {
+            mountYaw[i] = mountYawO[i] = restYaw(MOUNTS[i]);
+        }
+    }
+
+    /** Where a mount points with nobody on it: the Mk 46 mounts on the hangar roof face aft. */
+    private static float restYaw(Mount m) {
+        return m.weapon().startsWith("Mk46") ? 180f : 0f;
+    }
+
+    /** The radar runs whenever someone is at the helm and the ship has power, moving or not. */
+    public boolean isRadarActive() {
+        return !this.isWreck() && this.getNthEntity(SEAT_DRIVER) != null && this.getEnergy() > 0;
+    }
+
+    /** Rotating radar plate on the mast: spins up while the radar is on, coasts down when off. */
+    private float radarAngle, radarAngleO, radarSpin;
+    private static final float RADAR_RPM_DEG_PER_TICK = 9f;    // 27 rpm
+
+    public float getRadarAngle(float pt) {
+        return Mth.lerp(pt, radarAngleO, radarAngle);
     }
 
     public ZumwaltEntity(Level level, double x, double y, double z) {
@@ -209,6 +230,13 @@ public class ZumwaltEntity extends VehicleEntity {
             sternDoorO = sternDoor;
             sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
             tickMounts();
+            radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
+            radarAngleO = radarAngle;
+            radarAngle += radarSpin;
+            if (radarAngle > 360f) {
+                radarAngle -= 360f;
+                radarAngleO -= 360f;
+            }
             return;
         }
         if (--scanTick <= 0) {
@@ -417,7 +445,11 @@ public class ZumwaltEntity extends VehicleEntity {
             mountYawO[i] = mountYaw[i];
             mountElevO[i] = mountElev[i];
             Entity gunner = this.getNthEntity(m.seat());
-            if (gunner == null) continue;
+            if (gunner == null) {                          // unmanned: back to the rest position
+                mountYaw[i] = Mth.wrapDegrees(mountYaw[i] + Mth.clamp(Mth.wrapDegrees(restYaw(m) - mountYaw[i]), -m.yawSpeed(), m.yawSpeed()));
+                mountElev[i] += Mth.clamp(-mountElev[i], -m.pitchSpeed(), m.pitchSpeed());
+                continue;
+            }
             float wantYaw = Mth.clamp(Mth.wrapDegrees(gunner.getYHeadRot() - this.getYRot()), -m.yawLimit(), m.yawLimit());
             float wantElev = Mth.clamp(-gunner.getXRot(), m.minElev(), m.maxElev());
             float yaw = mountYaw[i];

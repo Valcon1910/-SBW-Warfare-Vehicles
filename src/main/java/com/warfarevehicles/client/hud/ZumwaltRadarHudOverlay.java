@@ -40,14 +40,13 @@ public class ZumwaltRadarHudOverlay {
         if (mc.player == null || mc.level == null) return;
 
         Entity vehicle = mc.player.getVehicle();
-        if (!(vehicle instanceof ZumwaltEntity)) return;
+        if (!(vehicle instanceof ZumwaltEntity ship)) return;
 
         long nowNanos = System.nanoTime();
         float deltaSec = Math.min((nowNanos - lastFrameNanos) / 1_000_000_000f, 0.1f);
         lastFrameNanos = nowNanos;
 
-        float power = ((VehicleEntity) vehicle).getEntityData().get(VehicleEntity.POWER);
-        boolean powered = power > 0f;
+        boolean powered = ship.isRadarActive();       // helm manned and power left, moving or not
         if (powered) {
             radarAlpha = Math.min(1f, radarAlpha + deltaSec * 3f);
         } else {

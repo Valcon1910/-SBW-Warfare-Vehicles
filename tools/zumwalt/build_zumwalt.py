@@ -317,7 +317,7 @@ HANGAR_H = 9.0                    # hangar roof above the deck
 TOWER_H = 21.0                    # tower roof above the deck (photos: ~2.4x the freeboard)
 TOWER_AFT = 128.0                 # tower meets the hangar block here (at the hangar roof)
 LOWER_SLOPE = math.radians(10.0)  # deckhouse sides up to the hangar roof (same as the hull)
-UPPER_SLOPE = math.radians(12.0)  # tower sides above it lean in more (photos)
+UPPER_SLOPE = LOWER_SLOPE         # one straight slope from the deck to the tower roof (photos)
 
 
 HANGAR_DOOR_W = 3.6              # half-width of the hangar door (7.2 m: the open leaves must fit the wall pockets)
@@ -338,7 +338,7 @@ def dh_half_w(y, d=None):
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
 TOWER_CHAMFER = 0.35             # the tower's corners are nearly sharp (photos): clean trapezoid faces
-TOWER_LIP = 0.3                  # the upper tower overhangs the lower walls at hangar-roof height
+TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
 
 
 def tower_ring(y, aft_chamfer=True, grow=0.0):
@@ -370,15 +370,9 @@ def outward(quad, ref):
     return quad
 
 
-# SPY-3 array faces (flush square panels, photos): (ring edge, u0, u1, v0, v1) on the upper tower
-# between the lip and the roof. Edge 7 = front face, 1 / 5 = port / starboard sides, 3 = aft face.
-SPY_PANELS = ((7, 0.56, 0.86, 0.12, 0.50),
-              (1, 0.08, 0.30, 0.16, 0.56), (5, 0.70, 0.92, 0.16, 0.56),
-              (3, 0.30, 0.62, 0.10, 0.44))
-# small square apertures scattered over the faces (photos): (edge, u0, u1, v0, v1)
-APERTURES = ((7, 0.18, 0.26, 0.30, 0.38), (7, 0.36, 0.42, 0.18, 0.24),
-             (1, 0.40, 0.46, 0.30, 0.36), (1, 0.58, 0.68, 0.62, 0.70), (1, 0.82, 0.86, 0.22, 0.30),
-             (5, 0.54, 0.60, 0.30, 0.36), (5, 0.32, 0.42, 0.62, 0.70), (5, 0.14, 0.18, 0.22, 0.30))
+# The tower faces are kept flush: no inset array panels or apertures (asked for a flush look).
+SPY_PANELS = ()
+APERTURES = ()
 
 
 def build_deckhouse():
@@ -390,7 +384,7 @@ def build_deckhouse():
     lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H)
     ref = centroid(top + lower[1])
     # lip: the horizontal underside of the overhang, from the lower walls out to the upper ones
-    for j in range(8):
+    for j in (range(8) if TOWER_LIP > 0 else ()):
         k = (j + 1) % 8
         m.face(*outward([lower[1][j], lower[1][k], lip1[k], lip1[j]], [ref[0], ref[1] + 1e4, ref[2]]))
     # upper tower faces; the panelled faces are built from insets
@@ -475,7 +469,7 @@ def build_mast():
     cap = [[P(MAST_D - 3.2, y0, 2.0), P(MAST_D + 3.2, y0, 2.0), P(MAST_D + 3.2, y0, -2.0), P(MAST_D - 3.2, y0, -2.0)],
            [P(MAST_D - 2.4, y0 + 1.4, 1.3), P(MAST_D + 2.4, y0 + 1.4, 1.3), P(MAST_D + 2.4, y0 + 1.4, -1.3), P(MAST_D - 2.4, y0 + 1.4, -1.3)]]
     loft_rings(m, cap)
-    prism_y(m, MAST_D, 0.0, y0 + 1.4, y0 + 9.0, 0.22, 0.12)          # tapering pole
+    prism_y(m, MAST_D, 0.0, y0 + 1.4, y0 + RADAR_PLATE_Y - 0.6, 0.22, 0.14)   # tapering pole
     box(m, MAST_D - 0.1, MAST_D + 0.1, y0 + 6.2, y0 + 6.4, -1.6, 1.6)    # yard
     for w in (-1.5, 1.5):                                               # whip antennas
         box(m, MAST_D - 0.04, MAST_D + 0.04, y0 + 6.4, y0 + 8.0, w - 0.04, w + 0.04)
@@ -484,23 +478,29 @@ def build_mast():
     return m
 
 
-SATCOM_D = (112.0, 104.0)        # side SATCOM domes on pedestals (aft one higher, photos)
-SATCOM_Y = (17.8, 15.6)
+RADAR_PLATE_Y = 9.6              # rotating radar plate on top of the mast pole (above the roof)
 
 
 def build_radomes():
-    """White radomes: one on the tower roof, a SATCOM dome on a pedestal out of each upper side."""
+    """White radome on the tower roof."""
     m = Mesh()
-    y0 = DECK_H + TOWER_H
-    dome(m, 103.0, y0 + 0.9, 0.0, 1.6)
-    for side in (1, -1):
-        for d, y in zip(SATCOM_D, SATCOM_Y):
-            wall = dh_half_w(y, d) + TOWER_LIP
-            out = wall + 1.3
-            h = DECK_H + y
-            # pedestal: a short raked arm out of the wall, then the dome on top
-            box(m, d - 0.35, d + 0.35, h - 1.6, h, *sorted((side * (wall - 0.4), side * out)))
-            dome(m, d, h, side * out, 0.75)
+    dome(m, 103.0, DECK_H + TOWER_H + 0.9, 0.0, 1.6)
+    return m
+
+
+def build_radar_plate():
+    """Rotating surface-search radar plate on the mast top (local to move_radarPlate, which turns
+    about the pole axis while the radar is on): a short pedestal and a flat, slightly tilted
+    rectangular array with a back frame."""
+    m = Mesh()
+    y = DECK_H + TOWER_H + RADAR_PLATE_Y
+    prism_y(m, MAST_D, 0.0, y - 0.6, y, 0.28, 0.22)                        # turning pedestal
+    lo, hi = y + 0.05, y + 1.05
+    t = 0.12                                                               # plate thickness
+    face = [[P(MAST_D - t, lo, -1.4), P(MAST_D + t, lo, -1.4), P(MAST_D + t, lo, 1.4), P(MAST_D - t, lo, 1.4)],
+            [P(MAST_D - t - 0.18, hi, -1.3), P(MAST_D + t - 0.18, hi, -1.3), P(MAST_D + t - 0.18, hi, 1.3), P(MAST_D - t - 0.18, hi, 1.3)]]
+    loft_rings(m, face, cap_bottom=True)
+    box(m, MAST_D + t, MAST_D + t + 0.18, lo + 0.2, hi - 0.25, -0.5, 0.5)  # back-end electronics box
     return m
 
 
@@ -792,18 +792,31 @@ MK46_ROOF = DECK_H + HANGAR_H
 
 
 def build_mk46_housing(w):
+    """Mk 46 Mod 2 gun weapon system: low turned base ring and an angular stealth gun house
+    with a raked front glacis and sloped sides, the EO sight pod on its outboard cheek and
+    the ammunition drum housing at the back (barrel bones point forward at yaw 0)."""
     m = Mesh()
-    y0, y1 = MK46_ROOF, MK46_ROOF + 1.3
-    base = [P(MK46_D - 1.5, y0, w - 1.2), P(MK46_D + 1.5, y0, w - 1.2), P(MK46_D + 1.5, y0, w + 1.2), P(MK46_D - 1.5, y0, w + 1.2)]
-    top = [P(MK46_D - 0.8, y1, w - 0.85), P(MK46_D + 1.2, y1, w - 0.85), P(MK46_D + 1.2, y1, w + 0.85), P(MK46_D - 0.8, y1, w + 0.85)]
-    loft_rings(m, [base, top])
+    y0 = MK46_ROOF
+    prism_y(m, MK46_D, w, y0, y0 + 0.28, 1.35, 1.3, n=12)                    # base ring
+    yb = y0 + 0.28
+    rings = [[P(MK46_D - 1.25, yb, w - 1.0), P(MK46_D + 1.45, yb, w - 1.0), P(MK46_D + 1.45, yb, w + 1.0), P(MK46_D - 1.25, yb, w + 1.0)],
+             [P(MK46_D - 1.05, yb + 0.55, w - 0.95), P(MK46_D + 1.45, yb + 0.55, w - 0.95), P(MK46_D + 1.45, yb + 0.55, w + 0.95), P(MK46_D - 1.05, yb + 0.55, w + 0.95)],
+             [P(MK46_D - 0.25, yb + 1.1, w - 0.7), P(MK46_D + 1.25, yb + 1.1, w - 0.7), P(MK46_D + 1.25, yb + 1.1, w + 0.7), P(MK46_D - 0.25, yb + 1.1, w + 0.7)]]
+    loft_rings(m, rings, cap_bottom=True)
+    out = 1 if w > 0 else -1                                                  # outboard cheek
+    box(m, MK46_D - 0.55, MK46_D + 0.35, yb + 0.55, yb + 1.2, *sorted((w + out * 0.92, w + out * 1.32)))   # EO sight pod
+    box(m, MK46_D - 0.5, MK46_D - 0.42, yb + 0.7, yb + 1.05, *sorted((w + out * 1.32, w + out * 1.36)))   # sight window frame
+    box(m, MK46_D + 1.45, MK46_D + 1.75, yb + 0.1, yb + 0.75, w - 0.6, w + 0.6)                          # drum housing
+    box(m, MK46_D + 0.2, MK46_D + 0.6, yb + 1.1, yb + 1.25, w - 0.25, w + 0.25)                         # roof hatch
     return m
 
 
 def build_mk46_barrel(w):
+    """Cradle and recoil sleeve of the 30 mm Bushmaster II (elevates about the trunnion)."""
     m = Mesh()
     y = MK46_ROOF + 0.75
-    prism_z(m, MK46_D - 0.9, MK46_D - 1.9, y, w, 0.22, n=8)      # shroud
+    box(m, MK46_D - 1.15, MK46_D - 0.85, y - 0.32, y + 0.32, w - 0.3, w + 0.3)   # mantlet block
+    prism_z(m, MK46_D - 1.15, MK46_D - 2.1, y, w, 0.2, 0.17, n=8)               # recoil sleeve
     return m
 
 
@@ -811,8 +824,11 @@ MK46_RECOIL = 0.25
 
 
 def build_mk46_tube(w):
+    """Barrel with its muzzle brake (recoils along the sleeve)."""
     m = Mesh()
-    prism_z(m, MK46_D - 1.9 + MK46_RECOIL + 0.05, MK46_D - 4.3, MK46_ROOF + 0.75, w, 0.10, n=8)
+    y = MK46_ROOF + 0.75
+    prism_z(m, MK46_D - 2.1 + MK46_RECOIL + 0.05, MK46_D - 4.1, y, w, 0.09, n=8)
+    prism_z(m, MK46_D - 4.1, MK46_D - 4.45, y, w, 0.14, n=8)                    # muzzle brake
     return m
 
 
@@ -1083,9 +1099,9 @@ def build():
     deckhouse, arrays, hangar = build_deckhouse()
     bones += [
         bone("deckhouse", "root", mesh=deckhouse),
-        bone("deckhouse_arrays", "deckhouse", mesh=arrays),
         bone("mast", "deckhouse", mesh=build_mast()),
         bone("radomes", "deckhouse", mesh=build_radomes()),
+        bone("move_radarPlate", "mast", pivot=P(MAST_D, DECK_H + TOWER_H + RADAR_PLATE_Y, 0.0), mesh=build_radar_plate()),
         bone("hull_sonar", "hull_underwater", mesh=build_sonar_bulge()),
     ]
     for side, tag in ((1, "L"), (-1, "R")):
