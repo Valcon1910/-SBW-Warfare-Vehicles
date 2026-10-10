@@ -535,7 +535,14 @@ public class ZumwaltEntity extends VehicleEntity {
     @Override
     public Vec3 getShootVec(Entity entity, float pt) {
         String w = this.getGunName(this.getSeatIndex(entity));
-        return mountFor(w) != null ? getShootVec(w, pt) : super.getShootVec(entity, pt);
+        if (mountFor(w) != null) return getShootVec(w, pt);
+        // the PVLS cells point straight up, so SBW's seeker (which looks along the shoot vector)
+        // would only lock overhead targets: the missiles seek along the driver's crosshair
+        if (driverAim != null && this.getSeatIndex(entity) == SEAT_DRIVER && isPvlsMissile(w)) {
+            Vec3 d = driverAim.subtract(entity.getEyePosition(pt));
+            if (d.lengthSqr() > 1e-6) return d.normalize();
+        }
+        return super.getShootVec(entity, pt);
     }
 
     // ── Driver camera ───────────────────────────────────────────────────────
@@ -579,11 +586,22 @@ public class ZumwaltEntity extends VehicleEntity {
         super.vehicleShoot(living, uuid, aimIfNone(living, weaponName, uuid, targetPos));
     }
 
+    /** At least SM6_MIN_ALTITUDE blocks clear of the ground or water under it. */
+    private boolean isAirborne(Entity target) {
+        Vec3 from = target.position();
+        HitResult hit = this.level().clip(new ClipContext(from, from.add(0, -SM6_MIN_ALTITUDE, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, target));
+        return hit.getType() == HitResult.Type.MISS;
+    }
+
+    private static final double SM6_MIN_ALTITUDE = 3.0;
+
     /** The SM-6 is an air-defence round: it is only launched at a locked target in the air. */
     private boolean refuse(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid) {
         if (!WEAPON_SM6.equals(weaponName)) return false;
-        Entity target = uuid == null ? null : EntityFindUtil.findEntity(this.level(), uuid.toString());
-        if (target != null && !target.onGround()) return false;
+        Entity target = uuid == null ? null
+                : this.level() instanceof ServerLevel sl ? sl.getEntity(uuid) : EntityFindUtil.findEntity(this.level(), uuid.toString());
+        if (target != null && isAirborne(target)) return false;
         if (living instanceof Player p) {
             p.displayClientMessage(Component.translatable("tips.warfare_vehicles.sm6_air_lock"), true);
         }
@@ -593,7 +611,11 @@ public class ZumwaltEntity extends VehicleEntity {
     @Nullable
     private Vec3 driverAim;
 
-    /** Server: the driver's crosshair point, sent by their client every tick. */
+    private static boolean isPvlsMissile(@Nullable String w) {
+        return WEAPON_ESSM.equals(w) || WEAPON_SM6.equals(w) || WEAPON_TOMAHAWK.equals(w) || WEAPON_CPS.equals(w);
+    }
+
+    /** The driver's crosshair point: sent by their client every tick, and kept on that client too. */
     public void setDriverAim(Vec3 aim) {
         this.driverAim = aim;
     }

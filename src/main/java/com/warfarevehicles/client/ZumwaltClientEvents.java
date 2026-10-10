@@ -44,6 +44,7 @@ public final class ZumwaltClientEvents {
         if (mc.player == null || !(mc.player.getVehicle() instanceof ZumwaltEntity ship)
                 || ship.getSeatIndex(mc.player) != ZumwaltEntity.SEAT_DRIVER) return;
         Vec3 aim = cameraAim(mc);
+        ship.setDriverAim(aim);
         ModNetwork.CHANNEL.sendToServer(new ModNetwork.AimPoint(aim.x, aim.y, aim.z));
     }
 
