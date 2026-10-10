@@ -14,6 +14,9 @@ import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.VlsMissileEntity;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
+import com.atsuishio.superbwarfare.tools.OBB;
+import net.minecraft.core.Direction;
+import org.joml.Vector3d;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -80,6 +83,9 @@ public class ZumwaltEntity extends VehicleEntity {
     public static final double DECK_Y = 5.867;
 
     /** Seat indices (data Seats order). */
+    /** Half the hull length in blocks (bow / stern from the entity origin), for searches. */
+    public static final double HALF_LENGTH = 60.0;
+
     public static final int SEAT_DRIVER = 0;
     public static final int SEAT_AGS1 = 1;
     public static final int SEAT_AGS2 = 2;
@@ -195,11 +201,11 @@ public class ZumwaltEntity extends VehicleEntity {
     @Override
     public void tick() {
         super.tick();
+        keepLevel();
         if (this.level().isClientSide()) {
             sternDoorO = sternDoor;
             sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
             tickMounts();
-            pinToClientPad();
             return;
         }
         if (--scanTick <= 0) {
@@ -210,6 +216,28 @@ public class ZumwaltEntity extends VehicleEntity {
         tickDocking();
         tickAttachedVehicle();
         tickSeatTransitions();
+    }
+
+    /** The ship never pitches or rolls, whatever SBW's ship engine or terrain checks do. */
+    private void keepLevel() {
+        this.setXRot(0f);
+        this.xRotO = 0f;
+        this.setZRot(0f);
+        this.setPrevRoll(0f);
+    }
+
+    /** Hitting a block stops the ship on that axis instead of bouncing it back. */
+    @Override
+    public void bounceHorizontal(Direction direction) {
+        Vec3 v = this.getDeltaMovement();
+        this.setDeltaMovement(direction.getAxis() == Direction.Axis.X ? 0 : v.x, v.y,
+                direction.getAxis() == Direction.Axis.Z ? 0 : v.z);
+    }
+
+    @Override
+    public void bounceVertical(Direction direction) {
+        Vec3 v = this.getDeltaMovement();
+        this.setDeltaMovement(v.x, 0, v.z);
     }
 
     private static float approach(float v, float target, float step) {
@@ -407,10 +435,6 @@ public class ZumwaltEntity extends VehicleEntity {
     }
 
     public void setAttachedVehicle(@Nullable VehicleEntity v) {
-        VehicleEntity previous = getAttachedVehicle();
-        if (previous != null && previous != v) previous.setNoGravity(false);
-        // the client simulates an empty aircraft itself: without gravity it can't slide off the pad
-        if (v != null) v.setNoGravity(true);
         this.entityData.set(ATTACHED_VEHICLE_UUID, v == null ? "" : v.getUUID().toString());
     }
 
@@ -425,7 +449,7 @@ public class ZumwaltEntity extends VehicleEntity {
     private void tickAttachedVehicle() {
         if (!hasAttachedVehicle()) return;
         VehicleEntity attached = getAttachedVehicle();
-        if (attached == null) {
+        if (attached == null || attached.isWreck() || this.isWreck()) {   // gone, grabbed or destroyed
             setAttachedVehicle(null);
             return;
         }
@@ -439,17 +463,39 @@ public class ZumwaltEntity extends VehicleEntity {
         attached.setPos(pad.x, pad.y, pad.z);
         attached.setDeltaMovement(Vec3.ZERO);
         attached.setYRot(this.getYRot());
-        // (clients pin it to their own copy of the pad: see pinToClientPad)
+        // (clients pin it to their own copy of the pad: see pinToPad)
+    }
+
+    /** Distance from a point to the nearest of the ship's hull boxes (0 inside one). */
+    public double distanceToHull(Vec3 p) {
+        Vector3d point = new Vector3d(p.x, p.y, p.z);
+        double best = Double.MAX_VALUE;
+        for (OBB obb : this.getOBBs()) {
+            Vector3d near = OBB.Companion.getClosestPointOBB(new Vector3d(point), obb);
+            best = Math.min(best, near.distance(point));
+        }
+        return best;
+    }
+
+    /** Lets go of a parked or docking aircraft when the ship is destroyed or picked up. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!this.level().isClientSide() && reason.shouldDestroy()) {
+            setAttachedVehicle(null);
+            this.entityData.set(DOCKING_UUID, "");
+        }
+        super.remove(reason);
     }
 
     /**
-     * The client's copy of the ship floats on its own and can sit a little higher or lower than
-     * the server's, so a parked aircraft is also pinned to the pad as this client sees it.
+     * Puts a parked aircraft back on the pad. Clients call it after every entity has ticked: their
+     * copy of the ship floats on its own and can sit a little higher or lower than the server's,
+     * and the aircraft's own physics would otherwise drop it between ticks.
      */
-    private void pinToClientPad() {
-        if (!hasAttachedVehicle()) return;
+    public void pinToPad() {
+        if (!hasAttachedVehicle() || this.isWreck()) return;
         VehicleEntity attached = getAttachedVehicle();
-        if (attached == null || attached.getEntityData().get(VehicleEntity.POWER) > 0f) return;
+        if (attached == null || attached.isWreck() || attached.getEntityData().get(VehicleEntity.POWER) > 0f) return;
         Vec3 pad = padPosition();
         attached.setPos(pad.x, pad.y, pad.z);
         attached.setDeltaMovement(Vec3.ZERO);

@@ -423,7 +423,7 @@
       "SoundRadius": 24
     },
     "Ags1": {
-      "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/he_shell.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Projectile": "superbwarfare:cannon_shell",
@@ -460,7 +460,7 @@
         {
           "Ammo": "superbwarfare:large_shell_ap",
           "Override": {
-            "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ap_shell.png",
             "ShellType": "AP",
             "Damage": 450,
             "ExplosionDamage": 120,
@@ -481,7 +481,7 @@
       }
     },
     "Ags2": {
-      "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/he_shell.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Projectile": "superbwarfare:cannon_shell",
@@ -518,7 +518,7 @@
         {
           "Ammo": "superbwarfare:large_shell_ap",
           "Override": {
-            "Icon": "warfare_vehicles:textures/gui/weapon/ags.png",
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/ap_shell.png",
             "ShellType": "AP",
             "Damage": 450,
             "ExplosionDamage": 120,
@@ -566,13 +566,13 @@
         "Change": "superbwarfare:into_cannon"
       },
       "SoundRadius": 24,
-      "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
       "AmmoType": [
         "superbwarfare:small_shell_ap",
         {
           "Ammo": "superbwarfare:small_shell_he",
           "Override": {
-            "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
             "Velocity": 16,
             "Damage": 20,
             "ExplosionDamage": 22,
@@ -619,13 +619,13 @@
         "Change": "superbwarfare:into_cannon"
       },
       "SoundRadius": 24,
-      "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
       "AmmoType": [
         "superbwarfare:small_shell_ap",
         {
           "Ammo": "superbwarfare:small_shell_he",
           "Override": {
-            "Icon": "warfare_vehicles:textures/gui/weapon/mk46.png",
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
             "Velocity": 16,
             "Damage": 20,
             "ExplosionDamage": 22,
@@ -654,11 +654,11 @@
     "Increment": 0.03,
     "Decrement": 0.015,
     "SteeringSpeed": 0.1,
-    "BodyPitchRate": 0.5,
-    "BodyPitchRoll": 0.4
+    "BodyPitchRate": 0.0,
+    "BodyPitchRoll": 0.0
   },
   "RotateOffsetHeight": 1.5,
-  "InertiaRotateRate": 5,
+  "InertiaRotateRate": 0,
   "TerrainCompat": [
     [-4.92, 0, -50.67],
     [0, 0, -50.67],
@@ -676,9 +676,9 @@
     [0, 0, 50.67],
     [4.92, 0, 50.67]
   ],
-  "TerrainCompatRotateRate": 0.08,
+  "TerrainCompatRotateRate": 0.0,
   "Mass": 0.95,
-  "UpStep": 0.6,
+  "UpStep": 0.0,
   "AllowFreeCam": true,
   "Type": "Boat",
   "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/water.png",

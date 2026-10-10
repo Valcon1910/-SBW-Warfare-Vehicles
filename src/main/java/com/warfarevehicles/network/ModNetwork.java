@@ -5,6 +5,8 @@ import com.warfarevehicles.entity.ZumwaltEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -31,6 +33,11 @@ public final class ModNetwork {
                 .encoder(DeployHelicopter::encode)
                 .decoder(DeployHelicopter::decode)
                 .consumerMainThread(DeployHelicopter::handle)
+                .add();
+        CHANNEL.messageBuilder(InteractShip.class, 2)
+                .encoder(InteractShip::encode)
+                .decoder(InteractShip::decode)
+                .consumerMainThread(InteractShip::handle)
                 .add();
     }
 
@@ -69,6 +76,34 @@ public final class ModNetwork {
             if (player != null && player.getVehicle() instanceof ZumwaltEntity ship && ship.getId() == msg.shipId
                     && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_SPAWNER) {
                 ship.deployFromCrate(player, msg.slot);
+            }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /**
+     * Client -> server: the player right-clicked somewhere on a Zumwalt's hull boxes (see
+     * ZumwaltPicking); handled like a right-click on the entity: boards it, or uses the held item.
+     */
+    public record InteractShip(int shipId) {
+        /** How far outside the ship's boxes a click may come from (covers creative reach). */
+        private static final double MAX_GAP = 7.0;
+
+        static void encode(InteractShip msg, FriendlyByteBuf buf) {
+            buf.writeInt(msg.shipId);
+        }
+
+        static InteractShip decode(FriendlyByteBuf buf) {
+            return new InteractShip(buf.readInt());
+        }
+
+        static void handle(InteractShip msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            if (player != null && !player.isPassenger()
+                    && player.level().getEntity(msg.shipId) instanceof ZumwaltEntity ship
+                    && ship.distanceToHull(player.getEyePosition()) <= MAX_GAP) {
+                InteractionResult result = ship.interact(player, InteractionHand.MAIN_HAND);
+                if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND, true);
             }
             ctx.get().setPacketHandled(true);
         }

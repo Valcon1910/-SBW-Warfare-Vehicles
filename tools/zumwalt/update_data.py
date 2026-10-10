@@ -24,7 +24,8 @@ DATA = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources
                                      'warfare_vehicles', 'sbw', 'vehicles', 'zumwalt.json'))
 S = z.SCALE
 ICONS = "superbwarfare:textures/overlay/vehicle/weapon/icons/"
-OWN = "warfare_vehicles:textures/gui/weapon/"
+OWN = "warfare_vehicles:textures/gui/weapon/"        # missile icons with their designations
+SBW_ICON = "superbwarfare:textures/overlay/vehicle/weapon/icons/"   # SBW's gun icons
 
 
 def v(d, h, w=0.0):
@@ -164,7 +165,7 @@ def weapons():
     }
     for n, dc in ((1, z.AGS_D), (2, z.AGS2_D)):
         out[f"Ags{n}"] = {
-            "Icon": OWN + "ags.png", "DefaultFireMode": "Semi", "AvailableFireModes": "Semi",
+            "Icon": SBW_ICON + "he_shell.png", "DefaultFireMode": "Semi", "AvailableFireModes": "Semi",
             "Projectile": "superbwarfare:cannon_shell", "ShellType": "HE", "Magazine": 1, "EmptyReloadTime": 50,
             "DefaultZoom": 5, "Velocity": 18, "Gravity": 0.05, "Damage": 300, "ExplosionDamage": 150,
             "ExplosionRadius": 10, "RecoilTime": 42, "RecoilForce": 1.1, "ShootShake": [12, 14, 80],
@@ -178,7 +179,7 @@ def weapons():
             "SoundRadius": 48,
             "AmmoType": ["superbwarfare:large_shell_he",
                          {"Ammo": "superbwarfare:large_shell_ap",
-                          "Override": {"Icon": OWN + "ags.png", "ShellType": "AP", "Damage": 450,
+                          "Override": {"Icon": SBW_ICON + "ap_shell.png", "ShellType": "AP", "Damage": 450,
                                        "ExplosionDamage": 120, "ExplosionRadius": 4, "ApDurability": 100,
                                        "Name": "weapon.warfare_vehicles.ags_155_ap"}}],
             # shells leave from this mount's muzzle along its barrel (ZumwaltEntity overrides
@@ -196,10 +197,10 @@ def weapons():
                           "Fire3PFar": "superbwarfare:bradley_cannon_far",
                           "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
                           "Change": "superbwarfare:into_cannon"},
-            "SoundRadius": 24, "Icon": OWN + "mk46.png",
+            "SoundRadius": 24, "Icon": SBW_ICON + "cannon_30mm_ap.png",
             "AmmoType": ["superbwarfare:small_shell_ap",
                          {"Ammo": "superbwarfare:small_shell_he",
-                          "Override": {"Icon": OWN + "mk46.png", "Velocity": 16, "Damage": 20,
+                          "Override": {"Icon": SBW_ICON + "cannon_30mm_he.png", "Velocity": 16, "Damage": 20,
                                        "ExplosionDamage": 22, "ExplosionRadius": 5,
                                        "Name": "weapon.warfare_vehicles.mk46_30mm_he"}}],
             # rounds leave from the mount (the barrel drawn on it follows the gunner's aim)
@@ -243,6 +244,12 @@ def main():
     data["TerrainCompat"] = [[round(x, 2), 0, round(zz, 2)] for zz in (-half_l, -half_l / 2, 0.0, half_l / 2, half_l)
                              for x in (-half_w, 0, half_w)]
     data["ThirdPersonCameraPos"] = [0, 20.0, 56.0]
+    # the hull stays level: no pitch/roll from speed or turning, no inertia lean, no climbing blocks
+    data["EngineInfo"]["BodyPitchRate"] = 0.0
+    data["EngineInfo"]["BodyPitchRoll"] = 0.0
+    data["InertiaRotateRate"] = 0
+    data["TerrainCompatRotateRate"] = 0.0
+    data["UpStep"] = 0.0
     with open(DATA, "w") as f:
         f.write(inline_lists(json.dumps(data, indent=2, ensure_ascii=False)) + "\n")
     print(f"updated {os.path.relpath(DATA)}: helipad (landing circle) at local {v(PAD_D, DECK)}"
