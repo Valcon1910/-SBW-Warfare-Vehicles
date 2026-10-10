@@ -67,6 +67,17 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
 
     /** Ticks over which the acceleration ramps up to its full value. */
     private static final double ACCEL_RAMP_TICKS = 40.0;
+
+    /** Distance a missile flying ``f`` from ``launchSpeed`` covers in ``ticks``, as tick() speeds it up. */
+    public static double reach(Flight f, double launchSpeed, int ticks) {
+        double speed = launchSpeed, dist = 0;
+        for (int t = 1; t <= ticks; t++) {
+            double ramp = Math.min(1.0, t / ACCEL_RAMP_TICKS);
+            speed = Math.min(f.maxSpeed(), Math.max(speed, 0.05) + f.accel() * (0.15 + 0.85 * ramp));
+            dist += speed;
+        }
+        return dist;
+    }
     /** The climb ends after this long even if the height isn't reached. */
     private static final int MAX_CLIMB_TICKS = 90;
 

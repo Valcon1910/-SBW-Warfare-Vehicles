@@ -1006,6 +1006,7 @@ public class ZumwaltEntity extends VehicleEntity {
         List<MissileProjectile> threats = level.getEntitiesOfClass(
                 MissileProjectile.class, this.getBoundingBox().inflate(INTERCEPT_RANGE), this::isThreat);
         for (MissileProjectile threat : threats) {
+            if (!canIntercept(threat)) continue;
             if (!launchEssm(threat)) break;
             interceptedMissiles.add(threat.getUUID());
             LOGGER.info("[ZumwaltPDS] ESSM launched at missile {}", threat.getId());
@@ -1035,6 +1036,35 @@ public class ZumwaltEntity extends VehicleEntity {
         return vel.normalize().dot(toShip.normalize()) > HEADING_THRESHOLD;
     }
 
+    /** Ticks lost to launch, the short climb and turning onto the target. */
+    private static final int INTERCEPT_OVERHEAD = 8;
+    /** Interception must happen at least this many ticks before the threat would hit. */
+    private static final int INTERCEPT_MARGIN = 2;
+
+    /**
+     * Whether an interceptor ESSM launched now could meet ``threat`` before it hits: flies the
+     * threat straight on at its present velocity and looks for the first tick the ESSM's reach
+     * (from the ship) covers the distance to it, before it arrives. Otherwise nothing is wasted
+     * on it; it is checked again next scan.
+     */
+    private boolean canIntercept(MissileProjectile threat) {
+        GunData data = this.getGunData(WEAPON_ESSM);
+        if (data == null) return false;
+        double launchSpeed = data.get(GunProp.VELOCITY);
+        Vec3 from = this.position().add(0, 6, 0);
+        Vec3 p = threat.position(), v = threat.getDeltaMovement();
+        double speed = v.length();
+        double toHull = Math.max(0, this.distanceToHull(p));
+        int impact = speed < 1e-3 ? Rim162MissileEntity.INTERCEPT.maxTicks() : (int) Math.ceil(toHull / speed);
+        int last = Math.min(impact - INTERCEPT_MARGIN, Rim162MissileEntity.INTERCEPT.maxTicks());
+        for (int t = INTERCEPT_OVERHEAD + 1; t <= last; t++) {
+            Vec3 at = p.add(v.scale(t));
+            double need = at.distanceTo(from) - Rim162MissileEntity.INTERCEPT.proxFuse();
+            if (VlsMissileEntity.reach(Rim162MissileEntity.INTERCEPT, launchSpeed, t - INTERCEPT_OVERHEAD) >= need) return true;
+        }
+        return false;
+    }
+
     /** One ESSM from the next loaded cell, the way the driver would fire it. */
     private boolean launchEssm(MissileProjectile target) {
         GunData data = this.getGunData(WEAPON_ESSM);
@@ -1050,6 +1080,7 @@ public class ZumwaltEntity extends VehicleEntity {
         essm.setPos(world.x, world.y, world.z);
         essm.setOwner(this);
         essm.setTargetUuid(target.getStringUUID());
+        essm.setInterceptor(true);
         essm.setDamage(data.get(GunProp.DAMAGE).floatValue());
         essm.setExplosionDamage(data.get(GunProp.EXPLOSION_DAMAGE).floatValue());
         essm.setExplosionRadius(data.get(GunProp.EXPLOSION_RADIUS).floatValue());
