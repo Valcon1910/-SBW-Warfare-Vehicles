@@ -220,11 +220,12 @@ def end_faces(g, col, lines, above, front):
     at deck level, ventilation grilles, access hatches, a grime gradient up from the deck
     and, on the aft walls, a dark fire-station board."""
     x = g.x
-    clear = ~((above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6))
-    for lvl in (3.0, 6.0, 9.0, 12.0, 15.0, 19.5):         # plating strakes
+    band = (above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6)
+    clear = ~band if front else np.ones(x.shape, bool)   # the aft walls have no windows
+    for lvl in (3.0, 6.0, 9.0, 12.0, 15.0, 17.5, 19.5):   # plating strakes
         lines |= straight(g, g.y, bz.DECK_H + lvl, clear)
-    for w in np.arange(-6.0, 6.01, 2.0):                 # vertical butts
-        lines |= straight(g, x, w, clear & (above < WIN_Y0 - 0.6))
+    for w in np.arange(-6.0, 6.01, 2.0):                 # vertical butts, up to the roof aft
+        lines |= straight(g, x, w, clear & ((above < WIN_Y0 - 0.6) | ~front))
     col *= (1 - 0.10 * np.clip(1 - above / 2.5, 0, 1))[..., None]          # deck grime
     streak = (vnoise(g.P, (0.35, 6.0, 0.35), 7) > 0.72) & (above < 8)      # rain streaks
     col[streak] *= 0.95

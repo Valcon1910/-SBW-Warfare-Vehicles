@@ -40,5 +40,9 @@
   "item.warfare_vehicles.rim_162_essm": "RIM-162 ESSM Missile",
   "item.warfare_vehicles.rim_174_sm6": "RIM-174 SM-6 Missile",
   "item.warfare_vehicles.bgm_109_tomahawk": "BGM-109 Tomahawk Cruise Missile",
-  "item.warfare_vehicles.cps_missile": "Conventional Prompt Strike Missile"
+  "item.warfare_vehicles.cps_missile": "Conventional Prompt Strike Missile",
+  "item.warfare_vehicles.rim_162_essm.roles": "Surface-to-air, anti-missile",
+  "item.warfare_vehicles.rim_174_sm6.roles": "Surface-to-air, anti-missile, long range",
+  "item.warfare_vehicles.bgm_109_tomahawk.roles": "Surface-to-surface, land attack, cruise missile",
+  "item.warfare_vehicles.cps_missile.roles": "Surface-to-surface, land attack, hypersonic"
 }

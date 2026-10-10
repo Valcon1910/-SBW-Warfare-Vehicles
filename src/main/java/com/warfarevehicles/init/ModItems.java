@@ -3,6 +3,7 @@ package com.warfarevehicles.init;
 import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.item.JetskiItem;
 import com.warfarevehicles.item.ZumwaltItem;
+import com.warfarevehicles.item.MissileItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraftforge.registries.DeferredRegister;
@@ -22,13 +23,13 @@ public class ModItems {
 
     // Zumwalt missile ammunition (one item per round; the ship's weapon data names them as AmmoType)
     public static final RegistryObject<Item> RIM_162_ESSM =
-            ITEMS.register("rim_162_essm", () -> new Item(new Item.Properties()));
+            ITEMS.register("rim_162_essm", () -> new MissileItem(new Item.Properties()));
     public static final RegistryObject<Item> RIM_174_SM6 =
-            ITEMS.register("rim_174_sm6", () -> new Item(new Item.Properties()));
+            ITEMS.register("rim_174_sm6", () -> new MissileItem(new Item.Properties()));
     public static final RegistryObject<Item> BGM_109_TOMAHAWK =
-            ITEMS.register("bgm_109_tomahawk", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+            ITEMS.register("bgm_109_tomahawk", () -> new MissileItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CPS_MISSILE =
-            ITEMS.register("cps_missile", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            ITEMS.register("cps_missile", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
     /** Crafting component: the radar suite of the RAH-66 (used in its assembling recipe). */
     public static final RegistryObject<Item> RADAR_MODULE =

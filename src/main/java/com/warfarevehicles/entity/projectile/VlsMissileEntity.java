@@ -47,6 +47,10 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
     }
 
     private int flightTicks;
+    private boolean climbDone;
+    /** Within this many ticks of flight from the aim point the missile may turn this hard. */
+    private static final double TERMINAL_TICKS = 8.0;
+    private static final double TERMINAL_TURN_DEG = 25.0;
     @Nullable
     private Vec3 launchPos;
 
@@ -97,8 +101,12 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         if (this.level() instanceof ServerLevel sl) smoke(sl, vel);
         double ramp = Math.min(1.0, flightTicks / ACCEL_RAMP_TICKS);
         double speed = Math.min(f.maxSpeed(), Math.max(vel.length(), 0.05) + f.accel() * (0.15 + 0.85 * ramp));
-        boolean climbing = this.getY() - launchPos.y < f.climbHeight() && flightTicks < MAX_CLIMB_TICKS;
-        if (climbing) {                                             // slow climb, leaning toward the target
+        Vec3 aimNow = aimPoint(f, speed);
+        if (!climbDone && (this.getY() - launchPos.y >= f.climbHeight() || flightTicks >= MAX_CLIMB_TICKS
+                || aimNow != null && aimNow.distanceTo(this.position()) < f.climbHeight() * 2.5)) {
+            climbDone = true;                                       // once over, it never climbs again
+        }
+        if (!climbDone) {                                             // slow climb, leaning toward the target
             Vec3 heading = dir(vel);
             Vec3 aim = aimPoint(f, speed);
             if (aim != null && f.tiltDeg() > 0) {
@@ -121,7 +129,18 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         }
         Vec3 aim = aimPoint(f, speed);
         Vec3 heading = dir(vel);
-        if (aim != null) heading = turnToward(heading, dir(aim.subtract(this.position())), f.turnDeg());
+        if (aim != null) {
+            double dist = aim.distanceTo(this.position());
+            if (target == null && dist <= speed + 1.0) {           // aimed point reached: burst there
+                this.setPos(aim);
+                this.causeExplode(aim);
+                this.discard();
+                return;
+            }
+            // terminal phase: steer hard enough to come down on a near target instead of overshooting
+            double turn = dist < speed * TERMINAL_TICKS ? Math.max(f.turnDeg(), TERMINAL_TURN_DEG) : f.turnDeg();
+            heading = turnToward(heading, dir(aim.subtract(this.position())), turn);
+        }
         if (f.wander() > 0) heading = jitter(heading, f.wander());
         this.setDeltaMovement(heading.scale(speed));
     }
