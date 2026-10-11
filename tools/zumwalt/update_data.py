@@ -116,6 +116,8 @@ def cps_cells():
 
 # no delay between missile launches (back-to-back salvoes)
 MISSILE_RPM = 1200
+TOMAHAWK_RPM = 300     # 0.2 s between shots
+CPS_RPM = 150          # 0.4 s between shots
 
 
 def seek(range_, angle, time, air=True):
@@ -168,12 +170,12 @@ def weapons():
         # slow off the rail and accelerating; homes on a locked ground vehicle, else flies to the aim point
         "Tomahawk": missile("weapon.warfare_vehicles.bgm_109_tomahawk", "warfare_vehicles:bgm_109_tomahawk",
                             OWN + "tomahawk.png", "warfare_vehicles:tomahawk_missile", 10, 800,
-                            400, 420, 14, 0.3, MISSILE_RPM, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
+                            400, 420, 14, 0.3, TOMAHAWK_RPM, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
                             seek(400, 25, 30, air=False)),
         # hypersonic strike: homes on a locked ground vehicle, else the aim point
         "Cps": missile("weapon.warfare_vehicles.cps", "warfare_vehicles:cps_missile",
                        OWN + "cps.png", "warfare_vehicles:cps_missile", 12, 1200,
-                       900, 600, 18, 0.3, MISSILE_RPM, 600, cps_cells(), MISSILE_SOUNDS,
+                       900, 600, 25, 0.3, CPS_RPM, 600, cps_cells(), MISSILE_SOUNDS,
                        seek(512, 20, 30, air=False), colour="0xFF5500"),
     }
     for n, dc in ((1, z.AGS_D), (2, z.AGS2_D)):

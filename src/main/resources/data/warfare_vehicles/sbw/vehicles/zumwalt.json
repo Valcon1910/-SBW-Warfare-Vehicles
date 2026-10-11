@@ -326,7 +326,7 @@
       "ExplosionDamage": 420,
       "ExplosionRadius": 14,
       "Velocity": 0.3,
-      "RPM": 1200,
+      "RPM": 300,
       "ProjectileLife": 1200,
       "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
@@ -382,9 +382,9 @@
       "Name": "weapon.warfare_vehicles.cps",
       "Damage": 900,
       "ExplosionDamage": 600,
-      "ExplosionRadius": 18,
+      "ExplosionRadius": 25,
       "Velocity": 0.3,
-      "RPM": 1200,
+      "RPM": 150,
       "ProjectileLife": 600,
       "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
