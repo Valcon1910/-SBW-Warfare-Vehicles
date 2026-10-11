@@ -208,6 +208,8 @@ tasks.named('jar', Jar).configure {
         ])
     }
 
+    from('LICENSE') { rename { 'LICENSE_' + mod_id } }   // ship the MIT licence inside the jar
+
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
 }
