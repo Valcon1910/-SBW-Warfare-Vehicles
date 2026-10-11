@@ -215,6 +215,10 @@ def panel_box(lines, u, v, u0, v0, w, h, rim=0.12):
     return lines | (box & ~((u > u0 + rim) & (u < u0 + w - rim) & (v > v0 + rim) & (v < v0 + h - rim)))
 
 
+# plating strake heights above the deck, shared by every deckhouse wall
+STRAKES = (3.0, 6.0, bz.HANGAR_H - 0.6, 12.0, 16.5)
+
+
 def end_faces(g, col, lines, above, front):
     """Front and aft walls: plating seams (kept clear of the window band), weathertight doors
     at deck level, ventilation grilles, access hatches, a grime gradient up from the deck
@@ -222,13 +226,8 @@ def end_faces(g, col, lines, above, front):
     x = g.x
     band = (above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6)
     clear = ~band if front else np.ones(x.shape, bool)   # the aft walls have no windows
-    for lvl in (3.0, 6.0, 9.0, 12.0, 15.0, 17.5, 19.5):   # plating strakes
-        lines |= straight(g, g.y, bz.DECK_H + lvl, clear)
     for w in np.arange(-6.0, 6.01, 2.0):                 # vertical butts, up to the roof aft
         lines |= straight(g, x, w, clear & ((above < WIN_Y0 - 0.6) | ~front))
-    col *= (1 - 0.10 * np.clip(1 - above / 2.5, 0, 1))[..., None]          # deck grime
-    streak = (vnoise(g.P, (0.35, 6.0, 0.35), 7) > 0.72) & (above < 8)      # rain streaks
-    col[streak] *= 0.95
     if front:
         for s in (1, -1):
             lines = panel_box(lines, s * x, above, 2.2, 0.2, 1.2, 2.1, 0.15)   # doors
@@ -294,11 +293,21 @@ def deckhouse(g):
     if abs(n[0]) > 0.5 and bz.HANGAR_H + 0.3 < above.mean() < bz.HANGAR_H + 2.4 and z.mean() > bz.DH_AFT - 12.0:
         lou = (above > bz.HANGAR_H + 0.7) & (above < bz.HANGAR_H + 1.9)          # aft block: louvres
         col[lou & ((above * 4.0) % 1.0 < 0.35)] *= 0.62
+    if n[1] < 0.9:                                       # every wall: one set of strakes, grime
+        # and streaks, all from the 3D position, so they run on across the corners unbroken
+        win = (above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6)
+        if s_round is not None:
+            win &= s_round < half + WIN_REACH + 0.3
+        else:
+            win &= False
+        for lvl in STRAKES:
+            lines |= straight(g, y, bz.DECK_H + lvl, ~win)
+        col *= (1 - 0.10 * np.clip(1 - above / 2.5, 0, 1))[..., None]          # deck grime
+        streak = (vnoise(g.P, (0.35, 6.0, 0.35), 7) > 0.72) & (above < 8)      # rain streaks
+        col[streak] *= 0.95
     if abs(n[2]) > 0.3:                                  # front and aft faces
         col, lines = end_faces(g, col, lines, above, front=n[2] < 0)
     if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
-        for lvl in (3.0, 6.0, bz.HANGAR_H - 0.6, 12.0, 15.0, 18.0):
-            lines |= straight(g, y, bz.DECK_H + lvl)
         for d in np.arange(bz.DH_FRONT + 4.75, bz.DH_AFT, 4.75):
             lines |= straight(g, z, d)
     col[lines] *= 0.78
