@@ -691,6 +691,10 @@ public class ZumwaltEntity extends VehicleEntity {
     }
 
     public void setAttachedVehicle(@Nullable VehicleEntity v) {
+        if (v == null && !this.level().isClientSide()) {    // letting go: it falls and flies normally again
+            VehicleEntity old = getAttachedVehicle();
+            if (old != null) old.setNoGravity(false);
+        }
         this.entityData.set(ATTACHED_VEHICLE_UUID, v == null ? "" : v.getUUID().toString());
     }
 
@@ -699,6 +703,13 @@ public class ZumwaltEntity extends VehicleEntity {
         double yawRad = Math.toRadians(this.getYRot());
         return new Vec3(this.getX() - HELIPAD_Z * Math.sin(yawRad), this.getY() + HELIPAD_Y,
                 this.getZ() + HELIPAD_Z * Math.cos(yawRad));
+    }
+
+    /** Where the landing circle was at the end of the previous tick (for interpolation). */
+    public Vec3 padPositionO() {
+        double yawRad = Math.toRadians(this.yRotO);
+        return new Vec3(this.xo - HELIPAD_Z * Math.sin(yawRad), this.yo + HELIPAD_Y,
+                this.zo + HELIPAD_Z * Math.cos(yawRad));
     }
 
     /** A parked aircraft stays pinned to the pad until its pilot spins the engine up. */
@@ -715,6 +726,9 @@ public class ZumwaltEntity extends VehicleEntity {
             setAttachedVehicle(null);
             return;
         }
+        // glued: no gravity or drift of its own while parked, so its own tick can't pull it off
+        // the pad between the ship's ticks
+        attached.setNoGravity(true);
         Vec3 pad = padPosition();
         attached.setPos(pad.x, pad.y, pad.z);
         attached.setDeltaMovement(Vec3.ZERO);
@@ -837,14 +851,22 @@ public class ZumwaltEntity extends VehicleEntity {
         if (!hasAttachedVehicle() || this.isWreck()) return;
         VehicleEntity attached = getAttachedVehicle();
         if (attached == null || attached.isWreck() || attached.getEntityData().get(VehicleEntity.POWER) > 0f) return;
-        Vec3 pad = padPosition();
+        // the pad's previous and current positions, so the aircraft interpolates exactly as the
+        // ship does between ticks and renders glued to the deck instead of snapping each tick
+        Vec3 pad = padPosition(), padO = padPositionO();
         attached.setPos(pad.x, pad.y, pad.z);
         attached.setDeltaMovement(Vec3.ZERO);
         attached.setYRot(this.getYRot());
-        attached.yRotO = this.getYRot();
-        attached.xo = pad.x;
-        attached.yo = pad.y;
-        attached.zo = pad.z;
+        attached.yRotO = this.yRotO;
+        attached.setXRot(0f);
+        attached.xRotO = 0f;
+        attached.xo = padO.x;
+        attached.yo = padO.y;
+        attached.zo = padO.z;
+        attached.xOld = padO.x;
+        attached.yOld = padO.y;
+        attached.zOld = padO.z;
+        attached.setOnGround(true);
     }
 
     /**
