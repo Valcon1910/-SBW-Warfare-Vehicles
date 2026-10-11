@@ -314,7 +314,7 @@ DH_FRONT = 0.45 * LENGTH          # 85.5 m: deckhouse starts (approved)
 DH_AFT = 0.75 * LENGTH            # 142.5 m: hangar face, flight deck behind it (approved)
 DH_BASE_W = 10.8                  # nominal half-width at the deck (the walls actually follow deck_edge)
 HANGAR_H = 9.0                    # hangar roof above the deck
-TOWER_H = 21.0                    # tower roof above the deck (photos: ~2.4x the freeboard)
+TOWER_H = 19.0                    # tower roof above the deck (photos)
 TOWER_AFT = 128.0                 # tower meets the hangar block here (at the hangar roof)
 LOWER_SLOPE = math.radians(10.0)  # deckhouse sides up to the hangar roof (same as the hull)
 UPPER_SLOPE = LOWER_SLOPE         # one straight slope from the deck to the tower roof (photos)
@@ -342,17 +342,16 @@ def dh_half_w(y, d=None):
 
 TOWER_FRONT_RAKE = 10.0          # front face: how far aft the roof edge is from the deck edge
 TOWER_AFT_RAKE = 8.0             # aft face above the hangar roof rakes forward about as steeply
-# corner faces (photos): one flat triangle each, wide at the deck, its tip where the crown begins
-TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 6.5, 0.05  # corner face width at the deck / its tip under the crown
-CROWN_H = 2.6                    # the top of the tower turns in: one more raked wall all round below the roof
-CROWN_IN = 1.5                   # how far that wall steps the roof edge in
+# corner faces (photos): one flat face each, wide at the deck and narrowing all the way up, the
+# narrowing triangle sliced off by the flat roof
+TOWER_CHAMFER_BOT, TOWER_CHAMFER_TOP = 6.5, 1.6  # corner face width at the deck / at the roof
 TOWER_LIP = 0.0                  # no overhang: the faces run straight from the deck to the roof
 
 
 def tower_chamfer(y):
     """Corner-face width at height y: one straight taper from the deck to the top of the main
     faces, so each corner face is a single flat face (photos)."""
-    return TOWER_CHAMFER_BOT + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_BOT) * max(0.0, y) / (TOWER_H - CROWN_H)
+    return TOWER_CHAMFER_BOT + (TOWER_CHAMFER_TOP - TOWER_CHAMFER_BOT) * max(0.0, y) / TOWER_H
 
 
 def tower_ring_m(y, aft_chamfer=True):
@@ -371,18 +370,6 @@ def tower_ring_m(y, aft_chamfer=True):
 
 def tower_ring(y, aft_chamfer=True, grow=0.0):
     return [P(*q) for q in tower_ring_m(y, aft_chamfer)]
-
-
-def crown_ring():
-    """The roof edge: the main faces' top (where the corner faces end in their tips) stepped in
-    CROWN_IN on every side and raised CROWN_H; its corners are sharp, so the crown is one
-    clean band of raked walls round the top."""
-    top = tower_ring_m(TOWER_H - CROWN_H)
-    out = []
-    for (d, h, w), fi in zip(top, range(8)):
-        front = fi in (0, 1, 6, 7)
-        out.append((d + (CROWN_IN if front else -CROWN_IN), DECK_H + TOWER_H, w - math.copysign(CROWN_IN, w)))
-    return [P(*q) for q in out]
 
 
 def tower_d_front(y):
@@ -410,8 +397,7 @@ def build_deckhouse():
     arrays = Mesh()
     lower = [tower_ring(0.0, False), tower_ring(HANGAR_H, False)]
     loft_rings(m, lower, cap_top=False)
-    lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H - CROWN_H)
-    crown = crown_ring()
+    lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H)
     ref = centroid(top + lower[1])
     # lip: the horizontal underside of the overhang, from the lower walls out to the upper ones
     for j in (range(8) if TOWER_LIP > 0 else ()):
@@ -421,9 +407,6 @@ def build_deckhouse():
     panels = {}
     for e, u0, u1, v0, v1 in SPY_PANELS + APERTURES:
         panels.setdefault(e, []).append((u0, u1, v0, v1))
-    for j in range(8):                                   # crown: the walls turning in to the roof
-        k = (j + 1) % 8
-        m.face(*outward([top[j], top[k], crown[k], crown[j]], ref))
     for j in range(8):
         k = (j + 1) % 8
         quad = outward([lip1[j], lip1[k], top[k], top[j]], ref)
@@ -435,7 +418,7 @@ def build_deckhouse():
         for u0, u1, v0, v1 in panels[j]:
             rects.append((1 - u1, 1 - u0, v0, v1) if flipped else (u0, u1, v0, v1))
         inset_rects(m, arrays, quad, rects, depth=0.25 * PX)
-    m.face_from(ref, *crown)                             # roof
+    m.face_from(ref, *top)                               # roof
     # hangar block behind the tower, sides in the same planes as the tower's lower part
     hang = []
     for y in (0.0, HANGAR_H):
