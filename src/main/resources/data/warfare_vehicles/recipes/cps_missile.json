@@ -1,31 +1,22 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "equipment",
-  "key": {
-    "a": {
-      "item": "superbwarfare:seeker"
+  "ingredients": [
+    {
+      "item": "warfare_vehicles:bgm_109_tomahawk"
     },
-    "b": {
-      "item": "minecraft:netherite_ingot"
+    {
+      "item": "warfare_vehicles:bgm_109_tomahawk"
     },
-    "c": {
-      "item": "superbwarfare:high_energy_explosives"
+    {
+      "item": "superbwarfare:missile_engine"
     },
-    "d": {
-      "item": "minecraft:iron_block"
-    },
-    "e": {
+    {
       "item": "superbwarfare:missile_engine"
     }
-  },
-  "pattern": [
-    "cac",
-    "dbd",
-    "eee"
   ],
   "result": {
     "item": "warfare_vehicles:cps_missile",
     "count": 1
-  },
-  "show_notification": true
+  }
 }

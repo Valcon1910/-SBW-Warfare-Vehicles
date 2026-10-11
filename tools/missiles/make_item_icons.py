@@ -1,0 +1,131 @@
+"""
+32x32 item icons for the Zumwalt's missile rounds in the style of SBW's missile items (drawn
+from scratch here, nothing copied): the missile laid diagonally tail bottom-left to nose
+top-right, shaded light on the upper side and dark below with a dark outline, dark lines at
+the section joints, a coloured
+nose and fins, a red "AG" / blue "AA" role badge top-left and a size letter in a black corner
+triangle bottom-right.
+"""
+import math
+import os
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets',
+                                    'warfare_vehicles', 'textures', 'item'))
+N = 32
+OUTLINE = (34, 36, 40, 255)
+
+FONT = {   # 3x5 pixel glyphs
+    "A": ["010", "101", "111", "101", "101"], "G": ["011", "100", "101", "101", "011"],
+    "M": ["101", "111", "111", "101", "101"], "L": ["100", "100", "100", "100", "111"],
+    "E": ["111", "100", "110", "100", "111"],
+}
+
+
+def text(px, s, x, y, col):
+    for ch in s:
+        for j, row in enumerate(FONT[ch]):
+            for i, c in enumerate(row):
+                if c == "1":
+                    px[x + i, y + j] = col
+        x += 4
+
+
+def missile(spec):
+    img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    px = img.load()
+    t0, t1 = spec["tail"], spec["nose"]          # along the diagonal, pixels from the bottom-left corner
+    ax, ay = 2.5, N - 3.5                        # axis origin (bottom-left)
+    ux, uy = 1 / math.sqrt(2), -1 / math.sqrt(2) # axis direction (to the top-right)
+    vx, vy = -uy, ux                             # perpendicular (towards the top-left = lit side)
+    shape = {}
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x + 0.5 - ax, y + 0.5 - ay
+            t = dx * ux + dy * uy
+            s = dx * vx + dy * vy                # >0: upper-left (lit)
+            if not t0 <= t <= t1:
+                continue
+            r = spec["radius"](t)
+            part = None
+            if abs(s) <= r:
+                part = "body"
+            for (f0, f1, span, kind) in spec.get("fins", ()):
+                if f0 <= t <= f1 and abs(s) <= span(t):
+                    part = part or kind
+            if part:
+                shape[(x, y)] = (part, t, s, r)
+    for (x, y), (part, t, s, r) in shape.items():
+        edge = any((x + a, y + b) not in shape for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if edge:
+            px[x, y] = OUTLINE
+            continue
+        if part == "body":
+            base = spec["body"](t)
+            k = 1.15 if s > r * 0.3 else (0.78 if s < -r * 0.3 else 1.0)
+            # section joints: one crisp pixel diagonal across the body at each station
+            if any(x - y == round(ax - ay + L * math.sqrt(2)) for L in spec.get("lines", ())):
+                k *= 0.4
+        else:
+            base = spec["fin_col"]
+            k = 0.9
+        px[x, y] = tuple(max(0, min(255, int(c * k))) for c in base) + (255,)
+    # role badge top-left
+    role = spec["role"]
+    bg = (190, 40, 40, 255) if role == "AG" else (70, 120, 220, 255)
+    for y in range(0, 9):
+        for x in range(0, 11):
+            if x in (0, 10) or y in (0, 8):
+                px[x, y] = (20, 20, 22, 255)
+            else:
+                px[x, y] = bg
+    text(px, role, 2, 2, (240, 240, 240, 255))
+    # size letter bottom-right in a black corner triangle
+    for y in range(N - 10, N):
+        for x in range(N - 10, N):
+            if x + y >= 2 * N - 11:
+                px[x, y] = (12, 12, 14, 255)
+    text(px, spec["size"], N - 5, N - 6, (240, 240, 240, 255))
+    return img
+
+
+WHITE = (226, 228, 228)
+
+
+def segs(*parts):
+    """Body colour by station: [(t_end, colour), ...]."""
+    def f(t):
+        for end, col in parts:
+            if t <= end:
+                return col
+        return parts[-1][1]
+    return f
+
+
+SPECS = {
+    # ESSM: slender, small tail fins, long strakes, grey nose
+    "rim_162_essm": dict(role="AA", size="M", lines=(9, 16, 25, 31), tail=4, nose=37, radius=lambda t: 1.6 if t < 34 else 1.6 * (37 - t) / 3 + 0.3,
+                         body=segs((33, WHITE), (40, (150, 154, 160))), fin_col=(200, 202, 204),
+                         fins=[(4, 8, lambda t: 3.6 - (t - 4) * 0.4, "fin"), (14, 24, lambda t: 2.4, "fin")]),
+    # SM-6: longer, booster section with big fins, dark radome, red band
+    "rim_174_sm6": dict(role="AA", size="L", lines=(10, 14, 21, 28, 34), tail=3, nose=39, radius=lambda t: (2.2 if t < 12 else 1.8) if t < 35 else 1.8 * (39 - t) / 4 + 0.3,
+                        body=segs((11, (205, 207, 208)), (13, (170, 40, 40)), (35, WHITE), (40, (70, 74, 80))),
+                        fin_col=(190, 192, 194),
+                        fins=[(3, 9, lambda t: 4.6 - (t - 3) * 0.45, "fin"), (16, 22, lambda t: 3.0, "fin")]),
+    # Tomahawk: thick, rounded nose, stub wings mid-body, orange tail
+    "bgm_109_tomahawk": dict(role="AG", size="L", lines=(8, 14, 24, 31), tail=4, nose=37, radius=lambda t: 2.4 if t < 33 else math.sqrt(max(0.0, 2.4 ** 2 - (t - 33) ** 2 * 1.2)) + 0.4,
+                             body=segs((7, (220, 120, 40)), (38, WHITE)), fin_col=(210, 120, 45),
+                             fins=[(4, 7, lambda t: 3.8, "fin"), (19, 23, lambda t: 6.0 - (t - 19) * 0.5, "fin")]),
+    # CPS: big hypersonic glide body, dark cone with a white booster
+    "cps_missile": dict(role="AG", size="E", lines=(8, 14, 21, 28), tail=2, nose=39, radius=lambda t: 3.0 if t < 22 else 3.0 * (39 - t) / 17 + 0.4,
+                        body=segs((20, WHITE), (22, (40, 42, 46)), (40, (64, 66, 72))), fin_col=(180, 182, 184),
+                        fins=[(2, 6, lambda t: 4.8 - (t - 2) * 0.3, "fin")]),
+}
+
+if __name__ == "__main__":
+    for name, spec in SPECS.items():
+        path = os.path.join(OUT, name + ".png")
+        missile(spec).save(path)
+        print("wrote", path)

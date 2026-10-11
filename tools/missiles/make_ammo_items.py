@@ -1,6 +1,5 @@
-"""Generates the Zumwalt missile ammo items' 16x16 icons, item models and recipes.
+"""Generates the Zumwalt missile ammo items' item models and recipes (icons: make_item_icons.py).
 
-Each icon is a missile drawn on the diagonal (nose top-right), in the colours of the real round.
 Recipes follow SuperB Warfare's own missile recipes (seeker, missile engine, explosives).
 Run from the repository root: python3 tools/missiles/make_ammo_items.py
 """
@@ -21,24 +20,29 @@ MISSILES = {
 }
 
 S = "superbwarfare:"
+W = "warfare_vehicles:"
+# Modelled on SBW's own chain: medium anti-air (seeker, iron, HE, engine, bars) -> two of them make
+# the large one; large anti-ground (seeker, copper plates, TNT, HE, engine) -> two make the extra
+# large one. Shaped: (pattern, key, count); shapeless: ([ingredients], None, count).
 RECIPES = {
-    # small, fast point-defence missile: two per craft
+    # short-range SAM: SBW's medium anti-air missile recipe
     "rim_162_essm": (["eae", "bcb", " d "],
                      {"a": S + "seeker", "b": "#forge:ingots/iron", "c": S + "high_energy_explosives",
-                      "d": S + "missile_engine", "e": "minecraft:iron_bars"}, 2),
-    # long-range interceptor with a booster stage
-    "rim_174_sm6": (["bab", "bcb", "ddd"],
-                    {"a": S + "seeker", "b": "#forge:ingots/iron", "c": S + "high_energy_explosives",
-                     "d": S + "missile_engine"}, 1),
-    # cruise missile: big warhead, wings
-    "bgm_109_tomahawk": (["bab", "cdc", "beb"],
-                         {"a": S + "seeker", "b": "#forge:plates/copper", "c": S + "high_energy_explosives",
+                      "d": S + "missile_engine", "e": "minecraft:iron_bars"}, 1),
+    # long-range SAM: two ESSMs worth of airframe plus a booster engine (like SBW's large AA)
+    "rim_174_sm6": ([W + "rim_162_essm", W + "rim_162_essm", S + "missile_engine"], None, 1),
+    # cruise missile: SBW's large anti-ground recipe
+    "bgm_109_tomahawk": ([" b ", "ada", "cec"],
+                         {"a": "#forge:plates/copper", "b": S + "seeker", "c": S + "high_energy_explosives",
                           "d": "minecraft:tnt", "e": S + "missile_engine"}, 1),
-    # hypersonic glide body on a two-stage booster
-    "cps_missile": (["cac", "dbd", "eee"],
-                    {"a": S + "seeker", "b": "minecraft:netherite_ingot", "c": S + "high_energy_explosives",
-                     "d": "minecraft:iron_block", "e": S + "missile_engine"}, 1),
+    # hypersonic strike: two Tomahawks' warheads on a two-stage booster (like SBW's extra large AG)
+    "cps_missile": ([W + "bgm_109_tomahawk", W + "bgm_109_tomahawk", S + "missile_engine",
+                     S + "missile_engine"], None, 1),
 }
+
+
+def ingredient(v):
+    return {"tag": v[1:]} if v.startswith("#") else {"item": v}
 
 
 def shade(c, f):
@@ -80,20 +84,20 @@ def main():
     os.makedirs(f"{ASSETS}/models/item", exist_ok=True)
     os.makedirs(DATA, exist_ok=True)
     for name, spec in MISSILES.items():
-        icon(*spec).save(f"{ASSETS}/textures/item/{name}.png")
+        # icons: tools/missiles/make_item_icons.py (32x32, SBW item style)
         with open(f"{ASSETS}/models/item/{name}.json", "w") as f:
             json.dump({"parent": "minecraft:item/generated",
                        "textures": {"layer0": f"warfare_vehicles:item/{name}"}}, f, indent=2)
             f.write("\n")
         pattern, key, count = RECIPES[name]
-        recipe = {
-            "type": "minecraft:crafting_shaped",
-            "category": "equipment",
-            "key": {k: ({"tag": v[1:]} if v.startswith("#") else {"item": v}) for k, v in key.items()},
-            "pattern": pattern,
-            "result": {"item": f"warfare_vehicles:{name}", "count": count},
-            "show_notification": True,
-        }
+        result = {"item": f"warfare_vehicles:{name}", "count": count}
+        if key is None:
+            recipe = {"type": "minecraft:crafting_shapeless", "category": "equipment",
+                      "ingredients": [ingredient(v) for v in pattern], "result": result}
+        else:
+            recipe = {"type": "minecraft:crafting_shaped", "category": "equipment",
+                      "key": {k: ingredient(v) for k, v in key.items()}, "pattern": pattern,
+                      "result": result, "show_notification": True}
         with open(f"{DATA}/{name}.json", "w") as f:
             json.dump(recipe, f, indent=2)
             f.write("\n")

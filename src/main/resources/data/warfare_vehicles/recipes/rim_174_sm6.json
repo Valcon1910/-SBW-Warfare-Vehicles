@@ -1,28 +1,19 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "equipment",
-  "key": {
-    "a": {
-      "item": "superbwarfare:seeker"
+  "ingredients": [
+    {
+      "item": "warfare_vehicles:rim_162_essm"
     },
-    "b": {
-      "tag": "forge:ingots/iron"
+    {
+      "item": "warfare_vehicles:rim_162_essm"
     },
-    "c": {
-      "item": "superbwarfare:high_energy_explosives"
-    },
-    "d": {
+    {
       "item": "superbwarfare:missile_engine"
     }
-  },
-  "pattern": [
-    "bab",
-    "bcb",
-    "ddd"
   ],
   "result": {
     "item": "warfare_vehicles:rim_174_sm6",
     "count": 1
-  },
-  "show_notification": true
+  }
 }

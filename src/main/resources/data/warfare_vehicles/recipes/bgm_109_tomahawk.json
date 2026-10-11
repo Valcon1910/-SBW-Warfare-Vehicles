@@ -3,10 +3,10 @@
   "category": "equipment",
   "key": {
     "a": {
-      "item": "superbwarfare:seeker"
+      "tag": "forge:plates/copper"
     },
     "b": {
-      "tag": "forge:plates/copper"
+      "item": "superbwarfare:seeker"
     },
     "c": {
       "item": "superbwarfare:high_energy_explosives"
@@ -19,9 +19,9 @@
     }
   },
   "pattern": [
-    "bab",
-    "cdc",
-    "beb"
+    " b ",
+    "ada",
+    "cec"
   ],
   "result": {
     "item": "warfare_vehicles:bgm_109_tomahawk",

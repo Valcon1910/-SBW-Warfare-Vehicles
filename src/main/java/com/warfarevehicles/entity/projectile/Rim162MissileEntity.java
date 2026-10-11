@@ -12,9 +12,9 @@ import net.minecraft.world.level.Level;
  */
 public class Rim162MissileEntity extends VlsMissileEntity {
 
-    private static final Flight FLIGHT = new Flight(10, 12, 5.5, 0.25, 4.5, 0.0, 1.5, 3.0, 200, false);
+    private static final Flight FLIGHT = new Flight(10, 12, 5.5, 0.25, 4.5, 0.0, 1.5, 3.0, 200, true);   // air targets only
     /** Point-defence shot: barely climbs, burns hard to a higher top speed and leads its target. */
-    public static final Flight INTERCEPT = new Flight(3, 35, 7.5, 0.6, 12.0, 1.0, 0.0, 4.0, 140, false);
+    public static final Flight INTERCEPT = new Flight(3, 35, 7.5, 0.6, 12.0, 1.0, 0.0, 4.0, 140, true);
 
     private boolean interceptor;
 

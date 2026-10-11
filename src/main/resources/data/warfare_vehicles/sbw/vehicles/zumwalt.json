@@ -190,17 +190,17 @@
       "ExplosionDamage": 30,
       "ExplosionRadius": 4,
       "Velocity": 0.35,
-      "RPM": 300,
+      "RPM": 1200,
       "ProjectileLife": 200,
       "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
-        "SeekDirection": "Default",
+        "SeekDirection": "ClientCamera",
         "SeekRange": 160,
         "SeekAngle": 40,
         "SeekTime": 4,
-        "MinTargetHeight": 3,
-        "MinTargetSize": 0.1,
-        "OnlyLockEntity": true
+        "OnlyLockEntity": true,
+        "MinTargetHeight": 8,
+        "MinTargetSize": 0.1
       },
       "ShootPos": {
         "Transform": "Vehicle",
@@ -268,17 +268,17 @@
       "ExplosionDamage": 140,
       "ExplosionRadius": 6,
       "Velocity": 0.35,
-      "RPM": 40,
+      "RPM": 1200,
       "ProjectileLife": 400,
       "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
-        "SeekDirection": "Default",
+        "SeekDirection": "ClientCamera",
         "SeekRange": 320,
         "SeekAngle": 30,
         "SeekTime": 14,
-        "MinTargetHeight": 5,
-        "MinTargetSize": 0.1,
-        "OnlyLockEntity": true
+        "OnlyLockEntity": true,
+        "MinTargetHeight": 8,
+        "MinTargetSize": 0.1
       },
       "ShootPos": {
         "Transform": "Vehicle",
@@ -326,17 +326,17 @@
       "ExplosionDamage": 420,
       "ExplosionRadius": 14,
       "Velocity": 0.3,
-      "RPM": 60,
+      "RPM": 1200,
       "ProjectileLife": 1200,
       "DefaultZoom": 1.4,
       "SeekWeaponInfo": {
-        "SeekDirection": "Default",
+        "SeekDirection": "ClientCamera",
         "SeekRange": 400,
         "SeekAngle": 25,
         "SeekTime": 30,
-        "MinTargetHeight": 5,
-        "MinTargetSize": 0.1,
-        "OnlyLockEntity": true
+        "OnlyLockEntity": true,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9
       },
       "ShootPos": {
         "Transform": "Vehicle",
@@ -384,9 +384,18 @@
       "ExplosionDamage": 600,
       "ExplosionRadius": 18,
       "Velocity": 0.3,
-      "RPM": 6,
+      "RPM": 1200,
       "ProjectileLife": 600,
       "DefaultZoom": 1.4,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 20,
+        "SeekTime": 30,
+        "OnlyLockEntity": true,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9
+      },
       "ShootPos": {
         "Transform": "Vehicle",
         "ShootPositionForHud": [0.0, 17.2, 2.0],
