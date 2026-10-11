@@ -409,6 +409,34 @@ public class ZumwaltEntity extends VehicleEntity {
         return Entity.collideBoundingBox(this, movement, small, this.level(), List.of());
     }
 
+    /**
+     * Vanilla's per-tick world checks (water state and fluid pushing, fire/lava, blocks the entity
+     * stands in) scan every block inside the bounding box. With the hull-sized box that is ~60 000
+     * blocks every tick, most of them ocean water whose flow is computed, which drags a real ocean
+     * world down to single-digit TPS. Run those checks against the small origin box instead.
+     */
+    @Override
+    public void baseTick() {
+        AABB hull = this.getBoundingBox();
+        this.setBoundingBox(this.getType().getDimensions().makeBoundingBox(this.position()));
+        try {
+            super.baseTick();
+        } finally {
+            this.setBoundingBox(hull);
+        }
+    }
+
+    @Override
+    protected void checkInsideBlocks() {
+        AABB hull = this.getBoundingBox();
+        this.setBoundingBox(this.getType().getDimensions().makeBoundingBox(this.position()));
+        try {
+            super.checkInsideBlocks();
+        } finally {
+            this.setBoundingBox(hull);
+        }
+    }
+
     /** The ship never pitches or rolls, whatever SBW's engine or terrain checks do (until it is a wreck). */
     private void keepLevel() {
         if (this.isWreck()) {                            // a sinking wreck settles bow-down, listing
