@@ -2,7 +2,7 @@
 """
 128x128 crate picture for the jet ski (superbwarfare:textures/vehicle_icon/container/jetski.png):
 a three-quarter render of the model (from the preview renderer, transparent background).
-The jet ski item itself is drawn as the 3D model (JetskiItemRenderer).
+The jet ski is handed out as an SBW crate, which shows this picture with the water badge.
 
 Run:  python3 tools/jetski/make_item_icon.py RENDER.png
 """
