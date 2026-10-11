@@ -17,6 +17,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -150,7 +151,12 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             }
             // terminal phase: steer hard enough to come down on a near target instead of overshooting
             double turn = dist < speed * TERMINAL_TICKS ? Math.max(f.turnDeg(), TERMINAL_TURN_DEG) : f.turnDeg();
-            heading = turnToward(heading, dir(aim.subtract(this.position())), turn);
+            Vec3 want = dir(aim.subtract(this.position()));
+            // close in, a fast missile can't turn tightly enough and flies past: slow it so the
+            // remaining turn fits in well under the distance left
+            double off = Math.toDegrees(Math.acos(Mth.clamp(heading.dot(want), -1.0, 1.0)));
+            if (off > turn) speed = Math.min(speed, Math.max(0.8, 0.6 * dist * turn / off));
+            heading = turnToward(heading, want, turn);
         }
         if (f.wander() > 0) heading = jitter(heading, f.wander());
         this.setDeltaMovement(heading.scale(speed));
