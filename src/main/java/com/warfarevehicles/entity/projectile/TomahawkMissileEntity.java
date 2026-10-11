@@ -31,4 +31,9 @@ public class TomahawkMissileEntity extends VlsMissileEntity {
     protected int trailCount() {
         return 1;
     }
+
+    @Override
+    protected float effectScale() {
+        return 1.3f;
+    }
 }

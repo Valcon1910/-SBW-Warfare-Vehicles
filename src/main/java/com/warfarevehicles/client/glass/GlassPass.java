@@ -89,7 +89,8 @@ public final class GlassPass {
             bone.visible = true;
             // RAH-66 in stealth: the canopy goes frosted / near-opaque (stacked tinted layers;
             // the glass alpha compounds), so the crew can't be seen through it
-            boolean frosted = vehicle instanceof RAH66Entity rah && rah.isStealthActive();
+            // (the crew, looking out from inside in first person, still see through it)
+            boolean frosted = vehicle instanceof RAH66Entity rah && rah.isStealthActive() && !viewedFromInside(vehicle);
             int layers = frosted ? FROST_LAYERS : 1;
             float tint = frosted ? 0.62f : 1f;
             for (int l = 0; l < layers; l++) {
@@ -98,6 +99,11 @@ public final class GlassPass {
             }
             bone.visible = false;              // keep it out of the emissive pass
         }
+    }
+
+    private static boolean viewedFromInside(VehicleEntity vehicle) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.player != null && mc.player.getVehicle() == vehicle && mc.options.getCameraType().isFirstPerson();
     }
 
     private static boolean ancestorsVisible(VehicleModelInstance instance, int index) {

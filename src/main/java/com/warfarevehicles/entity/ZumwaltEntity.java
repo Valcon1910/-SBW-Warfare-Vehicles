@@ -155,8 +155,12 @@ public class ZumwaltEntity extends VehicleEntity {
     private int scanTick;
 
     // ── Docking ─────────────────────────────────────────────────────────────
-    /** Helicopters within this horizontal range (blocks) of the helipad can dock. */
+    /** Search radius for ships round a helicopter (blocks). */
     public static final double DOCK_RANGE = 48.0;
+    /** A helicopter can dock within this horizontal distance of the landing circle... */
+    public static final double DOCK_RADIUS = 5.0;
+    /** ...and at most this high above the pad (blocks). */
+    public static final double DOCK_ALTITUDE = 7.0;
     private static final double DOCK_SLIDE = 0.35;   // blocks / tick across
     private static final double DOCK_SINK = 0.15;    // blocks / tick down
     private static final double DOCK_HOVER = 4.0;    // height above the pad the slide happens at
@@ -874,7 +878,8 @@ public class ZumwaltEntity extends VehicleEntity {
                 heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
             Vec3 pad = ship.padPosition();
             double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
-            if (ship.canAcceptDock() && dx * dx + dz * dz < DOCK_RANGE * DOCK_RANGE && heli.getY() > pad.y - 2) {
+            if (ship.canAcceptDock() && dx * dx + dz * dz < DOCK_RADIUS * DOCK_RADIUS
+                    && heli.getY() > pad.y - 2 && heli.getY() - pad.y <= DOCK_ALTITUDE) {
                 return ship;
             }
         }

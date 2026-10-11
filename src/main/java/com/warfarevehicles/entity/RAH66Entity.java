@@ -153,6 +153,11 @@ public class RAH66Entity extends VehicleEntity {
     public static final int LANDED_TICKS = 20;
     private int landedTicks;
 
+    /** Fully landed: on the ground (gear on the surface, not just extended), still, for a second. */
+    public boolean isLanded() {
+        return landedTicks > LANDED_TICKS;
+    }
+
     @Override
     public void tick() {
         super.tick();

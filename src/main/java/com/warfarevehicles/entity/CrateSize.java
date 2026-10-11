@@ -15,15 +15,22 @@ import org.jetbrains.annotations.Nullable;
  */
 public record CrateSize(int width, int length, int height) {
 
-    public static final CrateSize RAH66 = new CrateSize(5, 10, 3);
+    public static final CrateSize RAH66 = new CrateSize(5, 10, 4);
+    /** 190 m x 24.6 m hull, tower and mast 20 blocks above the waterline (1.5 m per block). */
+    public static final CrateSize ZUMWALT = new CrateSize(17, 128, 20);
 
     @Nullable
     public static CrateSize forType(String entityType) {
-        return "warfare_vehicles:rah_66".equals(entityType) ? RAH66 : null;
+        return switch (entityType) {
+            case "warfare_vehicles:rah_66" -> RAH66;
+            case "warfare_vehicles:zumwalt" -> ZUMWALT;
+            default -> null;
+        };
     }
 
+    /** Length x width x height. */
     public String label() {
-        return width + " x " + length + " x " + height;
+        return length + " x " + width + " x " + height;
     }
 
     public boolean hasRoom(Level level, BlockPos crate) {

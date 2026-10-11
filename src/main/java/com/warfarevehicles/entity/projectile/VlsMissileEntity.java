@@ -65,6 +65,11 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         return ParticleTypes.SMOKE;
     }
 
+    /** How big the launch cloud and trail are: under 1 for light missiles, over 1 for heavy ones. */
+    protected float effectScale() {
+        return 1f;
+    }
+
     protected int trailCount() {
         return 2;
     }
@@ -179,13 +184,14 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         Vec3 now = this.position();
         if (clientLaunchPos == null) clientLaunchPos = now;
         Vec3 c = clientLaunchPos;
-        if (clientTicks < 14) {                                     // launch: cloud boiling out of the cell
-            for (int i = 0; i < 6; i++) {
-                double ang = this.random.nextDouble() * Math.PI * 2, r = 0.4 + this.random.nextDouble() * 1.4;
+        float k = effectScale();
+        if (clientTicks < (int) (8 + 8 * k)) {                                     // launch: cloud boiling out of the cell
+            for (int i = 0; i < (int) (6 * k * k); i++) {
+                double ang = this.random.nextDouble() * Math.PI * 2, r = (0.4 + this.random.nextDouble() * 1.4) * k;
                 lvl.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, c.x + Math.cos(ang) * r, c.y + 0.3, c.z + Math.sin(ang) * r,
                         Math.cos(ang) * 0.12, 0.05 + this.random.nextDouble() * 0.08, Math.sin(ang) * 0.12);
             }
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < (int) (3 * k * k); i++) {
                 lvl.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, c.x + this.random.nextGaussian() * 0.5, c.y + 0.5,
                         c.z + this.random.nextGaussian() * 0.5, 0, 0.12, 0);
             }
@@ -198,13 +204,16 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         Vec3 seg = now.subtract(prev);
         double len = seg.length();
         Vec3 back = len > 1e-4 ? seg.scale(1 / len) : new Vec3(0, 1, 0);
-        int steps = Math.max(1, (int) Math.ceil(len / 0.5));
+        int steps = Math.max(1, (int) Math.ceil(len / (0.5 / k)));
         for (int i = 0; i < steps; i++) {                           // trail along the path flown this tick
             Vec3 p = prev.add(seg.scale((double) i / steps)).subtract(back.scale(0.6));
             lvl.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z,
                     this.random.nextGaussian() * 0.01, 0.01, this.random.nextGaussian() * 0.01);
             if (i % 2 == 0) {
                 lvl.addAlwaysVisibleParticle(trail(), true, p.x, p.y, p.z, 0, 0, 0);
+            }
+            if (k > 1.1f && i % 3 == 0) {                          // heavy motors: thick billowing smoke
+                lvl.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, p.x, p.y, p.z, 0, 0.01, 0);
             }
         }
         Vec3 tail = now.subtract(back.scale(0.7));                  // motor flame

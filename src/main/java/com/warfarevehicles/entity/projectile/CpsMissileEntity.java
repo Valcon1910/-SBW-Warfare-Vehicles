@@ -31,4 +31,9 @@ public class CpsMissileEntity extends VlsMissileEntity {
     protected int trailCount() {
         return 3;
     }
+
+    @Override
+    protected float effectScale() {
+        return 1.8f;
+    }
 }

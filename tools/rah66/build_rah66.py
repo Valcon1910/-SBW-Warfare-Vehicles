@@ -471,7 +471,7 @@ def build_t_tail():
 
 
 # ── Canopy hoods ──────────────────────────────────────────────────────────────
-def hood_bones(M, name, front, rear, lower_front=None):
+def hood_bones(M, name, front, rear, lower_front=None, extra_glass=None):
     """A hood that swings up and over to the right about its right sill.
 
     move_canopy<name>Axis only carries the bind rotation that lines its local z axis up with
@@ -483,9 +483,12 @@ def hood_bones(M, name, front, rear, lower_front=None):
     axis = dict(bone(f"move_canopy{name}Axis", "canopy", pivot=pivot), rotation=[round(rx, 4), round(ry, 4), 0])
     hood = bone(f"move_canopy{name}", axis["name"], pivot=pivot, mesh=ck.hood_frame(M, front, rear, lower_front))
     pane = bone(f"move_canopy{name}Glass", hood["name"], pivot=pivot, mesh=ck.hood_glass(M, front, rear, lower_front))
-    for b in (hood, pane):
+    out = [hood, pane]
+    if extra_glass is not None:             # glazing that swings with this hood (the windscreen)
+        out.append(bone(extra_glass[0], hood["name"], pivot=pivot, mesh=extra_glass[1]))
+    for b in out:
         b["_unrotate"] = (pivot, rx, ry)    # applied after the UV atlas (which works in model space)
-    return [axis, hood, pane]
+    return [axis] + out
 
 
 # ── Assemble ──────────────────────────────────────────────────────────────────
@@ -532,10 +535,10 @@ def build():
         # right sill. Bones ending in "Glass" are drawn in the addon's late translucent pass.
         bone("canopy", "root"),
         bone("canopy_fairing", "canopy", mesh=ck.build_rear_fairing(M, loft)),
-        # fixed windscreen glazing ahead of the pilot's hood (a glass bone, so it is drawn in the
-        # late pass and frosts over in stealth like the hood glass)
-        bone("move_windscreenGlass", "canopy", mesh=ck.windscreen_glass(M)),
-    ] + hood_bones(M, "Front", ck.FRONT, ck.DIVIDER) \
+    ] + hood_bones(M, "Front", ck.FRONT, ck.DIVIDER,
+                   # the windscreen glazing sits in the pilot's hood frame and swings open with it
+                   # (a glass bone: drawn in the late pass, frosts over in stealth)
+                   extra_glass=("move_windscreenGlass", ck.windscreen_glass(M))) \
       + hood_bones(M, "Rear", ck.DIVIDER, ck.REAR) + [
 
         # Main rotor: mast tilted 5 deg forward; move_propeller spins about its local Y

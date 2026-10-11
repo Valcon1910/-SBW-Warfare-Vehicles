@@ -78,8 +78,9 @@ public class RAH66AnimationInstance extends StateAnimationInstance {
 
         boolean still = height < PARKED_HEIGHT && vehicle.getDeltaMovement().horizontalDistance() < PARKED_SPEED;
         stillTicks = still ? stillTicks + 1 : 0;
-        boolean parked = still && (instant || stillTicks > RAH66Entity.LANDED_TICKS);
-        boolean onGround = height < BOARDING_HEIGHT;
+        // the hoods only open once it has really landed (not merely with the gear lowered)
+        boolean parked = still && rah66.isLanded() && (instant || stillTicks > RAH66Entity.LANDED_TICKS);
+        boolean onGround = height < BOARDING_HEIGHT && rah66.onGround();
         updateCanopy(PILOT, pilot, CANOPY_FRONT, parked, onGround, instant);
         updateCanopy(GUNNER, gunner, CANOPY_REAR, parked, onGround, instant);
     }

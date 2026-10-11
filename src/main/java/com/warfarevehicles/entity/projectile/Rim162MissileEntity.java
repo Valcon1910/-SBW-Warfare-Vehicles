@@ -41,4 +41,9 @@ public class Rim162MissileEntity extends VlsMissileEntity {
     protected int trailCount() {
         return 2;
     }
+
+    @Override
+    protected float effectScale() {
+        return 0.55f;
+    }
 }
