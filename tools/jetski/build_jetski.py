@@ -366,7 +366,7 @@ def shade_hull(g):
     wd = vec(deck_w)(s)
     yf = vec(lambda q: keel(q) + deadrise(q) + 0.035)(s)
     col = np.broadcast_to(OLIVE, g.P.shape).copy()
-    low = (g.y < yf + 0.01) | (g.n[1] < -0.3)
+    low = g.y < yd - 0.075                            # whole lower hull up to the bumper
     col[low] = GREY
     bumper = (g.y > yd - 0.08) & (g.y < yd - 0.01) & (np.abs(g.x) > wd - 0.01) & (g.n[1] < 0.6)
     col[bumper] = RUBBER
