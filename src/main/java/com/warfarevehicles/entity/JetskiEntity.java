@@ -30,8 +30,8 @@ public class JetskiEntity extends VehicleEntity {
     /** The model is drawn at this scale (JetskiRenderer.renderScale). */
     public static final float RENDER_SCALE = 1.5f;
 
-    private static final double[] NOZZLE_EXIT = {0, 8.1067, 26.24};
-    private static final double[] NOZZLE_PIVOT = {0, 8.1067, 23.04};
+    private static final double[] NOZZLE_EXIT = {0, 5.7067, 26.24};
+    private static final double[] NOZZLE_PIVOT = {0, 5.7067, 23.04};
     private static final double[][] BOW = {{-4.8, 7.4667, -15.2}, {4.8, 7.4667, -15.2}};
     private static final double[][] SIDE = {{-8, 7.4667, 1.6}, {8, 7.4667, 1.6}};
     private static final double[] STERN = {0, 7.4667, 22.4};

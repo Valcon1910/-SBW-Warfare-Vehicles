@@ -4,7 +4,7 @@
   "MaxEnergy": 150000,
   "OBB": [
     {
-      "Size": [1.38, 1.18, 4.46], "Position": [0, 0.98, -0.13]
+      "Size": [1.38, 1.18, 4.46], "Position": [0, 0.755, -0.13]
     }
   ],
   "Seats": [
@@ -12,7 +12,7 @@
       "Transform": "Vehicle",
       "Position": [
         0,
-        0.78,
+        0.555,
         -0.33
       ],
       "MinPitch": -30,
@@ -31,7 +31,7 @@
       "Transform": "Vehicle",
       "Position": [
         0,
-        0.89,
+        0.665,
         -1.17
       ],
       "MinYaw": -90,
