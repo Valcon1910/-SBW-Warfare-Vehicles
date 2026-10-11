@@ -338,13 +338,8 @@ def vec(f):
 
 
 def wear(g, col, base_k=1.0):
-    """Mottling, blotches, chipped edges, waterline grime."""
-    k = base_k * (0.97 + 0.05 * vnoise(g.P, 0.05, 1)) * (0.96 + 0.07 * vnoise(g.P, 0.4, 2))
-    col = col * k[..., None]
-    chips = (g.edge_distance() < 1.1 / g.D) & (vnoise(g.P, 0.04, 3) > 0.72)
-    col[chips] = METAL_DARK * 0.95
-    col[vnoise(g.P, 0.015, 4) > 0.95] *= 0.88
-    return col
+    """Clean finish: just a very faint tone variation so large faces don't look flat-filled."""
+    return col * (0.985 + 0.03 * vnoise(g.P, 0.3, 1))[..., None]
 
 
 def stencil(g, label, s0, y_top, side):
@@ -374,48 +369,25 @@ def shade_hull(g):
     low = (g.y < yf + 0.01) | (g.n[1] < -0.3)
     col[low] = GREY
     bumper = (g.y > yd - 0.08) & (g.y < yd - 0.01) & (np.abs(g.x) > wd - 0.01) & (g.n[1] < 0.6)
-    col[bumper] = (RUBBER * (0.95 + 0.25 * (vnoise(g.P, 0.03, 5) > 0.85))[..., None])[bumper]
+    col[bumper] = RUBBER
     # non-skid in the footwells
     well = (g.n[1] > 0.9) & (g.y < yd - 0.03) & (s > WELL[0]) & (s < WELL[1])
-    col[well] = (GREY_DARK * (0.85 + 0.25 * (vnoise(g.P, 0.012, 6) > 0.55))[..., None])[well]
-    # louvred intake vents in the topsides behind the bow
-    topside = (np.abs(g.n[0]) > 0.4) & (g.y > yf + 0.03) & (g.y < yd - 0.09)
-    vents = topside & (s > 0.55) & (s < 0.85) & ((s * g.D / 2) % 1 < 0.5)
-    col[vents] = RUBBER * 1.2
+    col[well] = GREY_DARK
     col = wear(g, col)
-    # panel seams across the deck and down the topsides, rivets aft of them
-    deckish = ~low & ~bumper
-    for sl in (0.95, 1.7, 2.45):
-        col[deckish & (np.abs(s - sl) < 0.5 / g.D)] *= 0.62
-        riv = deckish & (np.abs(s - sl - 2.0 / g.D) < 0.5 / g.D) & (((g.x + g.y) * g.D / 3) % 1 < 0.34)
-        col[riv] *= 1.3
-    # waterline staining
-    col[(g.y < WATERLINE + 0.03) & (g.n[1] > -0.3)] *= 0.85
     return col
 
 
 def shade_hood(g):
     col = np.broadcast_to(OLIVE, g.P.shape).copy()
     col = wear(g, col)
-    if g.n[1] > 0.45:                                 # lid outline
-        e = g.edge_distance()
-        col[(e > 2.0 / g.D) & (e < 3.0 / g.D)] *= 0.62
-        # roundel on the front of the hood
-        d = np.hypot(g.z - 0.42, g.x)
-        col[d < 0.075] = STENCIL
-        col[d < 0.045] = OLIVE_DARK * 0.85
-    for side in (1, -1):
-        col[stencil(g, "J07", 0.5, deck_y(0.6) + 0.17, side)] = STENCIL
     return col
 
 
 def shade_seat(g):
     col = np.broadcast_to(VINYL, g.P.shape).copy()
-    col *= (0.92 + 0.12 * vnoise(g.P, 0.03, 7))[..., None]
     e = g.edge_distance()
     col[e < 1.0 / g.D] *= 1.4                        # piping / stitched seams
     col[np.abs(g.z - 1.91) < 0.6 / g.D] *= 1.35      # driver / passenger split
-    col[vnoise(g.P, 0.02, 8) > 0.9] *= 1.4           # worn vinyl
     return col
 
 
@@ -433,15 +405,7 @@ def shade_cowl(g):
 
 
 def shade_platform(g):
-    col = GREY_DARK * (0.85 + 0.25 * (vnoise(g.P, 0.012, 9) > 0.55))[..., None]
-    if g.n[2] > 0.5:                                  # hazard stripe on the rear edge
-        stripe = ((g.x + g.y) * g.D / 3) % 2 < 1
-        col = np.where(stripe[..., None], YELLOW, RUBBER * 1.2)
-    if g.n[1] > 0.5:                                  # tie-down points
-        for x in (-0.33, 0.33):
-            for s in (L + 0.03, L + 0.13):
-                col[np.hypot(g.x - x, g.z - s) < 0.02] = METAL
-    return col
+    return np.broadcast_to(GREY_DARK, g.P.shape).copy()
 
 
 def shade_grate(g):
