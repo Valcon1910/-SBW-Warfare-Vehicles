@@ -705,6 +705,15 @@ public class ZumwaltEntity extends VehicleEntity {
                 this.getZ() + HELIPAD_Z * Math.cos(yawRad));
     }
 
+    /** Moves up to ``max`` energy from the ship's battery into ``v``'s (as much as it can take). */
+    private void chargeFromShip(VehicleEntity v, int max) {
+        if (!v.hasEnergyStorage() || !this.hasEnergyStorage()) return;
+        int amount = Math.min(max, Math.min(v.getMaxEnergy() - v.getEnergy(), this.getEnergy()));
+        if (amount <= 0) return;
+        v.setEnergy(v.getEnergy() + amount);
+        this.setEnergy(this.getEnergy() - amount);
+    }
+
     /** Where the landing circle was at the end of the previous tick (for interpolation). */
     public Vec3 padPositionO() {
         double yawRad = Math.toRadians(this.yRotO);
@@ -726,6 +735,7 @@ public class ZumwaltEntity extends VehicleEntity {
             setAttachedVehicle(null);
             return;
         }
+        chargeFromShip(attached, Math.max(1, attached.getMaxEnergy() / 200));   // tops up in ~10 s
         // glued: no gravity or drift of its own while parked, so its own tick can't pull it off
         // the pad between the ship's ticks
         attached.setNoGravity(true);
@@ -1026,6 +1036,7 @@ public class ZumwaltEntity extends VehicleEntity {
         }
         this.level().addFreshEntity(heli);
         setAttachedVehicle(vehicle);
+        chargeFromShip(vehicle, Integer.MAX_VALUE);          // spawned fuelled from the ship's own battery
         player.closeContainer();
     }
 
