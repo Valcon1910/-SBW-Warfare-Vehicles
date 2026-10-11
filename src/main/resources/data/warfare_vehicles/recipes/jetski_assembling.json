@@ -2,7 +2,7 @@
   "type": "superbwarfare:vehicle_assembling",
   "category": "water",
   "inputs": [
-    "#superbwarfare:storage_blocks/steel",
+    "superbwarfare:steel_block",
     "#minecraft:boats",
     "superbwarfare:small_battery_pack",
     "superbwarfare:propeller",

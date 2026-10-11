@@ -1,5 +1,6 @@
 package com.warfarevehicles.entity;
 
+import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.SeatInfo;
@@ -43,6 +44,8 @@ public class RAH66Entity extends VehicleEntity {
     private static final EntityDataAccessor<Boolean> EFAMS =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
 
+    /** Missiles homing on it within this many blocks lose it when stealth goes on. */
+    private static final double STEALTH_SHAKE_RANGE = 320;
     public static final int STEALTH_DURATION = 600; // 30 s
     /** Counted from activation: 30 s active, then 120 s before it can be used again. */
     public static final int STEALTH_COOLDOWN_TICKS = STEALTH_DURATION + 2400;
@@ -174,8 +177,25 @@ public class RAH66Entity extends VehicleEntity {
             this.entityData.set(STEALTH_TICKS, ticks - 1);
             if (ticks == 1) this.entityData.set(STEALTH, false);
         }
+        if (isStealthActive()) shakeOffMissiles();
         int cooldown = getStealthCooldown();
         if (cooldown > 0) this.entityData.set(STEALTH_COOLDOWN, cooldown - 1);
+    }
+
+    /**
+     * Missiles already homing on the helicopter lose it when it goes stealthy: their target is
+     * dropped and they fly on in a straight line along their current heading.
+     */
+    private void shakeOffMissiles() {
+        String me = this.getStringUUID();
+        for (MissileProjectile missile : this.level().getEntitiesOfClass(MissileProjectile.class,
+                this.getBoundingBox().inflate(STEALTH_SHAKE_RANGE), m -> me.equals(m.getTargetUUID()))) {
+            Vec3 v = missile.getDeltaMovement();
+            Vec3 heading = v.lengthSqr() > 1e-6 ? v.normalize() : missile.getLookAngle();
+            missile.setTargetUUID("none");
+            missile.setTargetPos(missile.position().add(heading.scale(4096)));
+            missile.setLostTarget(true);
+        }
     }
 
     /**

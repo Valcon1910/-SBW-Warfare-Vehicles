@@ -19,6 +19,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import com.atsuishio.superbwarfare.tools.OBB;
+import com.warfarevehicles.entity.ZumwaltEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -152,6 +155,7 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             // terminal phase: steer hard enough to come down on a near target instead of overshooting
             double turn = dist < speed * TERMINAL_TICKS ? Math.max(f.turnDeg(), TERMINAL_TURN_DEG) : f.turnDeg();
             Vec3 want = dir(aim.subtract(this.position()));
+            if (target == parentShip() || crossesParent(aim)) want = heading;   // never into its own ship
             // close in, a fast missile can't turn tightly enough and flies past: slow it so the
             // remaining turn fits in well under the distance left
             double off = Math.toDegrees(Math.acos(Mth.clamp(heading.dot(want), -1.0, 1.0)));
@@ -159,7 +163,33 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             heading = turnToward(heading, want, turn);
         }
         if (f.wander() > 0) heading = jitter(heading, f.wander());
+        if (crossesParent(this.position().add(heading.scale(Math.max(speed * 4, 8))))) {
+            // about to fly into its own ship: pull straight away from it, up and off the hull
+            heading = dir(new Vec3(heading.x * 0.3, 1.0, heading.z * 0.3));
+        }
         this.setDeltaMovement(heading.scale(speed));
+    }
+
+    /** The Zumwalt this missile was launched from (its owner, or the vehicle its owner rides). */
+    @Nullable
+    private ZumwaltEntity parentShip() {
+        Entity owner = this.getOwner();
+        if (owner instanceof ZumwaltEntity ship) return ship;
+        return owner != null && owner.getRootVehicle() instanceof ZumwaltEntity ship ? ship : null;
+    }
+
+    /**
+     * Whether flying straight at ``aim`` would run into the hull of the ship that launched it, as
+     * when the missile being chased dives into that ship: the missile then holds its course.
+     */
+    private boolean crossesParent(Vec3 aim) {
+        ZumwaltEntity ship = parentShip();
+        if (ship == null || !ship.getBoundingBox().inflate(2).intersects(new AABB(this.position(), aim))) return false;
+        for (OBB obb : ship.getOBBs()) {
+            if (obb.contains(this.position())) return false;                // still leaving its cell
+            if (OBB.Companion.rayIntersect(obb, this.position(), aim) != null) return true;
+        }
+        return false;
     }
 
     /** Where to steer: the locked entity (led by its velocity) or the aimed position. */
