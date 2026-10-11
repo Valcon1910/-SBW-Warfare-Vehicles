@@ -22,7 +22,7 @@ public class JetskiRenderer extends BasicVehicleRenderer {
 
     @Override
     public float renderScale() {
-        return 1f;
+        return JetskiEntity.RENDER_SCALE;
     }
 
     @Override

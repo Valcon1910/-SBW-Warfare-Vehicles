@@ -49,8 +49,9 @@ TEX = 512
 DENSITY = 40.0                # texels per block on painted surfaces
 WATERLINE = 0.2               # draft: height of the waterline above the hull bottom (blocks)
 # SBW's boat physics floats this entity with its origin 0.70 below the surface (measured in
-# game), so the hull is raised to put its bottom WATERLINE below the water.
-RAISE = 0.70 - WATERLINE
+# game), so the hull is raised to put its bottom WATERLINE (x RENDER_SCALE) below the water.
+RENDER_SCALE = 1.5            # JetskiRenderer.renderScale(): the ski is drawn 1.5x model size
+RAISE = 0.70 / RENDER_SCALE - WATERLINE
 
 
 def P(s, y, x=0.0):

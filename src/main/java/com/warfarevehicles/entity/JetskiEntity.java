@@ -27,11 +27,14 @@ public class JetskiEntity extends VehicleEntity {
 
     // Effect locators (model px: x to the side, y up from the origin, z toward the stern),
     // same values as LOCATORS_ROOT / LOCATORS_NOZZLE in tools/jetski/build_jetski.py
-    private static final double[] NOZZLE_EXIT = {0, 11.84, 26.24};
-    private static final double[] NOZZLE_PIVOT = {0, 11.84, 23.04};
-    private static final double[][] BOW = {{-4.8, 11.2, -15.2}, {4.8, 11.2, -15.2}};
-    private static final double[][] SIDE = {{-8, 11.2, 1.6}, {8, 11.2, 1.6}};
-    private static final double[] STERN = {0, 11.2, 22.4};
+    /** The model is drawn at this scale (JetskiRenderer.renderScale). */
+    public static final float RENDER_SCALE = 1.5f;
+
+    private static final double[] NOZZLE_EXIT = {0, 8.1067, 26.24};
+    private static final double[] NOZZLE_PIVOT = {0, 8.1067, 23.04};
+    private static final double[][] BOW = {{-4.8, 7.4667, -15.2}, {4.8, 7.4667, -15.2}};
+    private static final double[][] SIDE = {{-8, 7.4667, 1.6}, {8, 7.4667, 1.6}};
+    private static final double[] STERN = {0, 7.4667, 22.4};
 
     private float steer, steerO;          // degrees, + = turning left
     private float throttle;               // 0..1, smoothed
@@ -84,10 +87,11 @@ public class JetskiEntity extends VehicleEntity {
     /** Model px (as in the .geo) -> world position, following the ski's yaw. */
     private Vec3 world(double mx, double my, double mz) {
         double yaw = Math.toRadians(this.getYRot());
-        double fwd = -mz / 16.0, side = mx / 16.0;             // model -Z is the bow
+        double k = RENDER_SCALE / 16.0;
+        double fwd = -mz * k, side = mx * k;             // model -Z is the bow
         double sin = Math.sin(yaw), cos = Math.cos(yaw);
         // entity forward is (-sin, cos); its right-hand side is (-cos, -sin)
-        return new Vec3(this.getX() - sin * fwd - cos * side, this.getY() + my / 16.0,
+        return new Vec3(this.getX() - sin * fwd - cos * side, this.getY() + my * k,
                 this.getZ() + cos * fwd - sin * side);
     }
 

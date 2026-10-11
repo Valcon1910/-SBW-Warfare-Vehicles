@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "warfare_vehicles:textures/entity/jetski"
+    "layer0": "warfare_vehicles:item/jetski"
   }
 }
