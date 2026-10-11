@@ -4,8 +4,8 @@ Generates the jet ski: a smooth lofted Bedrock poly_mesh model (SBW bedrock vehi
 same pipeline as the RAH-66 and the Zumwalt), its painted texture atlas and a Blockbench project.
 
 Shape after a modern sit-down personal watercraft (reference photo): a sharp V bow that
-rises at the nose, flat planing bottom toward the stern, flared chines and a rubber bumper
-round the deck edge, a big hood sweeping up to the handlebar cowl, footwells either side of
+rises at the nose, flat planing bottom toward the stern, flared chines,
+a big hood sweeping up to the handlebar cowl, footwells either side of
 a long stepped two-up seat, a rear deck with a gear rack, and a low swim platform over the jet
 pump with its steerable nozzle. Style follows Superb Warfare's vehicles: a muted military
 palette (olive drab, dark grey, worn black rubber, scuffed metal) with detail painted into the
@@ -108,7 +108,7 @@ def hull_ring(s):
     k, cw, dr, yd, wd = keel(s), chine_w(s), deadrise(s), deck_y(s), deck_w(s)
     yc = k + dr
     wf, yf = cw + 0.045, yc + 0.035                  # chine flare lip
-    wb = wd + 0.03                                   # rubber bumper proud of the topsides
+    wb = wd                                          # topsides run straight up to the deck edge
     yw = yd - well_depth(s)
     wg = wd - 0.07                                   # gunwale inner edge
     xi = min(WELL_INNER, wg - 0.01)
@@ -368,8 +368,6 @@ def shade_hull(g):
     col = np.broadcast_to(OLIVE, g.P.shape).copy()
     low = g.y < yd - 0.075                            # whole lower hull up to the bumper
     col[low] = GREY
-    bumper = (g.y > yd - 0.08) & (g.y < yd - 0.01) & (np.abs(g.x) > wd - 0.01) & (g.n[1] < 0.6)
-    col[bumper] = RUBBER
     # non-skid in the footwells
     well = (g.n[1] > 0.9) & (g.y < yd - 0.03) & (s > WELL[0]) & (s < WELL[1])
     col[well] = GREY_DARK

@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  * the rider's left/right input; see JetskiRenderer), and on the water it throws spray from the
  * effect locators of the model (tools/jetski/build_jetski.py): a rooster tail from the nozzle
  * that grows with the throttle, bow splashes, side spray and a trailing wake while moving, and
- * a little foam and dripping at idle.
+ * a little foam and dripping at idle, all only while someone is riding it.
  */
 public class JetskiEntity extends VehicleEntity {
 
@@ -69,7 +69,7 @@ public class JetskiEntity extends VehicleEntity {
         float speed = (float) this.getDeltaMovement().horizontalDistance();
         float wantThrottle = driven && this.forwardInputDown() ? 1f : Math.min(1f, speed * 1.5f);
         throttle += (wantThrottle - throttle) * 0.15f;
-        waterEffects(speed);
+        if (driven) waterEffects(speed);           // nothing when it's only pushed or drifting
     }
 
     // ── water effects ───────────────────────────────────────────────────────
