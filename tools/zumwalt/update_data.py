@@ -130,7 +130,7 @@ def missile(name, ammo, icon, projectile, magazine, reload, damage, expl, radius
     w["ShootPos"] = {"Transform": "Vehicle", "ShootPositionForHud": CAM_BRIDGE, "Positions": cells,
                      "BoundUpWithAmmoAmount": True, "Directions": [[0, 1, 0]]}
     w["SoundInfo"] = sounds
-    w["Crosshair"] = "@VehicleCommonSeekMissile"     # centre reticle (the launch is vertical)
+    w["Crosshair"] = "@Empty"                        # the mod draws the missile sights itself (ZumwaltAimOverlay)
     w["CrosshairColor"] = colour
     w["SoundRadius"] = 24
     return w

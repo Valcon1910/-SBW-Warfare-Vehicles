@@ -49,8 +49,8 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
     private int flightTicks;
     private boolean climbDone;
     /** Within this many ticks of flight from the aim point the missile may turn this hard. */
-    private static final double TERMINAL_TICKS = 8.0;
-    private static final double TERMINAL_TURN_DEG = 25.0;
+    private static final double TERMINAL_TICKS = 6.0;
+    private static final double TERMINAL_TURN_DEG = 14.0;
     @Nullable
     private Vec3 launchPos;
 
@@ -97,13 +97,16 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             return;
         }
         Vec3 vel = this.getDeltaMovement();
-        if (launchPos == null) launchPos = this.position();
+        if (launchPos == null) {                                    // leaves the cell straight up,
+            launchPos = this.position();                            // whatever way it was fired
+            vel = new Vec3(0, Math.max(vel.length(), 0.05), 0);
+        }
         if (this.level() instanceof ServerLevel sl) smoke(sl, vel);
         double ramp = Math.min(1.0, flightTicks / ACCEL_RAMP_TICKS);
         double speed = Math.min(f.maxSpeed(), Math.max(vel.length(), 0.05) + f.accel() * (0.15 + 0.85 * ramp));
         Vec3 aimNow = aimPoint(f, speed);
         if (!climbDone && (this.getY() - launchPos.y >= f.climbHeight() || flightTicks >= MAX_CLIMB_TICKS
-                || aimNow != null && aimNow.distanceTo(this.position()) < f.climbHeight() * 2.5)) {
+                || aimNow != null && aimNow.distanceTo(this.position()) < f.climbHeight())) {
             climbDone = true;                                       // once over, it never climbs again
         }
         if (!climbDone) {                                             // slow climb, leaning toward the target
