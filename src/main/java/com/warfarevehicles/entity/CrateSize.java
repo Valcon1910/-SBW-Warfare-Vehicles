@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 public record CrateSize(int width, int length, int height) {
 
     /** The jet ski drawn at 1.5x: about 4.6 x 1.5 blocks, 1.6 tall. */
-    public static final CrateSize JETSKI = new CrateSize(2, 5, 2);
+    public static final CrateSize JETSKI = new CrateSize(3, 5, 2);
     public static final CrateSize RAH66 = new CrateSize(5, 10, 4);
     /** 190 m x 24.6 m hull, tower and mast 20 blocks above the waterline (1.5 m per block). */
     public static final CrateSize ZUMWALT = new CrateSize(17, 128, 20);
