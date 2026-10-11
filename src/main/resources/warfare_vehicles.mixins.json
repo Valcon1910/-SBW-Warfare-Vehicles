@@ -9,7 +9,8 @@
   ],
   "client": [
     "GeoVehicleRendererMixin",
-    "DecoyOverlayHelperMixin"
+    "DecoyOverlayHelperMixin",
+    "ContainerBlockPreviewMixin"
   ],
   "injectors": {
     "defaultRequire": 1

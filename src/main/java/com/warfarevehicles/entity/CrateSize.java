@@ -33,6 +33,19 @@ public record CrateSize(int width, int length, int height) {
         return length + " x " + width + " x " + height;
     }
 
+    /** The block-aligned box the unpacked vehicle needs (the crate at its bottom centre). */
+    public net.minecraft.world.phys.AABB area(Level level, BlockPos crate) {
+        BlockState crateState = level.getBlockState(crate);
+        Direction forward = crateState.hasProperty(ContainerBlock.FACING)
+                ? crateState.getValue(ContainerBlock.FACING) : Direction.NORTH;
+        Direction side = forward.getClockWise();
+        int halfW = width / 2;
+        int back = (length - 1) / 2, front = length - 1 - back;
+        BlockPos a = crate.relative(forward, -back).relative(side, -halfW);
+        BlockPos b = crate.relative(forward, front).relative(side, width - 1 - halfW).above(height - 1);
+        return new net.minecraft.world.phys.AABB(a).minmax(new net.minecraft.world.phys.AABB(b));
+    }
+
     public boolean hasRoom(Level level, BlockPos crate) {
         BlockState crateState = level.getBlockState(crate);
         Direction forward = crateState.hasProperty(ContainerBlock.FACING)
