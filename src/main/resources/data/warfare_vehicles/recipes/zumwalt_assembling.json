@@ -1,6 +1,6 @@
 {
   "type": "superbwarfare:vehicle_assembling",
-  "category": "naval",
+  "category": "water",
   "inputs": [
     "124 #superbwarfare:storage_blocks/steel",
     "2 superbwarfare:large_propeller",
