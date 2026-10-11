@@ -88,7 +88,11 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide() || !this.isAlive()) return;
+        if (this.level().isClientSide()) {
+            if (this.isAlive()) clientEffects();
+            return;
+        }
+        if (!this.isAlive()) return;
         Flight f = flight();
         flightTicks++;
         if (flightTicks > f.maxTicks()) {
@@ -101,7 +105,6 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
             launchPos = this.position();                            // whatever way it was fired
             vel = new Vec3(0, Math.max(vel.length(), 0.05), 0);
         }
-        if (this.level() instanceof ServerLevel sl) smoke(sl, vel);
         double ramp = Math.min(1.0, flightTicks / ACCEL_RAMP_TICKS);
         double speed = Math.min(f.maxSpeed(), Math.max(vel.length(), 0.05) + f.accel() * (0.15 + 0.85 * ramp));
         Vec3 aimNow = aimPoint(f, speed);
@@ -161,16 +164,52 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         return pos != null && pos.lengthSqr() > 1e-6 ? pos : null;
     }
 
-    /** Launch cloud boiling out of the cell, then a long lingering trail and the motor flame. */
-    private void smoke(ServerLevel sl, Vec3 vel) {
-        Vec3 back = this.position().subtract(dir(vel).scale(0.6));
-        if (flightTicks < 12 && launchPos != null) {
-            sl.sendParticles(ParticleTypes.CLOUD, launchPos.x, launchPos.y + 0.2, launchPos.z, 6, 0.5, 0.15, 0.5, 0.04);
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, launchPos.x, launchPos.y + 0.3, launchPos.z, 3, 0.4, 0.2, 0.4, 0.02);
+    @Nullable
+    private Vec3 clientLaunchPos;
+    private int clientTicks;
+
+    /**
+     * Launch cloud and exhaust trail, spawned on the client as long-range particles: server
+     * particles only reach players within 32 blocks, and at several blocks a tick one puff per
+     * tick would leave gaps, so the trail is filled in along the whole path flown this tick.
+     */
+    private void clientEffects() {
+        Level lvl = this.level();
+        clientTicks++;
+        Vec3 now = this.position();
+        if (clientLaunchPos == null) clientLaunchPos = now;
+        Vec3 c = clientLaunchPos;
+        if (clientTicks < 14) {                                     // launch: cloud boiling out of the cell
+            for (int i = 0; i < 6; i++) {
+                double ang = this.random.nextDouble() * Math.PI * 2, r = 0.4 + this.random.nextDouble() * 1.4;
+                lvl.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, c.x + Math.cos(ang) * r, c.y + 0.3, c.z + Math.sin(ang) * r,
+                        Math.cos(ang) * 0.12, 0.05 + this.random.nextDouble() * 0.08, Math.sin(ang) * 0.12);
+            }
+            for (int i = 0; i < 3; i++) {
+                lvl.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, c.x + this.random.nextGaussian() * 0.5, c.y + 0.5,
+                        c.z + this.random.nextGaussian() * 0.5, 0, 0.12, 0);
+            }
+            if (clientTicks < 4) {
+                lvl.addAlwaysVisibleParticle(ParticleTypes.FLASH, true, c.x, c.y + 0.5, c.z, 0, 0, 0);
+                lvl.addAlwaysVisibleParticle(ParticleTypes.LAVA, true, c.x, c.y + 0.3, c.z, 0, 0, 0);
+            }
         }
-        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, back.x, back.y, back.z, 1, 0.05, 0.05, 0.05, 0.005);
-        sl.sendParticles(trail(), back.x, back.y, back.z, trailCount(), 0.12, 0.12, 0.12, 0.01);
-        sl.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 2, 0.05, 0.05, 0.05, 0.01);
+        Vec3 prev = new Vec3(this.xo, this.yo, this.zo);
+        Vec3 seg = now.subtract(prev);
+        double len = seg.length();
+        Vec3 back = len > 1e-4 ? seg.scale(1 / len) : new Vec3(0, 1, 0);
+        int steps = Math.max(1, (int) Math.ceil(len / 0.5));
+        for (int i = 0; i < steps; i++) {                           // trail along the path flown this tick
+            Vec3 p = prev.add(seg.scale((double) i / steps)).subtract(back.scale(0.6));
+            lvl.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z,
+                    this.random.nextGaussian() * 0.01, 0.01, this.random.nextGaussian() * 0.01);
+            if (i % 2 == 0) {
+                lvl.addAlwaysVisibleParticle(trail(), true, p.x, p.y, p.z, 0, 0, 0);
+            }
+        }
+        Vec3 tail = now.subtract(back.scale(0.7));                  // motor flame
+        lvl.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, tail.x, tail.y, tail.z, -back.x * 0.05, -back.y * 0.05, -back.z * 0.05);
+        lvl.addAlwaysVisibleParticle(ParticleTypes.SMALL_FLAME, true, tail.x, tail.y, tail.z, 0, 0, 0);
     }
 
     @Nullable
