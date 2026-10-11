@@ -25,10 +25,6 @@ public final class ZumwaltAimOverlay {
 
     private static final ResourceLocation SEEK =
             new ResourceLocation("superbwarfare", "textures/overlay/vehicle/crosshair/common_seek_missile.png");
-    private static final ResourceLocation LOCK_FRAME =
-            new ResourceLocation("superbwarfare", "textures/overlay/frame/frame_lock.png");
-    private static final ResourceLocation TARGET_FRAME =
-            new ResourceLocation("superbwarfare", "textures/overlay/frame/frame_target.png");
     private static final Set<String> MISSILES = Set.of(ZumwaltEntity.WEAPON_ESSM, ZumwaltEntity.WEAPON_SM6,
             ZumwaltEntity.WEAPON_TOMAHAWK, ZumwaltEntity.WEAPON_CPS);
     private static final int SIZE = 72;           // seeker circle texture drawn at this size
@@ -91,12 +87,8 @@ public final class ZumwaltAimOverlay {
 
         if (zoomed) zoomView(mc, graphics, ship, weapon, seeking ? target : null, color);
 
-        // frame on the target being tracked / locked
-        if (seeking && VectorToolKt.canSee(target.getBoundingBox().getCenter())) {
-            Vec3 p = VectorToolKt.worldToScreen(target.getBoundingBox().getCenter());
-            int tx = (int) p.x, ty = (int) p.y;
-            graphics.blit(locked ? LOCK_FRAME : TARGET_FRAME, tx - 12, ty - 12, 0, 0, 24, 24, 24, 24);
-        }
+        // the frame on the tracked / locked target is SBW's own seeker indicator; drawing one
+        // here too gave the target two LOCK frames
         RenderSystem.disableBlend();
     };
 
