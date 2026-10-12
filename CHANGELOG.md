@@ -22,20 +22,19 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - **Files**: jar names now include the loader and Minecraft version.
 
 ### Fixes
-- **Docking on the Zumwalt**
-  - Helicopters can dock again: the hull is solid on the pilot's screen too, so a helicopter landing on the deck stays on the pad and the "DOCK WITH ZUMWALT" prompt shows.
-  - No more sinking through the deck into the water while the helicopter is lowered onto the pad.
-  - Smooth docking: the pilot's own game flies the helicopter along an eased path (across, then down onto the pad, keeping its momentum), and the server anchors it when it arrives, so there are no jumps, bounces or snaps.
-  - Docking no longer throws the pilot out of the seat or teleports the helicopter away: the server never pushes or pins a helicopter a player is flying, and works on ships floating on water as well.
-  - Docking goes in a fixed order: the helicopter lines up over the centre of the pad holding its height, lowers its landing gear, hovers a moment, then descends and is anchored when the gear touches the pad.
-  - Getting out of a helicopter while it docks no longer makes it fall or teleport: it finishes the landing smoothly on its own.
-  - Empty helicopters parked on the deck no longer drop through it on other players' screens.
+- **Docking on the Zumwalt** (reworked)
+  - Helicopters can dock again: the "DOCK WITH ZUMWALT" prompt shows, and a helicopter landing on the deck stays on it.
+  - Docking goes in a fixed order: the helicopter lines up over the centre of the pad holding its height, lowers its landing gear, hovers a moment, then descends and is anchored when the gear touches the pad. Only then do the rotors spin down.
+  - Smooth all the way: no jumps, bounces or snaps, no sinking through the deck into the sea, and the parked helicopter stays glued to the pad.
+  - The pilot is no longer thrown out of the seat and the helicopter no longer teleports away, also on a Zumwalt floating on water.
+  - Getting out while docking no longer makes the helicopter fall or teleport: it finishes the landing on its own.
+  - Docking no longer turns itself off while the key is held, and no longer releases a smoke screen or flares.
+  - The RAH-66 keeps its landing gear down while parked on the pad.
   - Helicopters can't dock while the Zumwalt is moving (no prompt), and a docking in progress is cancelled if the ship starts moving.
-- **Zumwalt hull is solid like a wall**: vehicles that fly or sail into it stop dead against it instead of bouncing off. A hard hit still damages the vehicle, but ramming never damages the Zumwalt.
-  - The helicopter is anchored first and only then spins its rotors down, and it stays glued to the pad on the pilot's screen the whole time (it no longer falls into the water and snaps back).
-  - Docking no longer turns itself off while the key is held, so the helicopter lands and is anchored every time.
-  - Docking no longer releases a smoke screen or flares.
-  - The RAH-66 lowers its landing gear once it is lined up over the pad and keeps it down while parked.
+- **Zumwalt hull**
+  - Solid like a wall: vehicles that fly or sail into it stop dead against it instead of bouncing off.
+  - A hard hit damages the vehicle, but ramming never damages the Zumwalt.
+  - Empty vehicles parked on the deck no longer drop through it on other players' screens.
 - **Zumwalt model**
   - Closed the holes in the hangar roof at the tower's aft corners.
   - Removed the jagged, crack-like panel lines on the tower's slanted corner faces.
