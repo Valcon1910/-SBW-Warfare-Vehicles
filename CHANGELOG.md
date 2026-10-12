@@ -31,10 +31,10 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Docking no longer turns itself off while the key is held, and no longer releases a smoke screen or flares.
   - The RAH-66 keeps its landing gear down while parked on the pad.
   - Helicopters can't dock while the Zumwalt is moving (no prompt), and a docking in progress is cancelled if the ship starts moving.
-- **Zumwalt hull**
-  - Solid like a wall: vehicles that fly or sail into it stop dead against it instead of bouncing off.
-  - A hard hit damages the vehicle, but ramming never damages the Zumwalt.
-  - Empty vehicles parked on the deck no longer drop through it on other players' screens.
+- **Zumwalt hull is solid like blocks**
+  - Players and mobs can walk on the decks and roofs, and every vehicle collides with it, lands on it and rests on it like on blocks. Helicopters can simply land on the helipad and stay there; docking (V) is optional and still anchors and charges them.
+  - Anything resting on the ship is carried along as it sails and turns.
+  - Ramming it, or landing on it too hard, damages the vehicle and the Zumwalt alike.
 - **Zumwalt model**
   - Closed the holes in the hangar roof at the tower's aft corners.
   - Removed the jagged, crack-like panel lines on the tower's slanted corner faces.

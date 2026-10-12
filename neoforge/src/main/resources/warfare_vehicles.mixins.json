@@ -6,7 +6,8 @@
   "mixins": [
     "VehicleEntityDockMixin",
     "SeekToolStealthMixin",
-    "ContainerBlockCompanionMixin"
+    "ContainerBlockCompanionMixin",
+    "LevelEntityCollisionMixin"
   ],
   "client": [
     "GeoVehicleRendererMixin",

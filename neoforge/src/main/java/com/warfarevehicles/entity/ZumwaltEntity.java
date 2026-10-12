@@ -235,9 +235,9 @@ public class ZumwaltEntity extends VehicleEntity {
             sternDoorO = sternDoor;
             sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
             tickMounts();
-            // vehicles a player drives move on that player's client: the hull has to be solid there
-            // too, or a helicopter landing on the deck sinks through it (below the docking zone);
-            // empty vehicles also run their own physics on clients and would drop through it
+            ZumwaltCollision.track(this);
+            // the local player (and what they drive, and empty vehicles) move on this client
+            carryRiders();
             tickHullCollisions();
             radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
             radarAngleO = radarAngle;
@@ -253,7 +253,10 @@ public class ZumwaltEntity extends VehicleEntity {
             scanAndIntercept();
         }
         tickMounts();
+        ZumwaltCollision.track(this);
+        carryRiders();
         tickHullCollisions();
+        tickImpacts();
         tickDocking();
         tickAttachedVehicle();
         tickSeatTransitions();
@@ -800,35 +803,159 @@ public class ZumwaltEntity extends VehicleEntity {
         // (clients pin it to their own copy of the pad: see pinToPad)
     }
 
-    // ── Vehicles hitting the hull ───────────────────────────────────────────
-    // SBW vehicles don't collide with each other's boxes, so aircraft and boats would fly or
-    // sail through the ship. The hull acts like a wall of blocks: a vehicle overlapping a hull
-    // box is pushed back out and loses the speed it had into the hull. A vehicle that hit it hard
-    // takes strike damage growing with the square of the impact speed; the ship itself takes none.
+    // ── A solid hull ────────────────────────────────────────────────────────
+    // The hull is solid like blocks for every entity (ZumwaltCollision): players walk on the decks,
+    // and vehicles land on, rest on and crash into it. Anything resting on a deck is carried along
+    // as the ship sails and turns. A vehicle that hits it hard is damaged, and the ship takes the
+    // same damage. If the ship itself moves into something, that is pushed back out.
 
     /** Impact speed into the hull (blocks/tick) below which nothing is damaged (~22 km/h). */
     private static final double IMPACT_SAFE_SPEED = 0.3;
     /** Damage per (block/tick)^2 above the safe speed: an RAH-66 (250 hp) dies at ~1.6 b/t. */
-    private static final float IMPACT_DAMAGE = 150f;
+    private static final float IMPACT_DAMAGE = 600f;
     private final Map<UUID, Integer> impactCooldown = new HashMap<>();
+    /** Nearby vehicles' positions and velocities (relative to the ship) last tick: impacts. */
+    private final Map<UUID, Vec3[]> impactTrack = new HashMap<>();
+    /** Set while the ship takes ram damage itself (SBW's own vehicle strikes are ignored). */
+    private boolean takingRamDamage;
 
-    /** Rams by other vehicles (SBW's vehicle strike) don't hurt the ship: its hull is a wall. */
+    /**
+     * SBW's own vehicle-strike damage (a vehicle bumping into the ship's boxes) is ignored: a ram
+     * is judged once, in tickImpacts, and hurts both sides the same.
+     */
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.is(ModDamageTypes.VEHICLE_STRIKE)) return false;
+        if (source.is(ModDamageTypes.VEHICLE_STRIKE) && !takingRamDamage) return false;
         return super.hurt(source, amount);
     }
 
-    private void tickHullCollisions() {
-        boolean client = this.level().isClientSide();
+    /** The hull is solid for ``entity`` (not for the ship's riders, projectiles, or a helicopter docking). */
+    public boolean hullBlocks(@Nullable Entity entity) {
+        if (entity == null) return true;
+        if (entity == this || entity.getRootVehicle() == this) return false;
+        // projectiles (the ship's own missiles start inside the hull) hit it their own way
+        if (entity instanceof net.minecraft.world.entity.projectile.Projectile) return false;
+        return !entity.getStringUUID().equals(this.entityData.get(DOCKING_UUID));
+    }
+
+    /** This side moves ``e`` (a player's client its player and what they drive; else the server). */
+    private static boolean movedHere(Entity e, boolean client) {
+        Entity driver = e.getControllingPassenger();
+        if (e instanceof Player p) return client && p.isLocalPlayer();
+        if (driver instanceof Player p) return client && p.isLocalPlayer();
+        // empty vehicles also run their own physics on clients (SBW)
+        return !client || e instanceof VehicleEntity;
+    }
+
+    /** Things the ship takes along or pushes out: loose, free-moving entities near the hull. */
+    private List<Entity> looseEntitiesAround(double inflate, boolean client) {
+        String attached = this.entityData.get(ATTACHED_VEHICLE_UUID);
+        return this.level().getEntities(this, this.getBoundingBox().inflate(inflate), e -> e.isAlive()
+                && !e.isPassenger() && !e.noPhysics && hullBlocks(e) && !e.getStringUUID().equals(attached)
+                && movedHere(e, client));
+    }
+
+    /** The ship's pose when riders were last carried, and how far it moved since (see carryRiders). */
+    @Nullable
+    private Vec3 carryFrom;
+    private float carryFromYaw;
+    private Vec3 shipStep = Vec3.ZERO;
+
+    /** Moves and turns everything resting on the decks along with the ship this tick. */
+    private void carryRiders() {
+        // from the pose it had at this point last tick: a driven ship is moved by its driver's
+        // client between server ticks, which xo (set at the start of the tick) doesn't see
+        Vec3 from = carryFrom;
+        float fromYaw = carryFromYaw;
+        carryFrom = this.position();
+        carryFromYaw = this.getYRot();
+        shipStep = from == null ? Vec3.ZERO : this.position().subtract(from);
+        if (from == null) return;
+        double dx = shipStep.x, dy = shipStep.y, dz = shipStep.z;
+        float dyaw = Mth.wrapDegrees(this.getYRot() - fromYaw);
+        if (dx * dx + dy * dy + dz * dz < 1e-10 && Math.abs(dyaw) < 1e-4f) return;
+        if (dx * dx + dz * dz > 16) return;                         // teleported: nothing to carry
+        double r = Math.toRadians(dyaw), cos = Math.cos(r), sin = Math.sin(r);
+        List<OBB> hull = this.getOBBs();
+        for (Entity e : looseEntitiesAround(2.0, this.level().isClientSide())) {
+            // resting on a deck where the ship was: its feet at a top face, over that box
+            AABB b = e.getBoundingBox();
+            AABB feet = new AABB(b.minX, b.minY - 0.2, b.minZ, b.maxX, b.minY + 0.05, b.maxZ).move(dx, dy, dz);
+            boolean resting = false;
+            for (OBB obb : hull) {
+                if (Math.abs(b.minY + dy - ZumwaltCollision.top(obb)) < 0.2 && OBB.Companion.isColliding(obb, feet)) {
+                    resting = true;
+                    break;
+                }
+            }
+            if (!resting) continue;
+            double rx = e.getX() - from.x, rz = e.getZ() - from.z;                // about the ship's
+            e.setPos(this.getX() + rx * cos - rz * sin, e.getY() + dy,            // centre, like its
+                    this.getZ() + rz * cos + rx * sin);                            // own turn
+            e.setYRot(e.getYRot() + dyaw);
+            if (e instanceof LivingEntity living) {
+                living.setYHeadRot(living.getYHeadRot() + dyaw);
+                living.yBodyRot += dyaw;
+            }
+        }
+    }
+
+    /**
+     * Vehicles hitting the hull. The hull stops them like a wall, so a ram shows as a vehicle that
+     * was moving into the hull last tick and touches it now, having lost that speed. The damage
+     * grows with the square of the impact speed, and the ship takes the same.
+     */
+    private void tickImpacts() {
         impactCooldown.replaceAll((k, v) -> v - 1);
         impactCooldown.values().removeIf(v -> v <= 0);
-        AABB around = this.getBoundingBox().inflate(2.0);
-        String attached = this.entityData.get(ATTACHED_VEHICLE_UUID), docking = this.entityData.get(DOCKING_UUID);
-        Vec3 shipVel = this.getDeltaMovement();
-        for (VehicleEntity other : this.level().getEntitiesOfClass(VehicleEntity.class, around, v -> v != this
-                && v.isAlive() && v.getRootVehicle() != this && !v.getStringUUID().equals(attached)
-                && (client || !v.getStringUUID().equals(docking)) && (!client || !(v.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p) || p.isLocalPlayer()))) {
+        Vec3 shipVel = shipStep;
+        Map<UUID, Vec3[]> seen = new HashMap<>();
+        String attached = this.entityData.get(ATTACHED_VEHICLE_UUID);
+        for (VehicleEntity v : this.level().getEntitiesOfClass(VehicleEntity.class, this.getBoundingBox().inflate(6.0),
+                v -> v != this && v.isAlive() && hullBlocks(v) && !v.getStringUUID().equals(attached))) {
+            Vec3[] last = impactTrack.get(v.getUUID());
+            Vec3 vel = last == null ? Vec3.ZERO : v.position().subtract(last[0]).subtract(shipVel);
+            seen.put(v.getUUID(), new Vec3[]{v.position(), vel});
+            if (last == null || impactCooldown.containsKey(v.getUUID())) continue;
+            // (SBW's own collision can stop a vehicle a little short of a surface)
+            AABB box = v.getBoundingBox().inflate(0.6);
+            for (OBB obb : this.getOBBs()) {
+                // out of the hull through the face it came in by
+                Vector3d out = pushOut(obb, box, last[1]);
+                if (out == null || out.lengthSquared() < 1e-12) continue;
+                out.normalize();
+                Vec3 n = new Vec3(out.x, out.y, out.z);
+                double into = -last[1].dot(n), intoNow = -vel.dot(n);
+                if (into > IMPACT_SAFE_SPEED && intoNow < into * 0.5) {
+                    impactCooldown.put(v.getUUID(), 10);
+                    float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED));
+                    Entity driver = v.getFirstPassenger();
+                    v.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), this,
+                            this.getFirstPassenger() != null ? this.getFirstPassenger() : this), damage);
+                    takingRamDamage = true;
+                    try {
+                        this.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), v,
+                                driver != null ? driver : v), damage);
+                    } finally {
+                        takingRamDamage = false;
+                    }
+                    this.level().playSound(null, v, ModSounds.VEHICLE_STRIKE.get(), v.getSoundSource(), 2f, 0.8f);
+                }
+                break;
+            }
+        }
+        impactTrack.clear();
+        impactTrack.putAll(seen);
+    }
+
+    /**
+     * The ship moving or turning into something (the hull only stops things moving into it): push
+     * it back out. Each side handles what it moves (see movedHere).
+     */
+    private void tickHullCollisions() {
+        boolean client = this.level().isClientSide();
+        Vec3 shipVel = shipStep;
+        for (Entity other : looseEntitiesAround(2.0, client)) {
             AABB box = other.getBoundingBox();
             Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
             Vec3 rel = moved.subtract(shipVel);
@@ -837,29 +964,14 @@ public class ZumwaltEntity extends VehicleEntity {
                 Vector3d p = pushOut(obb, box, rel);
                 if (p != null && (push == null || p.lengthSquared() > push.lengthSquared())) push = p;
             }
-            if (push == null) continue;
+            if (push == null || push.lengthSquared() < 1e-6) continue;
             double depth = push.length();
             Vec3 n = new Vec3(push.x / depth, push.y / depth, push.z / depth);       // out of the hull
-            Vec3 vel = other.getDeltaMovement().lengthSqr() > moved.lengthSqr() ? other.getDeltaMovement() : moved;
-            double into = -vel.subtract(shipVel).dot(n);                               // speed into the hull
-            // a player-flown vehicle moves on its pilot's client, which pushes it out of the hull
-            // itself; moving it here too would fight the client (the server then rejects and
-            // snaps back the client's moves), so the server only judges the impact
-            if (client || !(other.getFirstPassenger() instanceof Player)) {
-                other.setPos(other.getX() + push.x, other.getY() + push.y, other.getZ() + push.z);
-                Vec3 v = other.getDeltaMovement();
-                double vn = v.dot(n);
-                if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn)));   // stops dead, like a wall
-                if (n.y > 0.9) other.setOnGround(true);                            // on a deck or roof
-            }
-            if (!client && into > IMPACT_SAFE_SPEED && !impactCooldown.containsKey(other.getUUID())) {
-                impactCooldown.put(other.getUUID(), 10);
-                float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED) * 4.0);
-                Entity driver = other.getFirstPassenger();
-                other.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), this,
-                        driver != null ? driver : this), damage);
-                this.level().playSound(null, other, ModSounds.VEHICLE_STRIKE.get(), other.getSoundSource(), 2f, 0.8f);
-            }
+            other.setPos(other.getX() + push.x, other.getY() + push.y, other.getZ() + push.z);
+            Vec3 v = other.getDeltaMovement();
+            double vn = v.dot(n);
+            if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn)));
+            if (n.y > 0.9) other.setOnGround(true);
         }
     }
 
@@ -928,6 +1040,7 @@ public class ZumwaltEntity extends VehicleEntity {
             this.entityData.set(DOCKING_UUID, "");
             releaseDockGravity();
         }
+        ZumwaltCollision.untrack(this);
         super.remove(reason);
     }
 
