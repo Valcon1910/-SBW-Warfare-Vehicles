@@ -32,7 +32,10 @@ public final class ZumwaltClientEvents {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || Minecraft.getInstance().isPaused()) return;
         for (Entity e : level.entitiesForRendering()) {
-            if (e instanceof ZumwaltEntity ship) ship.pinToPad();
+            if (e instanceof ZumwaltEntity ship) {
+                ship.dockStepClient();
+                ship.pinToPad();
+            }
         }
         sendAim();
     }

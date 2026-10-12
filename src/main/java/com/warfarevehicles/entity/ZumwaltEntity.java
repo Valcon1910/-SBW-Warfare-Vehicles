@@ -1008,32 +1008,116 @@ public class ZumwaltEntity extends VehicleEntity {
 
     /** Slides a docking helicopter over the pad at hover height, lowers it, then anchors it. */
     private void tickDocking() {
-        if (!isDocking()) return;
+        if (!isDocking()) {
+            dockTicks = 0;
+            dockVel = null;
+            return;
+        }
         VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
         if (heli == null || hasAttachedVehicle()) {
             this.entityData.set(DOCKING_UUID, "");
+            dockTicks = 0;
             return;
         }
-        Vec3 pad = padPosition();
-        Vec3 pos = heli.position();
-        Vec3 flat = new Vec3(pad.x - pos.x, 0, pad.z - pos.z);
-        double y = pos.y;
-        if (flat.length() > 0.05) {                         // across at hover height
-            Vec3 step = flat.length() > DOCK_SLIDE ? flat.normalize().scale(DOCK_SLIDE) : flat;
-            double hover = pad.y + DOCK_HOVER;
-            y = y < hover ? Math.min(hover, y + DOCK_SINK) : y;
-            heli.setPos(pos.x + step.x, y, pos.z + step.z);
-        } else if (y - pad.y > 0.05) {                      // then straight down onto the pad
-            heli.setPos(pad.x, Math.max(pad.y, y - DOCK_SINK), pad.z);
-        } else {                                            // landed: anchor first, with the
-            heli.setPos(pad.x, pad.y, pad.z);               // rotors still turning, then spin
-            setAttachedVehicle(heli);                       // them down (tickAttachedVehicle)
+        dockTicks++;
+        // A player-flown helicopter moves on its pilot's client, which flies the docking path
+        // itself (dockStepClient); the server waits for it to arrive. Unmanned, or if the client
+        // never gets there, the server flies the same path.
+        boolean piloted = heli.getFirstPassenger() instanceof Player && dockTicks < DOCK_CLIENT_TIMEOUT;
+        boolean arrived = piloted ? onPad(heli) : dockStep(heli);
+        if (arrived) {                                      // landed: anchor first, with the
+            Vec3 pad = padPosition();                       // rotors still turning, then spin
+            heli.setPos(pad.x, pad.y, pad.z);               // them down (tickAttachedVehicle)
+            heli.setDeltaMovement(Vec3.ZERO);
+            setAttachedVehicle(heli);
             parkSettle = PARK_SETTLE_TICKS;
             this.entityData.set(DOCKING_UUID, "");
+            dockTicks = 0;
         }
+        if (!piloted) pushPose(heli);
+    }
+
+    /** Server ticks a docking has run; past DOCK_CLIENT_TIMEOUT the server flies it itself. */
+    private int dockTicks;
+    private static final int DOCK_CLIENT_TIMEOUT = 200;
+
+    private boolean onPad(VehicleEntity heli) {
+        Vec3 pad = padPosition();
+        double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z, dy = heli.getY() - pad.y;
+        return dx * dx + dz * dz < 0.15 * 0.15 && Math.abs(dy) < 0.15;
+    }
+
+    /**
+     * The pilot's client: after the helicopter's own physics each tick (ClientTickEvent), fly it
+     * along the docking path, so it moves smoothly instead of being corrected by the server.
+     */
+    public void dockStepClient() {
+        VehicleEntity heli = isDocking() && !hasAttachedVehicle() ? findVehicle(this.entityData.get(DOCKING_UUID)) : null;
+        if (heli == null || !(heli.getFirstPassenger() instanceof Player p) || !p.isLocalPlayer()) {
+            dockPrevPos = null;
+            dockVel = null;
+            return;
+        }
+        double px = dockPrevPos == null ? heli.xo : dockPrevPos.x;
+        double py = dockPrevPos == null ? heli.yo : dockPrevPos.y;
+        double pz = dockPrevPos == null ? heli.zo : dockPrevPos.z;
+        if (dockPrevPos == null) dockVel = new Vec3(heli.getX() - px, heli.getY() - py, heli.getZ() - pz);
+        heli.setPos(px, py, pz);                            // undo this tick's own physics
+        dockStep(heli);
+        heli.xo = heli.xOld = px;                           // interpolate from where it was drawn
+        heli.yo = heli.yOld = py;
+        heli.zo = heli.zOld = pz;
+        dockPrevPos = heli.position();
+    }
+
+    @Nullable
+    private Vec3 dockPrevPos;
+
+    /** Velocity along the docking path last tick (eased from the helicopter's own motion). */
+    @Nullable
+    private Vec3 dockVel;
+    private static final double DOCK_ACCEL_SIDE = 0.025;   // blocks / tick^2
+    private static final double DOCK_ACCEL_UP = 0.02;
+
+    /**
+     * One tick along the docking path: across to above the pad (sinking to the hover height
+     * at most), then straight down onto it, turning to the ship's heading on the way. It keeps
+     * the helicopter's momentum and changes speed gradually, slowing toward each goal, so a climb
+     * rounds over into the descent and nothing jerks. True once on the pad.
+     */
+    private boolean dockStep(VehicleEntity heli) {
+        Vec3 pad = padPosition();
+        Vec3 pos = heli.position();
+        Vec3 v = dockVel != null ? dockVel : new Vec3(pos.x - heli.xo, pos.y - heli.yo, pos.z - heli.zo);
+        double dx = pad.x - pos.x, dz = pad.z - pos.z;
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        // across: speed that can still stop in time, capped, reached gradually
+        double want = Math.min(DOCK_SLIDE, Math.sqrt(2 * DOCK_ACCEL_SIDE * flat) * 0.9);
+        double wx = flat > 1e-4 ? dx / flat * want : 0, wz = flat > 1e-4 ? dz / flat * want : 0;
+        double vx = v.x + Mth.clamp(wx - v.x, -DOCK_ACCEL_SIDE, DOCK_ACCEL_SIDE);
+        double vz = v.z + Mth.clamp(wz - v.z, -DOCK_ACCEL_SIDE, DOCK_ACCEL_SIDE);
+        // down: to the hover height while still off to the side, onto the pad once over it
+        double hover = pad.y + Math.min(DOCK_HOVER, Math.max(0.0, pos.y - pad.y));
+        double floor = flat > 0.3 ? hover : pad.y;
+        double drop = pos.y - floor;
+        double wantY = drop > 0 ? -Math.min(DOCK_SINK, Math.sqrt(2 * DOCK_ACCEL_UP * drop) * 0.8) : 0;
+        double vy = v.y + Mth.clamp(wantY - v.y, -DOCK_ACCEL_UP, DOCK_ACCEL_UP);
+        double nx = pos.x + vx, ny = Math.max(pad.y, pos.y + vy), nz = pos.z + vz;
+        double left = Math.sqrt((pad.x - nx) * (pad.x - nx) + (pad.z - nz) * (pad.z - nz));
+        boolean landed = left < 0.03 && ny - pad.y < 0.03;
+        if (landed) {
+            nx = pad.x;
+            ny = pad.y;
+            nz = pad.z;
+            dockVel = null;
+        } else {
+            dockVel = new Vec3(nx - pos.x, ny - pos.y, nz - pos.z);
+        }
+        heli.setPos(nx, ny, nz);
         heli.setDeltaMovement(Vec3.ZERO);
         heli.setYRot(Mth.approachDegrees(heli.getYRot(), this.getYRot(), 3f));
-        pushPose(heli);
+        heli.setXRot(Mth.approach(heli.getXRot(), 0f, 2f));
+        return landed;
     }
 
     // ── Helipad: deployment menu ────────────────────────────────────────────
