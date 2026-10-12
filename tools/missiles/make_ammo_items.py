@@ -25,10 +25,10 @@ W = "warfare_vehicles:"
 # make the extra large one), with a steel ingot or two added so they don't clash with SBW's recipes.
 # (recipe file, result, pattern or ingredients, key or None for shapeless, count)
 RECIPES = [
-    # short-range SAM: SBW's medium anti-air layout with steel fins at the bottom corners
-    ("rim_162_essm", "rim_162_essm", ["eae", "bcb", "fdf"],
-     {"a": S + "seeker", "b": "#forge:ingots/iron", "c": S + "high_energy_explosives",
-      "d": S + "missile_engine", "e": "minecraft:iron_bars", "f": "#forge:ingots/steel"}, 1),
+    # short-range SAM: SBW's medium anti-air layout with copper plates in place of the iron ingots
+    ("rim_162_essm", "rim_162_essm", ["eae", "bcb", " d "],
+     {"a": S + "seeker", "b": "#forge:plates/copper", "c": S + "high_energy_explosives",
+      "d": S + "missile_engine", "e": "minecraft:iron_bars"}, 1),
     # long-range SAM: two ESSMs joined (like SBW's large AA), and split back into two
     ("rim_174_sm6", "rim_174_sm6", [W + "rim_162_essm", W + "rim_162_essm"], None, 1),
     ("rim_162_essm_from_rim_174_sm6", "rim_162_essm", [W + "rim_174_sm6"], None, 2),

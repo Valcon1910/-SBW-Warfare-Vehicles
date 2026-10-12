@@ -6,7 +6,7 @@
       "item": "superbwarfare:seeker"
     },
     "b": {
-      "tag": "forge:ingots/iron"
+      "tag": "forge:plates/copper"
     },
     "c": {
       "item": "superbwarfare:high_energy_explosives"
@@ -16,15 +16,12 @@
     },
     "e": {
       "item": "minecraft:iron_bars"
-    },
-    "f": {
-      "tag": "forge:ingots/steel"
     }
   },
   "pattern": [
     "eae",
     "bcb",
-    "fdf"
+    " d "
   ],
   "result": {
     "item": "warfare_vehicles:rim_162_essm",

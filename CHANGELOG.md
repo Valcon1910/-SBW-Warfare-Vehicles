@@ -12,7 +12,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Reverse crafting: an RIM-174 SM-6 splits into 2 RIM-162 ESSMs, and a CPS splits into 2 BGM-109 Tomahawks.
 
 ### Changes
-- RIM-162 ESSM and BGM-109 Tomahawk recipes now include steel ingots, so they no longer match SuperB Warfare's medium anti-air and large anti-ground missile recipes.
+- RIM-162 ESSM uses copper plates (no iron or steel ingots) and BGM-109 Tomahawk adds steel ingots, so neither matches SuperB Warfare's medium anti-air or large anti-ground missile recipe.
 - RIM-174 SM-6 is crafted from 2 ESSMs (no missile engine needed).
 - CPS is crafted from 2 Tomahawks (no extra missile engines).
 - RAH-66 Comanche: the AGM-114 Hellfire now has a 1-second cooldown between shots (was 5 seconds).
