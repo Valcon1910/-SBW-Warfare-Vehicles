@@ -285,10 +285,10 @@ def jetski(c, path, width, x, y):
 # monoline stroke with slightly rounded outer corners and sharp inside corners; a thin dark drop
 # shadow down-right, no outline; cyan dots along the baseline between some letters. Sizes are
 # in units of the stroke width.
-STROKE, GAP, SPACE = 1.0, 1.35, 0.55
-X_ROWS = [1, 0.85, 1, 0.85, 1]                    # x-height rows: bar, gap, bar, gap, bar
+STROKE, GAP, SPACE = 1.0, 1.1, 0.38
+X_ROWS = [1, 0.72, 1, 0.72, 1]                    # x-height rows: bar, gap, bar, gap, bar
 X_H = sum(X_ROWS)                                 # 4.7
-CAP = 9.2                                         # capital / ascender height
+CAP = 8.6                                         # capital / ascender height
 ASC_ROWS = [1, CAP - X_H - 1 - 1 - 0.85, 1, 0.85]  # ascender: top bar, rise, dot, gap
 LOWER = {     # (column widths, ascender rows, x-height rows)
     "a": ([1, GAP, 1], None, ["###", "..#", "###", "#.#", "###"]),
@@ -349,7 +349,7 @@ def word_mask(text, u, dots=()):
         x0 += w + SPACE
     # round the outer corners a little (morphological opening with a disc)
     from scipy import ndimage
-    r = max(1, int(0.2 * k))
+    r = max(1, int(0.13 * k))
     yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
     disc = xx * xx + yy * yy <= r * r
     arr = ndimage.binary_opening(np.array(m) > 127, structure=disc)
@@ -430,25 +430,60 @@ def dark_plate(c, pts, alpha=150):
 
 # ── the three pieces ───────────────────────────────────────────────────────────
 
+def missile_art(c, x, y, length, angle=-50):
+    """White line-art missile (body, ogive nose, fins, exhaust) pointing at ``angle`` degrees,
+    tail at (x, y): drawn like the white line-art pieces in SBW's logo."""
+    l = Image.new("RGBA", c.img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(l)
+    L, R = length, length * 0.075
+    def P(px_, py_):                 # missile frame (along, across) -> canvas
+        a = math.radians(angle)
+        return ((x + px_ * math.cos(a) - py_ * math.sin(a)) * S, (y + px_ * math.sin(a) + py_ * math.cos(a)) * S)
+    body = [P(0, -R), P(L * 0.78, -R), P(L * 0.9, -R * 0.7), P(L, 0), P(L * 0.9, R * 0.7), P(L * 0.78, R), P(0, R)]
+    fins = [[P(0, -R), P(L * 0.16, -R), P(L * 0.04, -R * 3.0), P(-L * 0.04, -R * 3.0)],
+            [P(0, R), P(L * 0.16, R), P(L * 0.04, R * 3.0), P(-L * 0.04, R * 3.0)],
+            [P(L * 0.52, -R), P(L * 0.62, -R), P(L * 0.56, -R * 2.0), P(L * 0.5, -R * 2.0)],
+            [P(L * 0.52, R), P(L * 0.62, R), P(L * 0.56, R * 2.0), P(L * 0.5, R * 2.0)]]
+    w = int(0.22 * R * S)
+    for poly in fins + [body]:       # shadow, then white outline with a grey inside
+        d.polygon([(px_ + 8 * S, py_ + 8 * S) for px_, py_ in poly], fill=SHADOW + (255,))
+    for poly in fins + [body]:
+        d.polygon(poly, fill=WHITE + (255,))
+    inner = [P(L * 0.04, -R * 0.45), P(L * 0.74, -R * 0.45), P(L * 0.74, R * 0.45), P(L * 0.04, R * 0.45)]
+    d.polygon(inner, fill=(60, 64, 74, 255))
+    for k_ in (0.3, 0.45):           # section lines
+        d.line([P(L * k_, -R * 0.45), P(L * k_, R * 0.45)], fill=WHITE + (255,), width=w)
+    flame = [P(0, -R * 0.6), P(-L * 0.2, 0), P(0, R * 0.6)]
+    d.polygon(flame, fill=ORANGE + (255,))
+    d.polygon([P(0, -R * 0.3), P(-L * 0.1, 0), P(0, R * 0.3)], fill=(255, 236, 180, 255))
+    c.img.alpha_composite(l)
+
+
+def dark_background(c):
+    W, H = c.img.size
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.hypot(xx / W - 0.5, yy / H - 0.45)
+    v = (30 - 22 * np.clip(d / 0.75, 0, 1))[..., None] * np.array([1.0, 1.04, 1.18])
+    px = np.empty((H, W, 4), np.uint8)
+    px[..., :3] = np.clip(v, 0, 255)
+    px[..., 3] = 255
+    c.img = Image.fromarray(px, "RGBA")
+
+
 def icon(r, out):
+    """Text-only icon on a dark background, with a line-art missile and SBW-style trim."""
     c = Canvas(1024, 1024)
-    dusk(c, 370, (560, 340))
-    seeker_ring(c, 610, 220, 170)
-    sx, sy = -50, 150
-    sw, sh = ship(c, f"{r}/zumwalt.png", 730, sx, sy)
-    missile(c, (sx + sw * 0.63, sy + sh * 0.51), (sx + sw * 0.7, 110), (700, 170))
-    heli(c, f"{r}/rah66.png", 450, 540, 10)
-    flares(c, 890, 130, n=6, dx=13, dy=30)
-    dark_plate(c, [0, 520, 1024, 490, 1024, 1024, 0, 1024], alpha=165)
-    u = 24
-    x2 = 1024 - 56 - 29.4 * u
-    title(c, 50, 505, u, x2=x2)
-    panel(c, [870, 640, 1010, 640, 994, 668, 854, 668])
-    panel(c, [30, 960, 170, 960, 154, 986, 14, 986])
-    chevron(c, x2 - 78, 880, 84, 9)
-    tag(c, 8, 24)
-    hazard(c, 1004, h=20)
-    vignette(c, 0.45)
+    dark_background(c)
+    u = 29
+    x1, y = 44, 300
+    x2 = 1024 - 40 - 27.4 * u
+    missile_art(c, 600, 290, 380, angle=-48)
+    title(c, x1, y, u, x2=x2)
+    panel(c, [740, 352, 1000, 352, 984, 380, 724, 380])
+    panel(c, [40, 860, 220, 860, 204, 888, 24, 888])
+    chevron(c, x2 - 92, 760, 96, 10)
+    tag(c, 44, 120, size=34)
+    hazard(c, 1002, h=22)
     c.save(out)
 
 
