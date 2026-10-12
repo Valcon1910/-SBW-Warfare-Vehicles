@@ -27,7 +27,11 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - No more sinking through the deck into the water while the helicopter is lowered onto the pad.
   - Smooth docking: the pilot's own game flies the helicopter along an eased path (across, then down onto the pad, keeping its momentum), and the server anchors it when it arrives, so there are no jumps, bounces or snaps.
   - Docking no longer throws the pilot out of the seat or teleports the helicopter away: the server never pushes or pins a helicopter a player is flying, and works on ships floating on water as well.
-- **Zumwalt hull is solid like a wall**: vehicles that fly or sail into it stop dead against it instead of bouncing off, and ramming no longer damages the Zumwalt or the vehicle.
+  - Docking goes in a fixed order: the helicopter lines up over the centre of the pad holding its height, lowers its landing gear, hovers a moment, then descends and is anchored when the gear touches the pad.
+  - Getting out of a helicopter while it docks no longer makes it fall or teleport: it finishes the landing smoothly on its own.
+  - Empty helicopters parked on the deck no longer drop through it on other players' screens.
+  - Helicopters can't dock while the Zumwalt is moving (no prompt), and a docking in progress is cancelled if the ship starts moving.
+- **Zumwalt hull is solid like a wall**: vehicles that fly or sail into it stop dead against it instead of bouncing off. A hard hit still damages the vehicle, but ramming never damages the Zumwalt.
   - The helicopter is anchored first and only then spins its rotors down, and it stays glued to the pad on the pilot's screen the whole time (it no longer falls into the water and snaps back).
   - Docking no longer turns itself off while the key is held, so the helicopter lands and is anchored every time.
   - Docking no longer releases a smoke screen or flares.

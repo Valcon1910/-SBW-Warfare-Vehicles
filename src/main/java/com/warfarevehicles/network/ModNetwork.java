@@ -44,6 +44,34 @@ public final class ModNetwork {
                 .decoder(AimPoint::decode)
                 .consumerMainThread(AimPoint::handle)
                 .add();
+        CHANNEL.messageBuilder(DockPosition.class, 4)
+                .encoder(DockPosition::encode)
+                .decoder(DockPosition::decode)
+                .consumerMainThread(DockPosition::handle)
+                .add();
+    }
+
+    /** Client -> server: where the pilot's client has flown a docking helicopter this tick. */
+    public record DockPosition(int shipId, double x, double y, double z, int hold) {
+        static void encode(DockPosition msg, FriendlyByteBuf buf) {
+            buf.writeInt(msg.shipId);
+            buf.writeDouble(msg.x);
+            buf.writeDouble(msg.y);
+            buf.writeDouble(msg.z);
+            buf.writeVarInt(msg.hold);
+        }
+
+        static DockPosition decode(FriendlyByteBuf buf) {
+            return new DockPosition(buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt());
+        }
+
+        static void handle(DockPosition msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            if (player != null && player.level().getEntity(msg.shipId) instanceof ZumwaltEntity ship) {
+                ship.acceptDockPosition(player, new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z), msg.hold);
+            }
+            ctx.get().setPacketHandled(true);
+        }
     }
 
     /** Client -> server: where the Zumwalt driver's crosshair (camera centre) points. */

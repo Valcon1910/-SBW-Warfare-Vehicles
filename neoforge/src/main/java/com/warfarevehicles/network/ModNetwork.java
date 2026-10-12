@@ -41,6 +41,32 @@ public final class ModNetwork {
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
+        r.playToServer(DockPosition.TYPE, DockPosition.CODEC, DockPosition::handle);
+    }
+
+    /** Client -> server: where the pilot's client has flown a docking helicopter this tick. */
+    public record DockPosition(int shipId, double x, double y, double z, int hold) implements CustomPacketPayload {
+        public static final Type<DockPosition> TYPE = payloadType("dock_position");
+        public static final StreamCodec<FriendlyByteBuf, DockPosition> CODEC = StreamCodec.of(
+                (buf, msg) -> {
+                    buf.writeInt(msg.shipId);
+                    buf.writeDouble(msg.x);
+                    buf.writeDouble(msg.y);
+                    buf.writeDouble(msg.z);
+                    buf.writeVarInt(msg.hold);
+                },
+                buf -> new DockPosition(buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(DockPosition msg, IPayloadContext ctx) {
+            if (ctx.player() instanceof ServerPlayer player && player.level().getEntity(msg.shipId) instanceof ZumwaltEntity ship) {
+                ship.acceptDockPosition(player, new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z), msg.hold);
+            }
+        }
     }
 
     /** Client -> server: where the Zumwalt driver's crosshair (camera centre) points. */

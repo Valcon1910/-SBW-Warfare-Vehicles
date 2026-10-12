@@ -163,7 +163,6 @@ public class ZumwaltEntity extends VehicleEntity {
     public static final double DOCK_ALTITUDE = 7.0;
     private static final double DOCK_SLIDE = 0.35;   // blocks / tick across
     private static final double DOCK_SINK = 0.15;    // blocks / tick down
-    private static final double DOCK_HOVER = 4.0;    // height above the pad the slide happens at
 
     // ── Kill feed ───────────────────────────────────────────────────────────
     private static final ResourceLocation KILL_MISSILE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
@@ -238,7 +237,8 @@ public class ZumwaltEntity extends VehicleEntity {
             sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
             tickMounts();
             // vehicles a player drives move on that player's client: the hull has to be solid there
-            // too, or a helicopter landing on the deck sinks through it (below the docking zone)
+            // too, or a helicopter landing on the deck sinks through it (below the docking zone);
+            // empty vehicles also run their own physics on clients and would drop through it
             tickHullCollisions();
             radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
             radarAngleO = radarAngle;
@@ -766,7 +766,7 @@ public class ZumwaltEntity extends VehicleEntity {
             if (id.equals(ship.entityData.get(DOCKING_UUID))) {         // lined up over the pad
                 Vec3 pad = ship.padPosition();
                 double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
-                if (dx * dx + dz * dz < 0.25) return true;
+                if (dx * dx + dz * dz < 0.12 * 0.12) return true;
             }
         }
         return false;
@@ -804,7 +804,14 @@ public class ZumwaltEntity extends VehicleEntity {
     // ── Vehicles hitting the hull ───────────────────────────────────────────
     // SBW vehicles don't collide with each other's boxes, so aircraft and boats would fly or
     // sail through the ship. The hull acts like a wall of blocks: a vehicle overlapping a hull
-    // box is pushed back out and loses the speed it had into the hull. Neither side takes damage.
+    // box is pushed back out and loses the speed it had into the hull. A vehicle that hit it hard
+    // takes strike damage growing with the square of the impact speed; the ship itself takes none.
+
+    /** Impact speed into the hull (blocks/tick) below which nothing is damaged (~22 km/h). */
+    private static final double IMPACT_SAFE_SPEED = 0.3;
+    /** Damage per (block/tick)^2 above the safe speed: an RAH-66 (250 hp) dies at ~1.6 b/t. */
+    private static final float IMPACT_DAMAGE = 150f;
+    private final Map<UUID, Integer> impactCooldown = new HashMap<>();
 
     /** Rams by other vehicles (SBW's vehicle strike) don't hurt the ship: its hull is a wall. */
     @Override
@@ -815,12 +822,14 @@ public class ZumwaltEntity extends VehicleEntity {
 
     private void tickHullCollisions() {
         boolean client = this.level().isClientSide();
+        impactCooldown.replaceAll((k, v) -> v - 1);
+        impactCooldown.values().removeIf(v -> v <= 0);
         AABB around = this.getBoundingBox().inflate(2.0);
         String attached = this.entityData.get(ATTACHED_VEHICLE_UUID), docking = this.entityData.get(DOCKING_UUID);
         Vec3 shipVel = this.getDeltaMovement();
         for (VehicleEntity other : this.level().getEntitiesOfClass(VehicleEntity.class, around, v -> v != this
                 && v.isAlive() && v.getRootVehicle() != this && !v.getStringUUID().equals(attached)
-                && (client || !v.getStringUUID().equals(docking)) && (!client || v.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()))) {
+                && (client || !v.getStringUUID().equals(docking)) && (!client || !(v.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p) || p.isLocalPlayer()))) {
             AABB box = other.getBoundingBox();
             Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
             Vec3 rel = moved.subtract(shipVel);
@@ -832,15 +841,25 @@ public class ZumwaltEntity extends VehicleEntity {
             if (push == null) continue;
             double depth = push.length();
             Vec3 n = new Vec3(push.x / depth, push.y / depth, push.z / depth);       // out of the hull
+            Vec3 vel = other.getDeltaMovement().lengthSqr() > moved.lengthSqr() ? other.getDeltaMovement() : moved;
+            double into = -vel.subtract(shipVel).dot(n);                               // speed into the hull
             // a player-flown vehicle moves on its pilot's client, which pushes it out of the hull
             // itself; moving it here too would fight the client (the server then rejects and
-            // snaps back the client's moves), so the server leaves it alone
+            // snaps back the client's moves), so the server only judges the impact
             if (client || !(other.getFirstPassenger() instanceof Player)) {
                 other.setPos(other.getX() + push.x, other.getY() + push.y, other.getZ() + push.z);
                 Vec3 v = other.getDeltaMovement();
                 double vn = v.dot(n);
                 if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn)));   // stops dead, like a wall
                 if (n.y > 0.9) other.setOnGround(true);                            // on a deck or roof
+            }
+            if (!client && into > IMPACT_SAFE_SPEED && !impactCooldown.containsKey(other.getUUID())) {
+                impactCooldown.put(other.getUUID(), 10);
+                float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED) * 4.0);
+                Entity driver = other.getFirstPassenger();
+                other.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), this,
+                        driver != null ? driver : this), damage);
+                this.level().playSound(null, other, ModSounds.VEHICLE_STRIKE.get(), other.getSoundSource(), 2f, 0.8f);
             }
         }
     }
@@ -908,6 +927,7 @@ public class ZumwaltEntity extends VehicleEntity {
         if (!this.level().isClientSide() && reason.shouldDestroy()) {
             setAttachedVehicle(null);
             this.entityData.set(DOCKING_UUID, "");
+            releaseDockGravity();
         }
         super.remove(reason);
     }
@@ -957,9 +977,18 @@ public class ZumwaltEntity extends VehicleEntity {
         return e instanceof VehicleEntity v && v.getVehicleType() == VehicleType.HELICOPTER;
     }
 
-    /** The pad is free to take a helicopter (nothing parked, nothing docking). */
+    /** The pad is free to take a helicopter (nothing parked, nothing docking, ship not under way). */
     public boolean canAcceptDock() {
-        return !hasAttachedVehicle() && !isDocking() && !this.isWreck();
+        return !hasAttachedVehicle() && !isDocking() && !this.isWreck() && !isUnderWay();
+    }
+
+    /** Horizontal speed (blocks/tick) above which the ship counts as moving: no docking then. */
+    private static final double DOCK_MAX_SHIP_SPEED = 0.03;
+
+    /** The ship is moving across the water (bobbing doesn't count). Works on both sides. */
+    public boolean isUnderWay() {
+        double dx = this.getX() - this.xo, dz = this.getZ() - this.zo;
+        return dx * dx + dz * dz > DOCK_MAX_SHIP_SPEED * DOCK_MAX_SHIP_SPEED;
     }
 
     /** A Zumwalt near this helicopter whose pad is free, or null. Works on both sides. */
@@ -1014,9 +1043,13 @@ public class ZumwaltEntity extends VehicleEntity {
 
     /** Slides a docking helicopter over the pad at hover height, lowers it, then anchors it. */
     private void tickDocking() {
+        releaseDockGravity();
         if (!isDocking()) {
             dockTicks = 0;
             dockVel = null;
+            dockHold = 0;
+            dockReportedLanded = false;
+            dockPathPos = null;
             return;
         }
         VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
@@ -1026,16 +1059,30 @@ public class ZumwaltEntity extends VehicleEntity {
             return;
         }
         dockTicks++;
+        // no gravity while docking (synced to every client): between position updates a client
+        // would otherwise let it fall, through the deck once its pilot has got out
+        heli.setNoGravity(true);
+        dockGravityHeli = heli;
         // A player-flown helicopter moves on its pilot's client, which flies the docking path
         // itself (dockStepClient); the server only waits for it to arrive, and gives up if it
         // never does. Only an unmanned helicopter is flown by the server.
         boolean piloted = heli.getFirstPassenger() instanceof Player;
-        if (piloted && dockTicks > DOCK_CLIENT_TIMEOUT) {
+        if (piloted != dockPiloted) {                       // pilot got in or out (the pilot's
+            dockPiloted = piloted;                          // client reports the path's state,
+            dockReportedLanded = false;                     // see acceptDockPosition)
+        }
+        if ((piloted && dockTicks > DOCK_CLIENT_TIMEOUT) || isUnderWay()) {   // gave up, or ship moving
             this.entityData.set(DOCKING_UUID, "");
             dockTicks = 0;
             return;
         }
-        boolean arrived = piloted ? onPad(heli) : dockStep(heli);
+        // an empty helicopter's own physics (it loses lift) moves it between our ticks: undo
+        // that, so it follows exactly the path the clients fly it on
+        if (!piloted && dockPathPos != null && dockPathPos.distanceToSqr(heli.position()) < 4) {
+            heli.setPos(dockPathPos.x, dockPathPos.y, dockPathPos.z);
+        }
+        boolean arrived = piloted ? dockReportedLanded : dockStep(heli);
+        if (!piloted) dockPathPos = heli.position();
         if (arrived) {                                      // landed: anchor first, with the
             Vec3 pad = padPosition();                       // rotors still turning, then spin
             heli.setPos(pad.x, pad.y, pad.z);               // them down (tickAttachedVehicle)
@@ -1048,23 +1095,41 @@ public class ZumwaltEntity extends VehicleEntity {
         if (!piloted) pushPose(heli);
     }
 
+    /** Where the docking path left the helicopter last tick. */
+    @Nullable
+    private Vec3 dockPathPos;
+
+    /** The helicopter this docking switched gravity off for (see releaseDockGravity). */
+    @Nullable
+    private VehicleEntity dockGravityHeli;
+
+    /** Gives a helicopter its gravity back once it is no longer docking (unless now parked). */
+    private void releaseDockGravity() {
+        VehicleEntity heli = dockGravityHeli;
+        if (heli == null) return;
+        String id = heli.getStringUUID();
+        if (id.equals(this.entityData.get(DOCKING_UUID))) return;
+        if (!id.equals(this.entityData.get(ATTACHED_VEHICLE_UUID))) heli.setNoGravity(false);
+        dockGravityHeli = null;
+    }
+
     /** Server ticks a docking has run; past DOCK_CLIENT_TIMEOUT a piloted docking is cancelled. */
     private int dockTicks;
     private static final int DOCK_CLIENT_TIMEOUT = 400;
-
-    private boolean onPad(VehicleEntity heli) {
-        Vec3 pad = padPosition();
-        double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z, dy = heli.getY() - pad.y;
-        return dx * dx + dz * dz < 0.15 * 0.15 && Math.abs(dy) < 0.15;
-    }
+    private boolean dockPiloted;
 
     /**
-     * The pilot's client: after the helicopter's own physics each tick (ClientTickEvent), fly it
-     * along the docking path, so it moves smoothly instead of being corrected by the server.
+     * The pilot's client (every client, for an empty helicopter): after the helicopter's own
+     * physics each tick (ClientTickEvent), fly it along the docking path, so it moves smoothly
+     * instead of being corrected by the server.
      */
     public void dockStepClient() {
         VehicleEntity heli = isDocking() && !hasAttachedVehicle() ? findVehicle(this.entityData.get(DOCKING_UUID)) : null;
-        if (heli == null || !(heli.getFirstPassenger() instanceof Player p) || !p.isLocalPlayer()) {
+        // also an empty helicopter (its pilot got out): the client would otherwise run its own
+        // physics on it and let it drop, so it follows the same path the server flies it on
+        Entity rider = heli == null ? null : heli.getFirstPassenger();
+        boolean local = rider instanceof Player p && p.isLocalPlayer();
+        if (heli == null || (rider instanceof Player && !local)) {
             dockPrevPos = null;
             dockVel = null;
             return;
@@ -1086,7 +1151,33 @@ public class ZumwaltEntity extends VehicleEntity {
         heli.yo = heli.yOld = py;
         heli.zo = heli.zOld = pz;
         dockPrevPos = heli.position();
+        // the vehicle's own position updates don't always reach the server while docking, so
+        // the path is sent too: the server anchors on it and carries on from it if the pilot leaves
+        if (local) com.warfarevehicles.network.ModNetwork.CHANNEL.sendToServer(
+                new com.warfarevehicles.network.ModNetwork.DockPosition(this.getId(), heli.getX(), heli.getY(), heli.getZ(), dockHold));
     }
+
+    /** Server: a docking helicopter's position from its pilot's client (see dockStepClient). */
+    public void acceptDockPosition(Player sender, Vec3 pos, int hold) {
+        if (!isDocking() || hasAttachedVehicle() || !Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z)) return;
+        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
+        if (heli == null || heli.getFirstPassenger() != sender) return;
+        Vec3 pad = padPosition();
+        // only along a docking path: near the pad, and a few ticks' travel from where it was
+        if (pos.distanceToSqr(pad) > (DOCK_RANGE + 8) * (DOCK_RANGE + 8) || pos.distanceToSqr(heli.position()) > 64) return;
+        // its speed and gear pause too, so if the pilot gets out the server carries on exactly
+        // where the client was (the client flies an empty helicopter on the same path)
+        Vec3 step = dockPathPos == null ? Vec3.ZERO : pos.subtract(dockPathPos);   // between reports
+        dockVel = step.lengthSqr() > DOCK_MAX_STEP * DOCK_MAX_STEP ? step.normalize().scale(DOCK_MAX_STEP) : step;
+        dockHold = Mth.clamp(hold, 0, DOCK_GEAR_TICKS);
+        heli.setPos(pos.x, pos.y, pos.z);
+        dockPathPos = pos;
+        Vec3 off = pos.subtract(pad);
+        dockReportedLanded = off.horizontalDistanceSqr() < 0.03 * 0.03 && Math.abs(off.y) < 0.03;
+    }
+
+    /** The pilot's client last reported the helicopter down on the pad (anchors it). */
+    private boolean dockReportedLanded;
 
     @Nullable
     private Vec3 dockPrevPos;
@@ -1096,15 +1187,22 @@ public class ZumwaltEntity extends VehicleEntity {
     private Vec3 dockVel;
     private static final double DOCK_ACCEL_SIDE = 0.025;   // blocks / tick^2
     private static final double DOCK_ACCEL_UP = 0.02;
-    private static final double DOCK_BRAKE = 0.06;          // hardest it brakes coming down
-    /** No docking step moves the helicopter further than this in a tick. */
+        /** No docking step moves the helicopter further than this in a tick. */
     private static final double DOCK_MAX_STEP = 0.5;
 
+    /** Lowest height over the pad a helicopter lines up at (it climbs to this first). */
+    private static final double DOCK_MIN_HOVER = 2.0;
+    /** Lined up this close over the pad's centre: the gear comes out and it may descend. */
+    public static final double DOCK_ALIGNED = 0.08;
+    /** Ticks it holds over the pad, lined up, while the landing gear comes out. */
+    private static final int DOCK_GEAR_TICKS = 15;
+    private int dockHold;
+
     /**
-     * One tick along the docking path: across to above the pad (sinking to the hover height
-     * at most), then straight down onto it, turning to the ship's heading on the way. It keeps
-     * the helicopter's momentum and changes speed gradually, slowing toward each goal, so a climb
-     * rounds over into the descent and nothing jerks. True once on the pad.
+     * One tick along the docking path, in three steps: (1) across to straight above the pad's
+     * centre, holding its height (climbing to DOCK_MIN_HOVER first if lower), and turning to the ship's heading; (2) hovering there while the
+     * landing gear comes out; (3) straight down until the gear touches the pad. Speeds change
+     * gradually from the helicopter's own momentum, so nothing jerks. True once on the pad.
      */
     private boolean dockStep(VehicleEntity heli) {
         Vec3 pad = padPosition();
@@ -1113,34 +1211,37 @@ public class ZumwaltEntity extends VehicleEntity {
         if (v.lengthSqr() > DOCK_MAX_STEP * DOCK_MAX_STEP) v = v.normalize().scale(DOCK_MAX_STEP);
         double dx = pad.x - pos.x, dz = pad.z - pos.z;
         double flat = Math.sqrt(dx * dx + dz * dz);
-        // across: speed that can still stop in time, capped, reached gradually
-        double want = Math.min(DOCK_SLIDE, Math.sqrt(2 * DOCK_ACCEL_SIDE * flat) * 0.9);
-        double wx = flat > 1e-4 ? dx / flat * want : 0, wz = flat > 1e-4 ? dz / flat * want : 0;
-        double vx = v.x + Mth.clamp(wx - v.x, -DOCK_ACCEL_SIDE, DOCK_ACCEL_SIDE);
-        double vz = v.z + Mth.clamp(wz - v.z, -DOCK_ACCEL_SIDE, DOCK_ACCEL_SIDE);
-        // down: to the hover height while still off to the side, onto the pad once over it
-        // off to the side it holds its height (at most DOCK_HOVER over the pad), but if it is
-        // coming down it carries on to where it can brake to a stop
-        double coast = v.y < 0 ? v.y * v.y / (2 * DOCK_BRAKE) : 0.0;
-        double hover = pad.y + Math.min(DOCK_HOVER, Math.max(0.0, pos.y - pad.y - coast));
-        double floor = flat > 0.3 ? hover : pad.y;
-        double drop = pos.y - floor;
-        double wantY = drop > 0 ? -Math.min(DOCK_SINK, Math.sqrt(2 * DOCK_ACCEL_UP * drop) * 0.8) : 0;
-        double vy = v.y + Mth.clamp(wantY - v.y, -DOCK_ACCEL_UP, DOCK_ACCEL_UP);
-        // coming down faster than it can stop at the floor (docked mid-descent): brake harder
-        // so it eases to a stop there instead of hitting it
-        double stopV = -Math.sqrt(2 * DOCK_BRAKE * Math.max(0.0, pos.y - floor));
-        if (vy < stopV) vy = stopV;
-        Vec3 step = new Vec3(vx, vy, vz);
-        if (step.lengthSqr() > DOCK_MAX_STEP * DOCK_MAX_STEP) step = step.normalize().scale(DOCK_MAX_STEP);
-        double nx = pos.x + step.x, ny = Math.max(pad.y, pos.y + step.y), nz = pos.z + step.z;
-        double left = Math.sqrt((pad.x - nx) * (pad.x - nx) + (pad.z - nz) * (pad.z - nz));
-        boolean landed = left < 0.03 && ny - pad.y < 0.03;
-        if (landed) {
-            nx = pad.x;
-            ny = pad.y;
+        boolean aligned = flat < DOCK_ALIGNED && v.x * v.x + v.z * v.z < 0.02 * 0.02;
+        double nx, nz, vy;
+        if (!aligned) {
+            dockHold = 0;
+            // across: speed that can still stop in time, capped, reached gradually
+            double want = Math.min(DOCK_SLIDE, Math.sqrt(2 * DOCK_ACCEL_SIDE * flat) * 0.9);
+            double wx = flat > 1e-4 ? dx / flat * want : 0, wz = flat > 1e-4 ? dz / flat * want : 0;
+            double vx = v.x + Mth.clamp(wx - v.x, -DOCK_ACCEL_SIDE, DOCK_ACCEL_SIDE);
+            double vz = v.z + Mth.clamp(wz - v.z, -DOCK_ACCEL_SIDE, DOCK_ACCEL_SIDE);
+            // height: held (any climb or fall eased to a stop), at least DOCK_MIN_HOVER over the pad
+            double coast = v.y * Math.abs(v.y) / (2 * DOCK_ACCEL_UP);
+            double hold = Mth.clamp(pos.y + coast, pad.y + DOCK_MIN_HOVER, pad.y + DOCK_ALTITUDE);
+            vy = easeTo(v.y, hold - pos.y);
+            nx = pos.x + vx;
+            nz = pos.z + vz;
+        } else {
+            nx = pad.x;                                     // lined up: locked over the centre
             nz = pad.z;
+            if (dockHold < DOCK_GEAR_TICKS) {               // gear coming out: hover
+                dockHold++;
+                vy = easeTo(v.y, 0);
+            } else {                                        // down onto the pad
+                vy = easeTo(v.y, pad.y - pos.y);
+            }
+        }
+        double ny = Math.max(pad.y, pos.y + vy);
+        boolean landed = aligned && dockHold >= DOCK_GEAR_TICKS && ny - pad.y < 0.02;
+        if (landed) {
+            ny = pad.y;
             dockVel = null;
+            dockHold = 0;
         } else {
             dockVel = new Vec3(nx - pos.x, ny - pos.y, nz - pos.z);
         }
@@ -1149,6 +1250,14 @@ public class ZumwaltEntity extends VehicleEntity {
         heli.setYRot(Mth.approachDegrees(heli.getYRot(), this.getYRot(), 3f));
         heli.setXRot(Mth.approach(heli.getXRot(), 0f, 2f));
         return landed;
+    }
+
+    /** Vertical speed easing toward covering ``dist`` and stopping there, from speed ``vy``. */
+    private static double easeTo(double vy, double dist) {
+        // (never slower than 0.01 b/t until there, so it settles in a moment instead of creeping)
+        double want = Math.signum(dist) * Math.min(Math.abs(dist), Math.max(0.01,
+                Math.min(DOCK_SINK, Math.sqrt(2 * DOCK_ACCEL_UP * Math.abs(dist)) * 0.8)));
+        return vy + Mth.clamp(want - vy, -DOCK_ACCEL_UP, DOCK_ACCEL_UP);
     }
 
     // ── Helipad: deployment menu ────────────────────────────────────────────
