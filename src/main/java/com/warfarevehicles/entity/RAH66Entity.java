@@ -309,7 +309,7 @@ public class RAH66Entity extends VehicleEntity {
         var hit = level().clip(new net.minecraft.world.level.ClipContext(from, to,
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, this));
         heightAboveGround = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? GEAR_UP_HEIGHT + 1 : from.y - hit.getLocation().y;
-        if (heightAboveGround < GEAR_DOWN_HEIGHT) gearUp = false;
+        if (heightAboveGround < GEAR_DOWN_HEIGHT || ZumwaltEntity.isOnShip(this)) gearUp = false;   // pad: gear down
         else if (heightAboveGround > GEAR_UP_HEIGHT) gearUp = true;
     }
 

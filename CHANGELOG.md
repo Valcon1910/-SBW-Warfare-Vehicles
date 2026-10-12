@@ -19,6 +19,8 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Jar names now include the loader and Minecraft version.
 
 ### Fixes
+- Docking: the helicopter is anchored to the pad first and only then spins its rotors down, so it no longer drops into the water before snapping onto the pad.
+- A docked RAH-66 keeps its landing gear down on the Zumwalt's pad.
 - Zumwalt: closed the holes in the hangar roof at the tower's aft corners.
 - Zumwalt: no more jagged, crack-like panel lines on the tower's slanted corner faces.
 - Helicopters can dock again: the Zumwalt's hull is now solid on the pilot's own screen too, so a helicopter landing on the deck stays on the pad instead of sinking through it below the docking zone (the "DOCK WITH ZUMWALT" prompt now shows).

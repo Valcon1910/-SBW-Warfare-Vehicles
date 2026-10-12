@@ -752,6 +752,22 @@ public class ZumwaltEntity extends VehicleEntity {
     }
 
     /** A parked aircraft stays pinned to the pad until its pilot spins the engine up. */
+    /** Ticks after anchoring a docked helicopter while its rotors spin down (it stays glued). */
+    private static final int PARK_SETTLE_TICKS = 20;
+    private int parkSettle;
+
+    /** Docking on or parked on a Zumwalt's pad (both sides): its landing gear stays down. */
+    public static boolean isOnShip(Entity heli) {
+        String id = heli.getStringUUID();
+        for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
+                heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
+            if (id.equals(ship.entityData.get(ATTACHED_VEHICLE_UUID)) || id.equals(ship.entityData.get(DOCKING_UUID))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void tickAttachedVehicle() {
         if (!hasAttachedVehicle()) return;
         VehicleEntity attached = getAttachedVehicle();
@@ -760,7 +776,10 @@ public class ZumwaltEntity extends VehicleEntity {
             return;
         }
         float power = attached.getEntityData().get(VehicleEntity.POWER);
-        if (power > 0f) {                                  // take-off: unanchor
+        if (parkSettle > 0) {                              // just anchored: rotors spin down
+            parkSettle--;
+            attached.getEntityData().set(VehicleEntity.POWER, parkSettle == 0 ? 0f : power * 0.8f);
+        } else if (power > 0f) {                           // take-off: unanchor
             attached.setDeltaMovement(attached.getDeltaMovement().add(0, 0.15, 0));
             setAttachedVehicle(null);
             return;
@@ -1002,10 +1021,10 @@ public class ZumwaltEntity extends VehicleEntity {
             heli.setPos(pos.x + step.x, y, pos.z + step.z);
         } else if (y - pad.y > 0.05) {                      // then straight down onto the pad
             heli.setPos(pad.x, Math.max(pad.y, y - DOCK_SINK), pad.z);
-        } else {                                            // landed: anchor
-            heli.setPos(pad.x, pad.y, pad.z);
-            heli.getEntityData().set(VehicleEntity.POWER, 0f);
-            setAttachedVehicle(heli);
+        } else {                                            // landed: anchor first, with the
+            heli.setPos(pad.x, pad.y, pad.z);               // rotors still turning, then spin
+            setAttachedVehicle(heli);                       // them down (tickAttachedVehicle)
+            parkSettle = PARK_SETTLE_TICKS;
             this.entityData.set(DOCKING_UUID, "");
         }
         heli.setDeltaMovement(Vec3.ZERO);
