@@ -16,12 +16,15 @@
     },
     "e": {
       "item": "minecraft:iron_bars"
+    },
+    "f": {
+      "tag": "forge:ingots/steel"
     }
   },
   "pattern": [
     "eae",
     "bcb",
-    " d "
+    "fdf"
   ],
   "result": {
     "item": "warfare_vehicles:rim_162_essm",

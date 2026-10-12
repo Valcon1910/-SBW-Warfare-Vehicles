@@ -21,24 +21,25 @@ MISSILES = {
 
 S = "superbwarfare:"
 W = "warfare_vehicles:"
-# Modelled on SBW's own chain: medium anti-air (seeker, iron, HE, engine, bars) -> two of them make
-# the large one; large anti-ground (seeker, copper plates, TNT, HE, engine) -> two make the extra
-# large one. Shaped: (pattern, key, count); shapeless: ([ingredients], None, count).
-RECIPES = {
-    # short-range SAM: SBW's medium anti-air missile recipe
-    "rim_162_essm": (["eae", "bcb", " d "],
-                     {"a": S + "seeker", "b": "#forge:ingots/iron", "c": S + "high_energy_explosives",
-                      "d": S + "missile_engine", "e": "minecraft:iron_bars"}, 1),
-    # long-range SAM: two ESSMs worth of airframe plus a booster engine (like SBW's large AA)
-    "rim_174_sm6": ([W + "rim_162_essm", W + "rim_162_essm", S + "missile_engine"], None, 1),
-    # cruise missile: SBW's large anti-ground recipe
-    "bgm_109_tomahawk": ([" b ", "ada", "cec"],
-                         {"a": "#forge:plates/copper", "b": S + "seeker", "c": S + "high_energy_explosives",
-                          "d": "minecraft:tnt", "e": S + "missile_engine"}, 1),
-    # hypersonic strike: two Tomahawks' warheads on a two-stage booster (like SBW's extra large AG)
-    "cps_missile": ([W + "bgm_109_tomahawk", W + "bgm_109_tomahawk", S + "missile_engine",
-                     S + "missile_engine"], None, 1),
-}
+# Modelled on SBW's own chain (medium anti-air -> two make the large one; large anti-ground -> two
+# make the extra large one), with a steel ingot or two added so they don't clash with SBW's recipes.
+# (recipe file, result, pattern or ingredients, key or None for shapeless, count)
+RECIPES = [
+    # short-range SAM: SBW's medium anti-air layout with steel fins at the bottom corners
+    ("rim_162_essm", "rim_162_essm", ["eae", "bcb", "fdf"],
+     {"a": S + "seeker", "b": "#forge:ingots/iron", "c": S + "high_energy_explosives",
+      "d": S + "missile_engine", "e": "minecraft:iron_bars", "f": "#forge:ingots/steel"}, 1),
+    # long-range SAM: two ESSMs joined (like SBW's large AA), and split back into two
+    ("rim_174_sm6", "rim_174_sm6", [W + "rim_162_essm", W + "rim_162_essm"], None, 1),
+    ("rim_162_essm_from_rim_174_sm6", "rim_162_essm", [W + "rim_174_sm6"], None, 2),
+    # cruise missile: SBW's large anti-ground layout with steel either side of the seeker
+    ("bgm_109_tomahawk", "bgm_109_tomahawk", ["fbf", "ada", "cec"],
+     {"a": "#forge:plates/copper", "b": S + "seeker", "c": S + "high_energy_explosives",
+      "d": "minecraft:tnt", "e": S + "missile_engine", "f": "#forge:ingots/steel"}, 1),
+    # hypersonic strike: two Tomahawks joined (like SBW's extra large AG), and split back
+    ("cps_missile", "cps_missile", [W + "bgm_109_tomahawk", W + "bgm_109_tomahawk"], None, 1),
+    ("bgm_109_tomahawk_from_cps_missile", "bgm_109_tomahawk", [W + "cps_missile"], None, 2),
+]
 
 
 def ingredient(v):
@@ -89,7 +90,8 @@ def main():
             json.dump({"parent": "minecraft:item/generated",
                        "textures": {"layer0": f"warfare_vehicles:item/{name}"}}, f, indent=2)
             f.write("\n")
-        pattern, key, count = RECIPES[name]
+        print("wrote", name)
+    for file, name, pattern, key, count in RECIPES:
         result = {"item": f"warfare_vehicles:{name}", "count": count}
         if key is None:
             recipe = {"type": "minecraft:crafting_shapeless", "category": "equipment",
@@ -98,10 +100,10 @@ def main():
             recipe = {"type": "minecraft:crafting_shaped", "category": "equipment",
                       "key": {k: ingredient(v) for k, v in key.items()}, "pattern": pattern,
                       "result": result, "show_notification": True}
-        with open(f"{DATA}/{name}.json", "w") as f:
+        with open(f"{DATA}/{file}.json", "w") as f:
             json.dump(recipe, f, indent=2)
             f.write("\n")
-        print("wrote", name)
+        print("wrote recipe", file)
 
 
 if __name__ == "__main__":

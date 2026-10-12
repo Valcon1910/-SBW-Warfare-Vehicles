@@ -243,13 +243,20 @@ public class RAH66Entity extends VehicleEntity {
 
     @Override
     public void processInput(short keys) {
-        boolean decoyPressed = (keys & 0x40) != 0 && !decoyInputDown();
-        // near a Zumwalt with a free helipad the flare key docks (or cancels docking) instead of
-        // switching stealth on
-        boolean docking = decoyPressed && !level().isClientSide() && ZumwaltEntity.toggleDocking(this);
-        super.processInput(keys);
-        if (decoyPressed && !docking && ZumwaltEntity.findDockingShip(this) == null) activateStealth();
+        // the flare key never releases flares or smoke here: near a Zumwalt with a free helipad it
+        // docks (or cancels docking), otherwise it switches stealth on. Edge-detected with our own
+        // flag, since SBW's decoy-input state is never set for this helicopter.
+        boolean flare = (keys & 0x40) != 0;
+        boolean pressed = flare && !flareHeld;
+        flareHeld = flare;
+        if (pressed && !level().isClientSide() && !ZumwaltEntity.toggleDocking(this)
+                && ZumwaltEntity.findDockingShip(this) == null) {
+            activateStealth();
+        }
+        super.processInput((short) (keys & ~0x40));
     }
+
+    private boolean flareHeld;
 
     @Override
     public void releaseDecoy() {

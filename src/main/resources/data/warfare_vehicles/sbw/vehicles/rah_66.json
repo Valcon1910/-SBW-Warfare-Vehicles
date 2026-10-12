@@ -160,7 +160,7 @@
       "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/agm_65.png",
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
-      "RPM": 12,
+      "RPM": 60,
       "Magazine": 6,
       "EmptyReloadTime": 260,
       "Projectile": "superbwarfare:kh_39",

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "warfare_vehicles:rim_174_sm6"
+    }
+  ],
+  "result": {
+    "item": "warfare_vehicles:rim_162_essm",
+    "count": 2
+  }
+}

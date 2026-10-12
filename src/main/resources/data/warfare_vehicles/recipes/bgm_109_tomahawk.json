@@ -16,10 +16,13 @@
     },
     "e": {
       "item": "superbwarfare:missile_engine"
+    },
+    "f": {
+      "tag": "forge:ingots/steel"
     }
   },
   "pattern": [
-    " b ",
+    "fbf",
     "ada",
     "cec"
   ],
