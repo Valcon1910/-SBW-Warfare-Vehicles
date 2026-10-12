@@ -756,13 +756,16 @@ public class ZumwaltEntity extends VehicleEntity {
     private static final int PARK_SETTLE_TICKS = 20;
     private int parkSettle;
 
-    /** Docking on or parked on a Zumwalt's pad (both sides): its landing gear stays down. */
+    /** Parked on a Zumwalt's pad, or docking and already lined up over it (both sides): gear down. */
     public static boolean isOnShip(Entity heli) {
         String id = heli.getStringUUID();
         for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
                 heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
-            if (id.equals(ship.entityData.get(ATTACHED_VEHICLE_UUID)) || id.equals(ship.entityData.get(DOCKING_UUID))) {
-                return true;
+            if (id.equals(ship.entityData.get(ATTACHED_VEHICLE_UUID))) return true;
+            if (id.equals(ship.entityData.get(DOCKING_UUID))) {         // lined up over the pad
+                Vec3 pad = ship.padPosition();
+                double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
+                if (dx * dx + dz * dz < 0.25) return true;
             }
         }
         return false;
@@ -816,7 +819,7 @@ public class ZumwaltEntity extends VehicleEntity {
         Vec3 shipVel = this.getDeltaMovement();
         for (VehicleEntity other : this.level().getEntitiesOfClass(VehicleEntity.class, around, v -> v != this
                 && v.isAlive() && v.getRootVehicle() != this && !v.getStringUUID().equals(attached)
-                && !v.getStringUUID().equals(docking) && (!client || v.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()))) {
+                && (client || !v.getStringUUID().equals(docking)) && (!client || v.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()))) {
             AABB box = other.getBoundingBox();
             Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
             Vec3 rel = moved.subtract(shipVel);
