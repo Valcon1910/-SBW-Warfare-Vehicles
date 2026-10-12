@@ -237,6 +237,9 @@ public class ZumwaltEntity extends VehicleEntity {
             sternDoorO = sternDoor;
             sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
             tickMounts();
+            // vehicles a player drives move on that player's client: the hull has to be solid there
+            // too, or a helicopter landing on the deck sinks through it (below the docking zone)
+            tickHullCollisions();
             radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
             radarAngleO = radarAngle;
             radarAngle += radarSpin;
@@ -787,6 +790,7 @@ public class ZumwaltEntity extends VehicleEntity {
     private final Map<UUID, Integer> impactCooldown = new HashMap<>();
 
     private void tickHullCollisions() {
+        boolean client = this.level().isClientSide();
         impactCooldown.replaceAll((k, v) -> v - 1);
         impactCooldown.values().removeIf(v -> v <= 0);
         AABB around = this.getBoundingBox().inflate(2.0);
@@ -794,7 +798,7 @@ public class ZumwaltEntity extends VehicleEntity {
         Vec3 shipVel = this.getDeltaMovement();
         for (VehicleEntity other : this.level().getEntitiesOfClass(VehicleEntity.class, around, v -> v != this
                 && v.isAlive() && v.getRootVehicle() != this && !v.getStringUUID().equals(attached)
-                && !v.getStringUUID().equals(docking))) {
+                && !v.getStringUUID().equals(docking) && (!client || v.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()))) {
             AABB box = other.getBoundingBox();
             Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
             Vec3 rel = moved.subtract(shipVel);
@@ -812,7 +816,7 @@ public class ZumwaltEntity extends VehicleEntity {
             Vec3 v = other.getDeltaMovement();
             double vn = v.dot(n);
             if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn * (1 + IMPACT_BOUNCE))));   // bounce off
-            if (into > IMPACT_SAFE_SPEED && !impactCooldown.containsKey(other.getUUID())) {
+            if (!client && into > IMPACT_SAFE_SPEED && !impactCooldown.containsKey(other.getUUID())) {
                 impactCooldown.put(other.getUUID(), 10);
                 float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED) * 4.0);
                 Entity driver = other.getFirstPassenger();
