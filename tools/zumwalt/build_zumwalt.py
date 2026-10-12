@@ -399,10 +399,23 @@ def build_deckhouse():
     loft_rings(m, lower, cap_top=False)
     lip0, lip1, top = tower_ring(HANGAR_H), tower_ring(HANGAR_H, grow=TOWER_LIP), tower_ring(TOWER_H)
     ref = centroid(top + lower[1])
-    # lip: the horizontal underside of the overhang, from the lower walls out to the upper ones
-    for j in (range(8) if TOWER_LIP > 0 else ()):
+    # where the upper walls step in from the lower ones (the aft corners, chamfered only above
+    # the hangar roof) close the ledge with a flat face, or the hangar roof is left with holes
+    for j in range(8):
         k = (j + 1) % 8
-        m.face(*outward([lower[1][j], lower[1][k], lip1[k], lip1[j]], [ref[0], ref[1] + 1e4, ref[2]]))
+        q = [lower[1][j], lower[1][k], lip1[k], lip1[j]]
+        uniq = []
+        for v in q:
+            if all(sum((v[c] - u[c]) ** 2 for c in range(3)) > 1e-6 for u in uniq):
+                uniq.append(v)
+        if len(uniq) < 3:
+            continue
+        up = TOWER_LIP > 0        # an overhang's underside faces down, a ledge faces up
+        far = [ref[0], ref[1] + (1e4 if up else -1e4), ref[2]]
+        if len(uniq) == 3:
+            m.face_from(far, *uniq)
+        else:
+            m.face(*outward(q, far))
     # upper tower faces; the panelled faces are built from insets
     panels = {}
     for e, u0, u1, v0, v1 in SPY_PANELS + APERTURES:
