@@ -1,0 +1,35 @@
+package com.warfarevehicles.init;
+
+import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.item.ZumwaltItem;
+import com.warfarevehicles.item.MissileItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
+public class ModItems {
+
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(Registries.ITEM, WarfareVehicles.MODID);
+
+
+    public static final DeferredHolder<Item, Item> ZUMWALT =
+            ITEMS.register("zumwalt", () -> new ZumwaltItem(new Item.Properties().stacksTo(1)));
+
+    // Zumwalt missile ammunition (one item per round; the ship's weapon data names them as AmmoType)
+    public static final DeferredHolder<Item, Item> RIM_162_ESSM =
+            ITEMS.register("rim_162_essm", () -> new MissileItem(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> RIM_174_SM6 =
+            ITEMS.register("rim_174_sm6", () -> new MissileItem(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> BGM_109_TOMAHAWK =
+            ITEMS.register("bgm_109_tomahawk", () -> new MissileItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final DeferredHolder<Item, Item> CPS_MISSILE =
+            ITEMS.register("cps_missile", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    /** Crafting component: the radar suite of the RAH-66 (used in its assembling recipe). */
+    public static final DeferredHolder<Item, Item> RADAR_MODULE =
+            ITEMS.register("radar_module", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
+}

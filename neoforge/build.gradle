@@ -1,0 +1,79 @@
+// NeoForge 1.21.1 build of the mod (the 1.20.1 Forge build is the project one level up). Like
+// SuperB Warfare itself, each Minecraft version ships as its own jar.
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = "${mod_version}-mc${minecraft_version}"
+group = mod_group_id
+base { archivesName = mod_id }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+            if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay'))
+        }
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
+}
+
+repositories {
+    maven { url = 'https://thedarkcolour.github.io/KotlinForForge/' }
+    flatDir { dirs 'libs', 'libs/compile' }
+}
+
+dependencies {
+    // SuperB Warfare 0.8.9.2 for 1.21.1 and the libraries it bundles (compile only: at run time
+    // the SBW jar in run/mods brings them along through jar-in-jar)
+    compileOnly files('libs/superbwarfare-0.8.9.2-mc1.21.1.jar')
+    compileOnly fileTree(dir: 'libs/compile', include: '*.jar')
+    implementation 'thedarkcolour:kotlinforforge-neoforge:5.12.0'
+}
+
+// the same textures, models and data as the 1.20.1 build, with the 1.21 folder names
+def sharedResources = file('../src/main/resources')
+tasks.named('processResources', ProcessResources) {
+    def props = [minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
+                 mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+                 mod_authors: mod_authors, mod_description: mod_description]
+    inputs.properties props
+    from(sharedResources) {
+        exclude 'META-INF/mods.toml', 'pack.mcmeta', 'warfare_vehicles.mixins.json'
+        eachFile { f ->
+            f.path = f.path.replaceFirst('^data/([^/]+)/recipes/', 'data/$1/recipe/')
+                           .replaceFirst('^data/([^/]+)/tags/items/', 'data/$1/tags/item/')
+                           .replaceFirst('^data/([^/]+)/tags/blocks/', 'data/$1/tags/block/')
+                           .replaceFirst('^data/([^/]+)/tags/entity_types/', 'data/$1/tags/entity_type/')
+                           .replaceFirst('^data/([^/]+)/loot_tables/', 'data/$1/loot_table/')
+        }
+        includeEmptyDirs = false
+    }
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+// 1.21 recipe format: Forge tags are "c:" tags now and a result names its item as "id"
+tasks.named('processResources').configure {
+    doLast {
+        fileTree(dir: outputs.files.singleFile, include: 'data/*/recipe/*.json').each { f ->
+            f.text = f.text.replaceAll(/("result"\s*:\s*\{[^}]*?)"item"/, '$1"id"')
+                           .replace('"forge:', '"c:').replace('#forge:', '#c:')
+        }
+    }
+}
+
+jar {
+    from('../LICENSE') { rename { 'LICENSE_' + mod_id } }
+}

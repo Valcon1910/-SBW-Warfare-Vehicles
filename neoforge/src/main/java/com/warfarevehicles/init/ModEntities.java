@@ -1,0 +1,86 @@
+package com.warfarevehicles.init;
+
+import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.JetskiEntity;
+import com.warfarevehicles.entity.RAH66Entity;
+import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.projectile.CpsMissileEntity;
+import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
+import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
+import com.warfarevehicles.entity.projectile.TomahawkMissileEntity;
+import com.warfarevehicles.entity.projectile.VlAsrocMissileEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
+public class ModEntities {
+
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, WarfareVehicles.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<JetskiEntity>> JETSKI =
+            ENTITY_TYPES.register("jetski", () ->
+                    EntityType.Builder.<JetskiEntity>of(JetskiEntity::new, MobCategory.MISC)
+                            .sized(1.375f, 0.5625f)
+                            .clientTrackingRange(10)
+                            .build("jetski"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RAH66Entity>> RAH66 =
+            ENTITY_TYPES.register("rah_66", () ->
+                    EntityType.Builder.<RAH66Entity>of(RAH66Entity::new, MobCategory.MISC)
+                            .sized(2.5f, 1.5f)
+                            .clientTrackingRange(16)
+                            .build("rah_66"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ZumwaltEntity>> ZUMWALT =
+            ENTITY_TYPES.register("zumwalt", () ->
+                    EntityType.Builder.<ZumwaltEntity>of(ZumwaltEntity::new, MobCategory.MISC)
+                            .sized(5.0f, 3.0f)
+                            .clientTrackingRange(24)
+                            .build("zumwalt"));
+
+    // ── Missiles ────────────────────────────────────────────────────────────
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Rim162MissileEntity>> RIM_162 =
+            ENTITY_TYPES.register("rim_162_missile", () ->
+                    EntityType.Builder.<Rim162MissileEntity>of(Rim162MissileEntity::new, MobCategory.MISC)
+                            .sized(0.25f, 0.25f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("rim_162_missile"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<TomahawkMissileEntity>> TOMAHAWK =
+            ENTITY_TYPES.register("tomahawk_missile", () ->
+                    EntityType.Builder.<TomahawkMissileEntity>of(TomahawkMissileEntity::new, MobCategory.MISC)
+                            .sized(0.35f, 0.35f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("tomahawk_missile"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Rim174MissileEntity>> RIM_174 =
+            ENTITY_TYPES.register("rim_174_missile", () ->
+                    EntityType.Builder.<Rim174MissileEntity>of(Rim174MissileEntity::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .clientTrackingRange(20)
+                            .updateInterval(1)
+                            .build("rim_174_missile"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CpsMissileEntity>> CPS =
+            ENTITY_TYPES.register("cps_missile", () ->
+                    EntityType.Builder.<CpsMissileEntity>of(CpsMissileEntity::new, MobCategory.MISC)
+                            .sized(0.4f, 0.4f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("cps_missile"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<VlAsrocMissileEntity>> VL_ASROC =
+            ENTITY_TYPES.register("vl_asroc_missile", () ->
+                    EntityType.Builder.<VlAsrocMissileEntity>of(VlAsrocMissileEntity::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("vl_asroc_missile"));
+}

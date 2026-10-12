@@ -31,3 +31,4 @@ run-data
 
 # python tool caches
 __pycache__/
+run-server
