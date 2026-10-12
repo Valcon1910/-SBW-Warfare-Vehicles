@@ -913,7 +913,7 @@ public class ZumwaltEntity extends VehicleEntity {
     public void pinToPad() {
         if (!hasAttachedVehicle() || this.isWreck()) return;
         VehicleEntity attached = getAttachedVehicle();
-        if (attached == null || attached.isWreck() || attached.getEntityData().get(VehicleEntity.POWER) > 0f) return;
+        if (attached == null || attached.isWreck()) return;   // (take-off: the server lets go, then this stops)
         // the pad's previous and current positions, so the aircraft interpolates exactly as the
         // ship does between ticks and renders glued to the deck instead of snapping each tick
         Vec3 pad = padPosition(), padO = padPositionO();

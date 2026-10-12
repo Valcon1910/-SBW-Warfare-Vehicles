@@ -17,6 +17,7 @@ neoForge {
             client()
             gameDirectory = project.file('run')
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay'))
+            if (project.hasProperty('quickPlayServer')) programArguments.addAll('--quickPlayMultiplayer', project.property('quickPlayServer'))
         }
         server {
             server()

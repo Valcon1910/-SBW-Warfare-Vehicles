@@ -25,7 +25,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - **Docking on the Zumwalt**
   - Helicopters can dock again: the hull is solid on the pilot's screen too, so a helicopter landing on the deck stays on the pad and the "DOCK WITH ZUMWALT" prompt shows.
   - No more sinking through the deck into the water while the helicopter is lowered onto the pad.
-  - The helicopter is anchored first and only then spins its rotors down, so it no longer drops before snapping onto the pad.
+  - The helicopter is anchored first and only then spins its rotors down, and it stays glued to the pad on the pilot's screen the whole time (it no longer falls into the water and snaps back).
   - Docking no longer turns itself off while the key is held, so the helicopter lands and is anchored every time.
   - Docking no longer releases a smoke screen or flares.
   - The RAH-66 lowers its landing gear once it is lined up over the pad and keeps it down while parked.
