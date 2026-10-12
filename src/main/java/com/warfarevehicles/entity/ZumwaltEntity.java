@@ -240,7 +240,6 @@ public class ZumwaltEntity extends VehicleEntity {
             // vehicles a player drives move on that player's client: the hull has to be solid there
             // too, or a helicopter landing on the deck sinks through it (below the docking zone)
             tickHullCollisions();
-            tickDockingClient();
             radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
             radarAngleO = radarAngle;
             radarAngle += radarSpin;
@@ -993,34 +992,10 @@ public class ZumwaltEntity extends VehicleEntity {
             this.entityData.set(DOCKING_UUID, "");
             return;
         }
-        if (dockStep(heli)) {                               // landed: anchor
-            heli.getEntityData().set(VehicleEntity.POWER, 0f);
-            setAttachedVehicle(heli);
-            this.entityData.set(DOCKING_UUID, "");
-        }
-        pushPose(heli);
-    }
-
-    /**
-     * The pilot's client moves the helicopter itself, so it runs the same docking slide; otherwise
-     * its own physics drops the helicopter until the server anchors it on the pad.
-     */
-    private void tickDockingClient() {
-        if (!isDocking() || hasAttachedVehicle()) return;
-        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
-        if (heli != null && heli.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p
-                && p.isLocalPlayer()) {
-            dockStep(heli);
-        }
-    }
-
-    /** One tick of docking: across at hover height, then down onto the pad. True once on the pad. */
-    private boolean dockStep(VehicleEntity heli) {
         Vec3 pad = padPosition();
         Vec3 pos = heli.position();
         Vec3 flat = new Vec3(pad.x - pos.x, 0, pad.z - pos.z);
         double y = pos.y;
-        boolean landed = false;
         if (flat.length() > 0.05) {                         // across at hover height
             Vec3 step = flat.length() > DOCK_SLIDE ? flat.normalize().scale(DOCK_SLIDE) : flat;
             double hover = pad.y + DOCK_HOVER;
@@ -1028,13 +1003,15 @@ public class ZumwaltEntity extends VehicleEntity {
             heli.setPos(pos.x + step.x, y, pos.z + step.z);
         } else if (y - pad.y > 0.05) {                      // then straight down onto the pad
             heli.setPos(pad.x, Math.max(pad.y, y - DOCK_SINK), pad.z);
-        } else {
+        } else {                                            // landed: anchor
             heli.setPos(pad.x, pad.y, pad.z);
-            landed = true;
+            heli.getEntityData().set(VehicleEntity.POWER, 0f);
+            setAttachedVehicle(heli);
+            this.entityData.set(DOCKING_UUID, "");
         }
         heli.setDeltaMovement(Vec3.ZERO);
         heli.setYRot(Mth.approachDegrees(heli.getYRot(), this.getYRot(), 3f));
-        return landed;
+        pushPose(heli);
     }
 
     // ── Helipad: deployment menu ────────────────────────────────────────────
