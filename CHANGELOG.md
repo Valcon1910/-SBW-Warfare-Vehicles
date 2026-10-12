@@ -1,0 +1,26 @@
+# Changelog
+
+## 1.0.1
+
+Downloads: [Forge 1.20.1](releases/1.0.1/warfare_vehicles-1.0.1-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.0.1/warfare_vehicles-1.0.1-neoforge-mc1.21.1.jar)
+
+Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
+
+### New
+- NeoForge 1.21.1 version, released as its own jar next to the Forge 1.20.1 one (the same way SuperB Warfare ships).
+- Reverse crafting: an RIM-174 SM-6 splits into 2 RIM-162 ESSMs, and a CPS splits into 2 BGM-109 Tomahawks.
+
+### Changes
+- RIM-162 ESSM and BGM-109 Tomahawk recipes now include steel ingots, so they no longer match SuperB Warfare's medium anti-air and large anti-ground missile recipes.
+- RIM-174 SM-6 is crafted from 2 ESSMs (no missile engine needed).
+- CPS is crafted from 2 Tomahawks (no extra missile engines).
+- RAH-66 Comanche: the AGM-114 Hellfire now has a 1-second cooldown between shots (was 5 seconds).
+- Jar names now include the loader and Minecraft version.
+
+### Fixes
+- Docking a helicopter on the Zumwalt no longer releases a smoke screen or flares.
+- Docking no longer switches itself off while the key is held, so the helicopter now lands on the pad and is anchored to the ship.
+
+## 1.0.0
+- First release: Zumwalt-class destroyer, RAH-66 Comanche and jet ski for SuperB Warfare (Forge 1.20.1).
