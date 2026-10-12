@@ -1099,7 +1099,7 @@ def texture_and_uvs(bones):
     import uv_atlas as ua
     import paint_zumwalt as pz
     atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted={"paint"},
-                        align=True)
+                        align=True, level_walls=True)
     for b in bones:
         m = b.get("_mesh")
         if m is not None:

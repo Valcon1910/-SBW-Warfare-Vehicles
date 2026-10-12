@@ -305,7 +305,7 @@ def deckhouse(g):
         col *= (1 - 0.10 * np.clip(1 - above / 2.5, 0, 1))[..., None]          # deck grime
         streak = (vnoise(g.P, (0.35, 6.0, 0.35), 7) > 0.72) & (above < 8)      # rain streaks
         col[streak] *= 0.95
-    if abs(n[2]) > 0.3:                                  # front and aft faces
+    if abs(n[2]) > 0.3 and abs(n[0]) < 0.5:              # front and aft faces (not the corner faces)
         col, lines = end_faces(g, col, lines, above, front=n[2] < 0)
     if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
         for d in np.arange(bz.DH_FRONT + 4.75, bz.DH_AFT, 4.75):
