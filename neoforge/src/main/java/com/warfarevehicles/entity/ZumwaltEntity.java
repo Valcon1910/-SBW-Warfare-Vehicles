@@ -802,20 +802,18 @@ public class ZumwaltEntity extends VehicleEntity {
 
     // ── Vehicles hitting the hull ───────────────────────────────────────────
     // SBW vehicles don't collide with each other's boxes, so aircraft and boats would fly or
-    // sail through the ship. Vehicles overlapping a hull box are pushed back out every tick, and
-    // one that hit it hard takes strike damage that grows with the square of the impact speed.
+    // sail through the ship. The hull acts like a wall of blocks: a vehicle overlapping a hull
+    // box is pushed back out and loses the speed it had into the hull. Neither side takes damage.
 
-    /** Impact speed into the hull (blocks/tick) below which nothing is damaged (~22 km/h). */
-    private static final double IMPACT_SAFE_SPEED = 0.3;
-    /** Damage per (block/tick)^2 above the safe speed: an RAH-66 (250 hp) dies at ~1.6 b/t. */
-    private static final float IMPACT_DAMAGE = 150f;
-    private static final double IMPACT_BOUNCE = 0.35;
-    private final Map<UUID, Integer> impactCooldown = new HashMap<>();
+    /** Rams by other vehicles (SBW's vehicle strike) don't hurt the ship: its hull is a wall. */
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (source.is(ModDamageTypes.VEHICLE_STRIKE)) return false;
+        return super.hurt(source, amount);
+    }
 
     private void tickHullCollisions() {
         boolean client = this.level().isClientSide();
-        impactCooldown.replaceAll((k, v) -> v - 1);
-        impactCooldown.values().removeIf(v -> v <= 0);
         AABB around = this.getBoundingBox().inflate(2.0);
         String attached = this.entityData.get(ATTACHED_VEHICLE_UUID), docking = this.entityData.get(DOCKING_UUID);
         Vec3 shipVel = this.getDeltaMovement();
@@ -833,29 +831,15 @@ public class ZumwaltEntity extends VehicleEntity {
             if (push == null) continue;
             double depth = push.length();
             Vec3 n = new Vec3(push.x / depth, push.y / depth, push.z / depth);       // out of the hull
-            Vec3 vel = other.getDeltaMovement().lengthSqr() > moved.lengthSqr() ? other.getDeltaMovement() : moved;
-            double into = -vel.subtract(shipVel).dot(n);                               // speed into the hull
             // a player-flown vehicle moves on its pilot's client, which pushes it out of the hull
             // itself; moving it here too would fight the client (the server then rejects and
-            // snaps back the client's moves), so the server only judges the impact
+            // snaps back the client's moves), so the server leaves it alone
             if (client || !(other.getFirstPassenger() instanceof Player)) {
                 other.setPos(other.getX() + push.x, other.getY() + push.y, other.getZ() + push.z);
                 Vec3 v = other.getDeltaMovement();
                 double vn = v.dot(n);
-                if (n.y > 0.9) {                           // on a deck or roof: it rests there
-                    if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn)));
-                    other.setOnGround(true);
-                } else if (vn < 0) {
-                    other.setDeltaMovement(v.subtract(n.scale(vn * (1 + IMPACT_BOUNCE))));   // bounce off
-                }
-            }
-            if (!client && into > IMPACT_SAFE_SPEED && !impactCooldown.containsKey(other.getUUID())) {
-                impactCooldown.put(other.getUUID(), 10);
-                float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED) * 4.0);
-                Entity driver = other.getFirstPassenger();
-                other.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), this,
-                        driver != null ? driver : this), damage);
-                this.level().playSound(null, other, ModSounds.VEHICLE_STRIKE.get(), other.getSoundSource(), 2f, 0.8f);
+                if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn)));   // stops dead, like a wall
+                if (n.y > 0.9) other.setOnGround(true);                            // on a deck or roof
             }
         }
     }
