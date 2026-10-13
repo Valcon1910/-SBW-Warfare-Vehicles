@@ -566,10 +566,12 @@
         -1.504
       ],
       "CameraPos": {
-        "UseSimulate3P": true,
-        "Simulate3PPos": [
-          92,
-          30
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          32.0,
+          -100.0
         ]
       },
       "HidePassenger": true,
@@ -601,10 +603,12 @@
         8.751
       ],
       "CameraPos": {
-        "UseSimulate3P": true,
-        "Simulate3PPos": [
-          92,
-          30
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          32.0,
+          -100.0
         ]
       },
       "HidePassenger": true,
@@ -636,10 +640,12 @@
         -3.234
       ],
       "CameraPos": {
-        "UseSimulate3P": true,
-        "Simulate3PPos": [
-          92,
-          30
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          32.0,
+          -100.0
         ]
       },
       "HidePassenger": true,
@@ -671,10 +677,12 @@
         -1.936
       ],
       "CameraPos": {
-        "UseSimulate3P": true,
-        "Simulate3PPos": [
-          92,
-          30
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          32.0,
+          -100.0
         ]
       },
       "HidePassenger": true,

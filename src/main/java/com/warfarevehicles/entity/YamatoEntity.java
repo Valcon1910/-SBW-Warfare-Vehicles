@@ -202,11 +202,6 @@ public class YamatoEntity extends WarshipEntity {
         return 0;
     }
 
-    @Override
-    protected boolean freeLook(int seat) {
-        return wantsAim(seat);
-    }
-
     /** The 1945 fire control is old: AA mounts wander up to this far off the target (degrees). */
     private static final float AA_ERROR_YAW = 1.6f, AA_ERROR_ELEV = 1.2f;
 

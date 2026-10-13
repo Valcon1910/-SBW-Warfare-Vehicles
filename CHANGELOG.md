@@ -12,13 +12,13 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Crafted on the vehicle assembling table (water category), or taken from the creative tab as a crate.
   - Its hull and superstructure are solid like blocks: walk the decks and park vehicles on it, and ramming damages both sides.
   - Slow, heavy handling. The funnel smokes while it is under way.
-  - Four crew seats, all using the ship's third-person camera with a fixed centre crosshair. Each gun mount lays itself onto the point under the crosshair on its own.
+  - Four crew seats, all sharing a camera high above and behind the stern, with a fixed centre crosshair. Each gun mount lays itself onto the point under the crosshair on its own.
     - Helm: steers and fires the four 46 cm triple turrets as a 12-gun salvo. AP shells, or Type 3 anti-aircraft shells that burst near aircraft. A fourth turret sits aft where the aircraft catapults were.
     - Secondary gunner: the two 15.5 cm triple turrets (AP or HE).
     - Heavy AA gunner: six 12.7 cm twin mounts with proximity-fused shells.
     - Light AA gunner: ten 25 mm triple mounts.
   - AA gunners lock on the same way as SBW's CIWS: hold the vehicle seek key on a target until it locks. The guns then track the locked target and aim ahead of it. The fire control is old, so the guns wander and the shells spread.
-  - Guns fire in turn and only from mounts that bear on the target. The AA mounts can't train inboard, and no gun fires into the ship itself.
+  - Guns fire in turn and only from mounts that bear on the target. The AA mounts train up to 120° either side of abeam, never straight into the ship, and no gun fires into the ship itself.
   - Barrels recoil and throw out muzzle smoke. Propellers and rudders move with the helm.
   - Built for performance: 72 bones and under 6,000 polygons, with every non-moving part drawn as one piece.
 - **Anti-aircraft shell**: a proximity-fused shell that explodes next to aircraft, missiles, phantoms and players flying with elytra.

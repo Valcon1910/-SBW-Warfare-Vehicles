@@ -37,8 +37,8 @@ SEAT_HELM, SEAT_SECONDARY, SEAT_HEAVY_AA, SEAT_LIGHT_AA = 0, 1, 2, 3
 GUNS = {
     "Main": dict(seat=SEAT_HELM, speed=15.0, gravity=0.06, yaw=0.6, pitch=0.5, elev=(-5, 45), arc=150),
     "Secondary": dict(seat=SEAT_SECONDARY, speed=14.0, gravity=0.06, yaw=1.5, pitch=1.2, elev=(-7, 55), arc=150),
-    "Aa127": dict(seat=SEAT_HEAVY_AA, speed=14.0, gravity=0.04, yaw=3.0, pitch=3.0, elev=(-8, 85), arc=85),
-    "Aa25": dict(seat=SEAT_LIGHT_AA, speed=20.0, gravity=0.03, yaw=6.0, pitch=6.0, elev=(-10, 85), arc=85),
+    "Aa127": dict(seat=SEAT_HEAVY_AA, speed=14.0, gravity=0.04, yaw=3.0, pitch=3.0, elev=(-8, 85), arc=120),
+    "Aa25": dict(seat=SEAT_LIGHT_AA, speed=20.0, gravity=0.03, yaw=6.0, pitch=6.0, elev=(-10, 85), arc=120),
 }
 
 
@@ -195,9 +195,13 @@ def topside_obbs():
 
 
 # ── Seats ──────────────────────────────────────────────────────────────────────
+# every gunner looks from the same third-person spot, high above and behind the stern
+STERN_CAMERA = [0.0, 32.0, -100.0]
+
+
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None):
     s = {"__comment": comment, "Transform": "Vehicle", "Position": pos,
-         "CameraPos": {"UseSimulate3P": True, "Simulate3PPos": [92, 30]},   # the ship's own third-person view
+         "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": STERN_CAMERA},
          "HidePassenger": True, "BanHand": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
          "MinPitch": min_pitch, "MaxPitch": max_pitch, "Weapons": weapons,
          "DismountInfo": {"Transform": "Vehicle", "Position": dismount}}
