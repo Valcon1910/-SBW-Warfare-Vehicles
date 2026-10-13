@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.5
+
+Downloads: [Forge 1.20.1](releases/1.1.5/warfare_vehicles-1.1.5-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.5/warfare_vehicles-1.1.5-neoforge-mc1.21.1.jar)
+
+### Yamato
+- The texture is fully opaque, fixing see-through specks on turret and mount edges.
+- The hull plate lines are straight bands of even width.
+- The stern anchor is removed.
+
 ## 1.1.4
 
 Downloads: [Forge 1.20.1](releases/1.1.4/warfare_vehicles-1.1.4-forge-mc1.20.1.jar) ·

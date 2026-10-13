@@ -409,7 +409,7 @@ WINDLASS = (38.3, 3.4)          # d, |w|
 CAPSTAN_D = 27.3
 HAWSE = (7.5, 3.95)             # deck openings of the hawse pipes
 BOLLARDS = [(10.4, 1.15), (28.2, 7.6), (60.0, 15.6), (95.0, 18.2), (215.0, 16.5), (232.0, 13.6)]
-ANCHORS = [(5.6, 5.3, 1), (5.6, 5.3, -1), (241.1, 5.6, -1)]   # d, h of the crown, side (stbd stern anchor)
+ANCHORS = [(5.6, 5.3, 1), (5.6, 5.3, -1)]   # d, h of the crown, side (stbd stern anchor)
 
 
 def deck_h_at(d, w):

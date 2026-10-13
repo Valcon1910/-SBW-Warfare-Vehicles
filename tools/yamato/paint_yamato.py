@@ -71,9 +71,10 @@ def hull(g):
     col = finish(g, KURE)
     side = np.abs(g.n[0]) > 0.3
     lines = np.zeros(x.shape, bool)
-    lines |= periodic(z, 10.5, 3.0, g) & (y > 0.3) & side            # plate butts
+    # plate butts and strakes: straight bands of fixed width (vertical and level on the side)
+    lines |= (np.abs(((z - 3.0) / 10.5 + 0.5) % 1 - 0.5) * 10.5 < 0.05) & (y > 0.3) & side
     for h in (2.6, 5.2):
-        lines |= straight(g, y, h, (z > 8) & (z < 258) & side)        # strakes
+        lines |= (np.abs(y - h) < 0.05) & (z > 8) & (z < 258) & side
     col[lines] *= 0.9
     # portholes: forward and aft of the armoured citadel; square scuttles along the upper side
     keep = side & (((z > 14) & (z < 70)) | ((z > 205) & (z < 258)))
@@ -241,6 +242,8 @@ def shader_for(bone, mat):
 def paint(atlas, out_path):
     W, H, D = atlas.W, atlas.H, atlas.D
     img = np.zeros((H, W, 4), float)
+    img[..., :3] = KURE                 # fully opaque: no see-through texels at chart edges
+    img[..., 3] = 255
     for c in atlas.charts:
         if c.solid:
             img[c.y:c.y + SOLID, c.x:c.x + SOLID] = SOLID_RGBA.get(c.mat, (255, 0, 255, 255))
