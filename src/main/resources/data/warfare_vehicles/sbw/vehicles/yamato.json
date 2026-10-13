@@ -644,8 +644,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          27.2,
-          -4.1
+          32.0,
+          -100.0
         ]
       },
       "HidePassenger": true,
@@ -666,8 +666,7 @@
           5.21,
           -16.648
         ]
-      },
-      "HasThermalImaging": true
+      }
     },
     {
       "__comment": "Light AA gunner - the twelve 25 mm triple mounts",
@@ -682,8 +681,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          25.533,
-          -14.485
+          32.0,
+          -100.0
         ]
       },
       "HidePassenger": true,
@@ -704,8 +703,7 @@
           5.353,
           -31.793
         ]
-      },
-      "HasThermalImaging": true
+      }
     }
   ],
   "Weapons": {

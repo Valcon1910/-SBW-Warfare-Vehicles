@@ -37,8 +37,8 @@ SEAT_HELM, SEAT_SECONDARY, SEAT_HEAVY_AA, SEAT_LIGHT_AA = 0, 1, 2, 3
 GUNS = {
     "Main": dict(seat=SEAT_HELM, speed=15.0, gravity=0.06, yaw=0.6, pitch=0.5, elev=(-5, 45), arc=150),
     "Secondary": dict(seat=SEAT_SECONDARY, speed=14.0, gravity=0.06, yaw=1.5, pitch=1.2, elev=(-7, 55), arc=150),
-    "Aa127": dict(seat=SEAT_HEAVY_AA, speed=14.0, gravity=0.04, yaw=3.0, pitch=3.0, elev=(-8, 85), arc=120),
-    "Aa25": dict(seat=SEAT_LIGHT_AA, speed=20.0, gravity=0.03, yaw=6.0, pitch=6.0, elev=(-10, 85), arc=120),
+    "Aa127": dict(seat=SEAT_HEAVY_AA, speed=14.0, gravity=0.04, yaw=3.0, pitch=3.0, elev=(-8, 85), arc=180),
+    "Aa25": dict(seat=SEAT_LIGHT_AA, speed=20.0, gravity=0.03, yaw=6.0, pitch=6.0, elev=(-10, 85), arc=180),
 }
 
 
@@ -222,10 +222,10 @@ def seats():
              loc(xd(2300), deck(xd(2300)) + 0.1, 5.0), [0.5, 0.7, 0.9]),
         seat("Heavy AA gunner - the twelve 12.7 cm twin mounts",
              loc(xd(1960), 32.0), loc(xd(1940), 40.5), ["Aa127"], -30, 85,
-             loc(xd(1650), deck(xd(1650)) + 0.1, 12.0), sight=True),
+             loc(xd(1650), deck(xd(1650)) + 0.1, 12.0)),
         seat("Light AA gunner - the twelve 25 mm triple mounts",
              loc(xd(1990), 31.0), loc(xd(1700), 38.0), ["Aa25"], -30, 85,
-             loc(xd(1300), deck(xd(1300)) + 0.1, 12.0), sight=True),
+             loc(xd(1300), deck(xd(1300)) + 0.1, 12.0)),
     ]
 
 
