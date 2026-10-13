@@ -195,14 +195,14 @@ def topside_obbs():
 
 
 # ── Seats ──────────────────────────────────────────────────────────────────────
-# the helm and secondary gunner look from a third-person spot high above and behind the stern;
-# the AA gunners sight first-person from their directors, like SBW's HPJ-11 CIWS
-STERN_CAMERA = [0.0, 32.0, -100.0]
+# every seat looks from the same spot just above the top of the tower, amidships (like the
+# Zumwalt's driver)
+SHIP_CAMERA = [0.0, 48.0, -2.0]
 
 
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None, sight=False):
     s = {"__comment": comment, "Transform": "Vehicle", "Position": pos,
-         "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": cam if sight else STERN_CAMERA},
+         "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": cam if sight else SHIP_CAMERA},
          "HidePassenger": True, "BanHand": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
          "MinPitch": min_pitch, "MaxPitch": max_pitch, "Weapons": weapons,
          "DismountInfo": {"Transform": "Vehicle", "Position": dismount}}

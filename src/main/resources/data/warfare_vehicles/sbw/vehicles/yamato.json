@@ -570,8 +570,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          32.0,
-          -100.0
+          48.0,
+          -2.0
         ]
       },
       "HidePassenger": true,
@@ -607,8 +607,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          32.0,
-          -100.0
+          48.0,
+          -2.0
         ]
       },
       "HidePassenger": true,
@@ -644,8 +644,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          32.0,
-          -100.0
+          48.0,
+          -2.0
         ]
       },
       "HidePassenger": true,
@@ -681,8 +681,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          32.0,
-          -100.0
+          48.0,
+          -2.0
         ]
       },
       "HidePassenger": true,
