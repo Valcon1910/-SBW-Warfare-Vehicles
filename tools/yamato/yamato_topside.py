@@ -330,9 +330,6 @@ def director():
     df2, da2 = xd(2011), xd(1964)
     prism(m, rrect((df2 + da2) / 2, 0.0, (da2 - df2) / 2, 2.4, 1.0, 2), 37.4, 39.3)
     d = (df + da) / 2
-    cylinder(m, (d + 0.3, 36.4, -8.6), (d + 0.3, 36.4, 8.6), 0.55, n=8)
-    for sd in (1, -1):
-        box(m, d - 0.6, d + 1.2, 35.7, 37.1, sd * 7.6, sd * 8.9)
     # Type 21 mattress above the director's face
     box(m, df2 + 0.25, df2 + 0.45, 39.3, 41.2, -1.9, 1.9)
     vcyl(m, d + 0.8, 0.0, 39.3, 42.0, 0.12, n=4)                     # topmast
