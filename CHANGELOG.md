@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.2
+
+Downloads: [Forge 1.20.1](releases/1.1.2/warfare_vehicles-1.1.2-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.2/warfare_vehicles-1.1.2-neoforge-mc1.21.1.jar)
+
+### Yamato changes
+- Every gunner seat now uses the ship's third-person camera.
+- The 25 mm mounts that hung over the deck edge are moved inboard.
+- The 12.7 cm gunhouses sit down in their tubs, with no gap at the base.
+- AA mounts can't train round to face the ship: about 85° either side of abeam.
+- Funnel: centred on its base, searchlight platforms removed, cap plain black.
+- Tower: simpler (no extra platforms or radar horns), with cleaner window bands and tier lines.
+- Painted doors and rust streaks removed.
+- About 6,800 polygons.
+- The recipe no longer needs a radar module.
+- Silenced the deprecation warning when building VlsMissileEntity.
+
 ## 1.1.1
 
 Downloads: [Forge 1.20.1](releases/1.1.1/warfare_vehicles-1.1.1-forge-mc1.20.1.jar) ·

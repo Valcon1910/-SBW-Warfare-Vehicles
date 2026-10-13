@@ -165,10 +165,6 @@ def walls_and_roofs(g, col, seed):
     roof = g.n[1] > 0.6
     out[wall] = pw[wall]
     out[roof] = pr[roof]
-    # rust and dirt running down from edges and openings
-    streak = vnoise(np.stack([along * 4.0, y * 0.25, along * 0.0], -1), 1.0, seed + 7)
-    rust = wall & (streak > 0.78)
-    out[rust] = out[rust] * 0.86 + np.array([24.0, 10.0, 2.0]) * 0.6
     return out, wall, along
 
 
@@ -177,17 +173,25 @@ def superstructure(g, doors=False):
     col = finish(g, KURE)
     col, wall, along = walls_and_roofs(g, col, 11)
     # watertight doors at each deck level (every ~9 m along the walls)
-    for h0 in ((7.6, 10.2, 13.2, 17.2) if doors else ()):
+    for h0 in ():
         k = np.round((along - 2.0) / 9.0)
         door = wall & (y > h0) & (y < h0 + 1.9) & (np.abs(along - (2.0 + k * 9.0)) < 0.45)
         col[door] = col[door] * 0.7
         frame = wall & (y > h0) & (y < h0 + 2.0) & (np.abs(np.abs(along - (2.0 + k * 9.0)) - 0.5) < 0.06)
         col[frame] *= 0.6
     # bridge windows on the tower (bands measured on the profile)
+    tower = (z > 124.5) & (z < 141.0) & (y > 17.0)
+    # light frame round each window band, dark glass panes with mullions
     for h0, h1 in ((21.6, 22.4), (27.0, 27.6), (32.7, 33.3)):
-        band = wall & (y > h0) & (y < h1) & (z > 125.5) & (z < 140.0)
-        along = np.where(np.abs(g.n[0]) > 0.5, z, x)
-        col[band & (np.abs(((along / 1.1) % 1) - 0.5) < 0.32)] = WINDOW
+        frame = wall & tower & (y > h0 - 0.12) & (y < h1 + 0.12)
+        col[frame] = col[frame] * 1.12
+        band = wall & tower & (y > h0) & (y < h1)
+        pane = band & (np.abs(((along / 1.1) % 1) - 0.5) < 0.40)
+        col[pane] = WINDOW + 18 * (y[pane, None] - h0) / (h1 - h0)
+    # a dark line along the top of every tier, and paler sun-lit tier roofs
+    for h1 in (18.6, 26.4, 28.0, 34.1):
+        col[wall & tower & (y > h1 - 0.12) & (y < h1)] *= 0.72
+    col[tower & (g.n[1] > 0.6)] *= 1.06
     # portholes round the deckhouses
     col[dots(g, np.where(np.abs(g.n[0]) > 0.5, z, x), y, 0.0, 2.6, 8.6, 0.16, wall & (y < 9.6))] = PORT
     col[dots(g, np.where(np.abs(g.n[0]) > 0.5, z, x), y, 1.3, 2.6, 11.6, 0.16, wall & (y > 10.2) & (y < 12.6))] = PORT
@@ -195,11 +199,8 @@ def superstructure(g, doors=False):
     funnel = (z > 143) & (z < 166) & (y > 21.0) & (np.abs(x) < 7.5)
     soot = np.clip((y - 25.0) / 5.0, 0, 1) * funnel
     col *= (1 - 0.45 * soot)[..., None]
-    # funnel cap grille (upward faces above the trunk)
-    top = (g.n[1] > 0.6) & (y > 29.4) & (z > 145) & (z < 162)
-    col[top] = DARK
-    grille = top & (periodic(z, 0.9, 0.0, g) | periodic(x, 0.9, 0.0, g))
-    col[grille] = (70, 72, 74)
+    # funnel cap: plain black
+    col[(g.n[1] > 0.3) & (y > 29.2) & (z > 143) & (z < 166) & (np.abs(x) < 7.5)] = (22, 22, 24)
     return col
 
 

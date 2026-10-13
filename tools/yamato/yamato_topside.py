@@ -159,7 +159,7 @@ def aa127_mounts():
             f = Frame(d, ph, w, 0.0, side)          # facing outboard
             m = Mesh()
             if shielded:
-                f.prism(m, rrect(-0.3, 0.0, 2.2, 2.3, 1.3, 2), 0.0, 2.7, top=rrect(-0.45, 0.0, 1.95, 2.05, 1.1, 2))
+                f.prism(m, rrect(-0.3, 0.0, 2.2, 2.3, 1.3, 2), -0.35, 2.7, top=rrect(-0.45, 0.0, 1.95, 2.05, 1.1, 2))
                 f.box(m, -2.4, -1.4, 2.7, 3.0, -0.6, 0.6)              # roof sighting hood
             else:
                 f.box(m, -0.7, 0.7, 0.0, 1.0, -0.7, 0.7)               # pedestal
@@ -196,7 +196,7 @@ AA25 = [
 ]
 # For performance only these are built (6 a side, spread along the ship); the rest of the 1945
 # battery (and the 12 singles, roof mounts and 13.2 mm MGs) is left out.
-AA25_KEEP = (0, 2, 4, 6, 9, 19)
+AA25_KEEP = (5, 6, 7, 9, 10, 19)       # all inboard: nothing hangs over the deck edge
 AA25_KEPT = [AA25[i] for i in AA25_KEEP]
 
 
@@ -313,17 +313,9 @@ def tower():
     for xf, xa, h0, h1, hw, r in tiers:
         df, da = xd(xf), xd(xa)
         prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, hw, r, 2), h0, h1)
-    # bridge levels: wide platforms with splinter shielding
-    for xf, xa, h, hw in ((2105, 1915, 22.1, 7.9), (2070, 1915, 29.0, 6.4), (2065, 1910, 34.1, 6.3)):
-        df, da = xd(xf), xd(xa)
-        prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, hw, 2.0, 2), h, h + 0.35, caps=(True, False))
-        prism(m, rrect((df + da) / 2 - 0.2, 0.0, (da - df) / 2 - 0.4, hw - 0.1, 1.8, 2), h + 0.35, h + 1.25)
-    # Type 22 surface-search radars (horn pairs) on the tower sides
-    for side in (1, -1):
-        d = xd(1975)
-        box(m, d - 0.7, d + 0.7, 30.8, 32.4, side * 5.0, side * 6.4)
-        for hh in (31.15, 32.05):
-            cylinder(m, (d, hh, side * 6.4), (d, hh, side * 7.6), (0.25, 0.55), n=6, caps=False)
+    # one bridge platform at the main bridge level
+    df, da = xd(2105), xd(1915)
+    prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, 7.9, 2.0, 2), 22.1, 22.6, caps=(True, True))
     return m
 
 
@@ -340,10 +332,7 @@ def director():
     for sd in (1, -1):
         box(m, d - 0.6, d + 1.2, 35.7, 37.1, sd * 7.6, sd * 8.9)
     # Type 21 mattress above the director's face
-    box(m, df2 + 0.4, df2 + 0.8, 39.3, 39.6, -0.3, 0.3)
-    box(m, df2 + 0.25, df2 + 0.4, 39.4, 41.2, -1.9, 1.9)
-    for hh in (39.6, 40.4, 41.1):
-        box(m, df2 + 0.2, df2 + 0.45, hh, hh + 0.12, -1.95, 1.95)
+    box(m, df2 + 0.25, df2 + 0.45, 39.3, 41.2, -1.9, 1.9)
     vcyl(m, d + 0.8, 0.0, 39.3, 42.0, 0.12, n=4)                     # topmast
     return m
 
@@ -355,7 +344,8 @@ def funnel():
     hf, ha = xd(1810), xd(1560)
     prism(m, rrect((hf + ha) / 2, 0.0, (ha - hf) / 2, 5.6, 2.6, 2), 17.0, 21.8)
     # long elliptical trunk (14.6 m at the base, 12.5 m at the cap), front edge raked ~12 deg
-    base_c, top_c = xd(1723), xd(1683)
+    base_c = (hf + ha) / 2 - 0.8
+    top_c = base_c + 2.4
     levels = [(21.0, base_c, 6.8, 4.4), (25.5, (base_c + top_c) / 2, 6.2, 4.15), (29.7, top_c, 5.6, 3.9)]
     rings = [ellipse(dc, 0.0, a, b, 12) for _, dc, a, b in levels]
     for (h0, *_), (h1, *_), r0, r1 in zip(levels, levels[1:], rings, rings[1:]):
@@ -364,13 +354,6 @@ def funnel():
     rim = ellipse(top_c, 0.0, 5.8, 4.1, 12)
     slope = math.tan(math.radians(13))
     prism(m, rim, 29.4, 30.0, caps=(True, True), top_h=[30.0 + (top_c - p[0]) * slope for p in rim])
-    gc = top_c + 2.3
-    grille = ellipse(gc, 0.0, 3.0, 3.0, 12)
-    prism(m, grille, 29.6, 30.0, top_h=[30.05 + (top_c - p[0]) * slope for p in grille])
-    # searchlight platforms on the housing sides
-    for side in (1, -1):
-        for x in (1566, 1628, 1712, 1798):
-            vcyl(m, xd(x), side * 6.6, 19.8, 20.1, 1.25, n=10)
     return m
 
 
@@ -435,7 +418,6 @@ def superstructure_bones():
         ("tower", "superstructure", (0, 0, 0), tower()),
         ("move_director", "tower", (xd(1985), 34.8, 0.0), director()),
         ("funnel", "superstructure", (0, 0, 0), funnel()),
-        ("searchlights", "funnel", (0, 0, 0), searchlights()),
         ("aftStructure", "superstructure", (0, 0, 0), aft_structure()),
         ("move_directorAft", "aftStructure", (xd(1435), 23.4, 0.0), aft_director()),
         ("mainmast", "superstructure", (0, 0, 0), mainmast()),

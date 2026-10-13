@@ -275,7 +275,7 @@ public class YamatoEntity extends WarshipEntity {
     }
 
     /** Funnel mouth (ship metres: station, height). */
-    private static final double FUNNEL_D = 152.8, FUNNEL_H = 30.3;
+    private static final double FUNNEL_D = 155.8, FUNNEL_H = 30.4;
 
     /** Smoke from the funnel while the ship is under way, thicker the faster it goes. */
     private void funnelSmoke() {

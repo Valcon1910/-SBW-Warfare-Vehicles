@@ -4,7 +4,6 @@
   "inputs": [
     "192 superbwarfare:steel_block",
     "4 superbwarfare:large_propeller",
-    "warfare_vehicles:radar_module",
     "12 superbwarfare:heavy_armament_module",
     "32 superbwarfare:medium_battery_pack",
     "4 superbwarfare:large_motor"

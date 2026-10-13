@@ -34,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * Damage, explosion and life come from the vehicle's weapon data, as for any SBW missile.
  */
+@SuppressWarnings("deprecation")
 public abstract class VlsMissileEntity extends MissileProjectile implements BasicGeoProjectileEntity {
 
     /** Flight tuning of one missile type. */
