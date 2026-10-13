@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.4
+
+Downloads: [Forge 1.20.1](releases/1.1.4/warfare_vehicles-1.1.4-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.4/warfare_vehicles-1.1.4-neoforge-mc1.21.1.jar)
+
+### Yamato
+- Main turrets are closed underneath: no more holes.
+- The tripod on the secondary turrets is removed.
+- The 12.7 cm and 25 mm mounts are painted like the turrets.
+- The director sits directly on the tower again, with no gap.
+- The bridge platform is gone, so the lower window band runs on a single wall.
+- New funnel: a smooth raked trunk cut off by a flat black cap, with nothing poking out of the top.
+- Removed the floating deck boxes (bollards) and the small 25 mm mount beside the forward main turrets. 10 × 25 mm mounts remain.
+- 84 bones, about 6,300 polygons.
+
 ## 1.1.3
 
 Downloads: [Forge 1.20.1](releases/1.1.3/warfare_vehicles-1.1.3-forge-mc1.20.1.jar) ·

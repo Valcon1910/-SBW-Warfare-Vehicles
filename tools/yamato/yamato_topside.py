@@ -66,7 +66,7 @@ def main_turret(n, pd, base_h, facing):
     m = Mesh()
     bottom = [(-10.7, -5.9), (4.0, -5.9), (6.8, -4.3), (6.8, 4.3), (4.0, 5.9), (-10.7, 5.9)]
     top = [(-9.7, -5.6), (2.3, -5.6), (3.9, -4.1), (3.9, 4.1), (2.3, 5.6), (-9.7, 5.6)]
-    f.prism(m, bottom, 0.0, 4.3, top=top)
+    f.prism(m, bottom, 0.0, 4.3, top=top, caps=(True, True))
     f.prism(m, [(-11.2, -6.1), (6.9, -6.1), (6.9, 6.1), (-11.2, 6.1)], -0.35, 0.0, caps=(True, False))   # skirt
     # 15 m rangefinder across the rear, hoods outboard of the walls
     f.tube_z(m, -7.8, 3.5, -5.95, 5.95, 0.55, n=8)
@@ -115,10 +115,6 @@ def sec_turret(n, pd, foot_h, base_h, facing):
     top = [(-5.0, -3.5), (1.4, -3.5), (2.5, -2.7), (2.9, -1.4), (2.9, 1.4), (2.5, 2.7), (1.4, 3.5), (-5.0, 3.5)]
     f.prism(m, outline, 0.0, 3.1, top=top, caps=(True, True))
     f.tube_z(m, -4.3, 2.6, -3.75, 3.75, 0.35, n=6)                   # 8 m rangefinder (inside the walls)
-    # light tripod on the roof
-    apex = (-0.8, 6.0, 0.0)
-    for a in ((-2.6, 3.1, 1.3), (-2.6, 3.1, -1.3), (0.6, 3.1, 0.0)):
-        f.strut(m, a, apex, r=0.1, n=4)
     bones.append((f"move_sec{n}", "secondaryBattery", f(0, 0, 0), m))
     trunnion = f(ST_TRUNNION_X, ST_AXIS_Y, 0.0)
     bones.append((f"move_sec{n}Guns", f"move_sec{n}", trunnion, None))
@@ -194,7 +190,7 @@ AA25 = [
 ]
 # For performance only these are built (6 a side, spread along the ship); the rest of the 1945
 # battery (and the 12 singles, roof mounts and 13.2 mm MGs) is left out.
-AA25_KEEP = (5, 6, 7, 9, 10, 19)       # all inboard: nothing hangs over the deck edge
+AA25_KEEP = (5, 6, 7, 9, 10)       # all inboard: nothing hangs over the deck edge
 AA25_KEPT = [AA25[i] for i in AA25_KEEP]
 
 
@@ -308,9 +304,6 @@ def tower():
     for xf, xa, h0, h1, hw, r in tiers:
         df, da = xd(xf), xd(xa)
         prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, hw, r, 2), h0, h1)
-    # one bridge platform at the main bridge level
-    df, da = xd(2105), xd(1915)
-    prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, 7.9, 2.0, 2), 22.1, 22.6, caps=(True, True))
     return m
 
 
@@ -319,7 +312,7 @@ def director():
     rangefinder across it and the Type 21 air-search mattress above its face."""
     m = Mesh()
     df, da = xd(2023), xd(1948)
-    prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, 3.0, 1.2, 2), 34.8, 37.4)
+    prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, 3.0, 1.2, 2), 34.1, 37.4)
     df2, da2 = xd(2011), xd(1964)
     prism(m, rrect((df2 + da2) / 2, 0.0, (da2 - df2) / 2, 2.4, 1.0, 2), 37.4, 39.3)
     d = (df + da) / 2
@@ -335,17 +328,17 @@ def funnel():
     m = Mesh()
     hf, ha = xd(1810), xd(1560)
     prism(m, rrect((hf + ha) / 2, 0.0, (ha - hf) / 2, 5.6, 2.6, 2), 17.0, 21.8)
-    # long elliptical trunk (14.6 m at the base, 12.5 m at the cap), front edge raked ~12 deg
+    # elliptical trunk raked aft, narrowing slightly, cut off by the cap plane sloping down aft
     base_c = (hf + ha) / 2 - 0.8
-    top_c = base_c + 2.4
-    levels = [(21.0, base_c, 6.8, 4.4), (25.5, (base_c + top_c) / 2, 6.2, 4.15), (29.7, top_c, 5.6, 3.9)]
-    rings = [ellipse(dc, 0.0, a, b, 12) for _, dc, a, b in levels]
-    for (h0, *_), (h1, *_), r0, r1 in zip(levels, levels[1:], rings, rings[1:]):
-        prism(m, r0, h0, h1, top=r1, caps=(False, False))
-    # cap: a rim sloping down aft (~13 deg); the grille opening fills its after half
-    rim = ellipse(top_c, 0.0, 5.8, 4.1, 12)
     slope = math.tan(math.radians(13))
-    prism(m, rim, 29.4, 30.0, caps=(True, True), top_h=[30.0 + (top_c - p[0]) * slope for p in rim])
+    top_c = base_c + 2.4
+    levels = [(21.8, base_c, 6.6, 4.3), (24.5, base_c + 0.75, 6.35, 4.2), (27.2, base_c + 1.5, 6.1, 4.05),
+              (29.6, top_c, 5.9, 3.95)]
+    rings = [ellipse(dc, 0.0, a, b, 14) for _, dc, a, b in levels]
+    for i, ((h0, *_), (h1, *_)) in enumerate(zip(levels, levels[1:])):
+        last = i == len(levels) - 2
+        top_h = [h1 + (top_c - p[0]) * slope for p in rings[i + 1]] if last else None
+        prism(m, rings[i], h0, h1, top=rings[i + 1], top_h=top_h, caps=(False, last))
     return m
 
 

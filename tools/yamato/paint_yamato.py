@@ -185,7 +185,7 @@ def superstructure(g, doors=False):
     for h0, h1 in ((21.6, 22.4), (27.0, 27.6), (32.7, 33.3)):
         frame = wall & tower & (y > h0 - 0.12) & (y < h1 + 0.12)
         col[frame] = col[frame] * 1.12
-        band = wall & tower & (y > h0) & (y < h1)
+        band = wall & tower & (y > h0) & (y < h1) & (np.abs(g.n[1]) < 0.3)
         pane = band & (np.abs(((along / 1.1) % 1) - 0.5) < 0.40)
         col[pane] = WINDOW + 18 * (y[pane, None] - h0) / (h1 - h0)
     # a dark line along the top of every tier, and paler sun-lit tier roofs
@@ -229,7 +229,7 @@ def shader_for(bone, mat):
         return steel_deck
     if bone == "hull":
         return hull
-    if bone.startswith("move_turret") or bone.startswith("move_sec"):
+    if bone.startswith(("move_turret", "move_sec", "move_aa127", "move_aa25_")):
         return turret
     if bone.startswith(("deckhouse", "tower", "aftStructure")):
         return lambda g: superstructure(g, doors=True)

@@ -457,10 +457,6 @@ def build_fittings():
     h = deck_h_at(CAPSTAN_D, 0)
     vcyl(m, CAPSTAN_D, 0.0, h - 0.2, h + 0.5, 1.3, n=8)
     vcyl(m, CAPSTAN_D, 0.0, h + 0.5, h + 1.3, 0.95, n=8, r_top=1.1)
-    for d, w in BOLLARDS:
-        for s in (1, -1):
-            h = deck_h_at(d, s * w)
-            box(m, d - 0.7, d + 0.7, h - 0.1, h + 0.7, s * w - 0.3, s * w + 0.3)
     return m
 
 
@@ -503,17 +499,15 @@ MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"
     ("hull_crest", "gold"), ("anchor", "dark"), ("hull_fittings", "gun"), ("shafts", "metal"),
     ("move_propeller", "bronze"), ("secPedestal", "paint"), ("turret", "metal"), ("sec", "metal"),
     ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"),
-    ("secPedestal", "paint"), ("aa25Tubs", "tub"), ("move_aa25_", "gun"),
+    ("secPedestal", "paint"), ("aa25Tubs", "tub"),
     ("searchlights", "gun"), ("mainmast", "gun"))
 
 
 def material_for(name):
     for prefix, mat in MATERIALS:
         if name.startswith(prefix):
-            if prefix == "move_aa25_" and name.endswith("Guns"):
-                return "metal"
             return mat
-    if name.startswith("move_aa127") and name.endswith("Guns"):
+    if name.startswith(("move_aa127", "move_aa25_")) and name.endswith("Guns"):
         return "metal"
     if name.startswith("aa127") and name.endswith("Tub"):
         return "tub"
