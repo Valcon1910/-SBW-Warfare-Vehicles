@@ -23,6 +23,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
 from build_rah66 import Mesh  # noqa: E402  (shared flat-shaded poly_mesh builder)
 import yamato_lines as L  # noqa: E402
+import yamato_topside as T  # noqa: E402
 
 SCALE = 1.5                    # metres per block
 PX = 16.0 / SCALE              # model px per metre
@@ -493,6 +494,89 @@ def build_crest():
     return m
 
 
+# ══ Texture ═════════════════════════════════════════════════════════════════════
+TEX_W = TEX_H = 2048
+TEXELS_PER_M = 9.5                 # ~14 texels per block at 1:1.5 (vanilla blocks have 16); fills 2048x2048
+PAINTED = {"paint", "wood", "steel"}
+MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"/"steel" get painted charts
+    ("hull_underwater", "red"), ("hull_skeg", "red"), ("move_rudder", "red"),
+    ("hull_deckWood", "wood"), ("hull_deckFwd", "steel"), ("hull_deckAft", "steel"),
+    ("hull_crest", "gold"), ("anchor", "dark"), ("hull_fittings", "gun"), ("shafts", "metal"),
+    ("move_propeller", "bronze"), ("turret", "metal"), ("sec", "metal"),
+    ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"),
+    ("secPedestal", "paint"), ("aa25Tubs", "tub"), ("move_aa25_", "gun"), ("aa25Singles", "gun"), ("move_mg132", "gun"),
+    ("searchlights", "gun"), ("mainmast", "gun"), ("craneAircraftBase", "gun"), ("move_crane", "gun"),
+    ("catapult", "gun"), ("move_catapult", "gun"), ("hangarHatch", "dark"), ("aircraft", "green"))
+
+
+def material_for(name):
+    for prefix, mat in MATERIALS:
+        if name.startswith(prefix):
+            if prefix == "move_aa25_" and name.endswith("Guns"):
+                return "metal"
+            return mat
+    if name.startswith("move_aa127") and name.endswith("Guns"):
+        return "metal"
+    if name.startswith("aa127") and name.endswith("Tub"):
+        return "tub"
+    return "paint"
+
+
+def metric(p):
+    """Geo px -> painter frame in metres: x = half-breadth (port +), y = height, z = station d."""
+    return (p[0] / PX, p[1] / PX - FLOAT_RAISE, p[2] / PX + MID)
+
+
+def texture_and_uvs(bones):
+    import uv_atlas as ua
+    import paint_yamato as pz
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted=PAINTED,
+                     align=True, level_walls=True)
+    for b in bones:
+        m = b.get("_mesh")
+        if m is not None:
+            m.mats = [material_for(b["name"])] * len(m.polys)
+            atlas.add_mesh(b["name"], m)
+    atlas.pack()
+    os.makedirs(os.path.dirname(TEX_OUT), exist_ok=True)
+    pz.paint(atlas, TEX_OUT)
+    print(f"atlas: {len(atlas.charts)} charts, {atlas.fill:.0%} of {TEX_W}x{TEX_H} used")
+
+
+# ══ Animations ══════════════════════════════════════════════════════════════════
+def _keys(t, end):
+    return {"0": [0, 0, 0], str(t): end}
+
+
+def animations():
+    anims = {}
+    # propellers: outboard pairs counter-rotate (seen from aft: port anticlockwise)
+    anims["animation.yamato.propellers"] = {"loop": True, "animation_length": 1.0, "bones": {
+        f"move_propeller{n}": {"rotation": {"0": [0, 0, 0], "1.0": [0, 0, spin * 360]}}
+        for n, _, _, spin in [(p[0], p[1], p[2], p[3]) for p in PROPS]}}
+    # main and secondary guns: each tube runs back along the bore and returns
+    def recoil(prefix, dist_m, facing, t_back, t_end):
+        z = round(dist_m * PX * facing, 3)
+        return {"animation_length": t_end, "bones": {f"{prefix}{tag}": {"position": {
+            "0": [0, 0, 0], str(t_back): [0, 0, z], str(t_end): [0, 0, 0]}} for tag in "LCR"}}
+    for n, _, _, facing in T.MAIN_TURRETS:
+        anims[f"animation.yamato.main{n}.fire"] = recoil(f"turret{n}Tube", 1.4, facing, 0.08, 1.6)
+    for n, _, _, _, facing in T.SEC_TURRETS:
+        anims[f"animation.yamato.sec{n}.fire"] = recoil(f"sec{n}Tube", 0.8, facing, 0.05, 0.9)
+    # catapults swung outboard to launch
+    anims["animation.yamato.catapults_out"] = {"loop": "hold_on_last_frame", "animation_length": 4.0, "bones": {
+        "move_catapultP": {"rotation": _keys(4.0, [0, 35, 0])},
+        "move_catapultS": {"rotation": _keys(4.0, [0, -35, 0])}}}
+    # floatplanes are an optional group: this keeps them hidden until a mode enables them
+    anims["animation.yamato.hide_aircraft"] = {"loop": True, "animation_length": 0.05, "bones": {
+        "aircraft": {"scale": [0, 0, 0]}}}
+    # rudder sweep (test)
+    anims["animation.yamato.rudders_test"] = {"loop": True, "animation_length": 4.0, "bones": {
+        f"move_rudder{n}": {"rotation": {"0": [0, 0, 0], "1.0": [0, 35, 0], "3.0": [0, -35, 0], "4.0": [0, 0, 0]}}
+        for n in RUDDERS}}
+    return {"format_version": "1.8.0", "animations": anims}
+
+
 # ══ Assembly ═══════════════════════════════════════════════════════════════════
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
@@ -525,6 +609,9 @@ def build():
     for name, (le, te, bot, thick, stock) in RUDDERS.items():
         bones.append(bone(f"move_rudder{name}", "root", pivot=P(stock, L.bottom_h(stock), 0.0),
                           mesh=build_rudder(name)))
+    for name, parent, pv, mesh in T.topside_bones():
+        bones.append(bone(name, parent, P(*pv), mesh))
+    texture_and_uvs(bones)
     for b in bones:
         m = b.pop("_mesh", None)
         if m is not None:
@@ -534,7 +621,7 @@ def build():
         "minecraft:geometry": [{
             "description": {
                 "identifier": "geometry.yamato",
-                "texture_width": 2048, "texture_height": 2048,
+                "texture_width": TEX_W, "texture_height": TEX_H,
                 "visible_bounds_width": 190, "visible_bounds_height": 60,
                 "visible_bounds_offset": [0, 10, 0],
             },
@@ -546,6 +633,17 @@ def build():
         json.dump(geo, f, separators=(',', ':'))
     polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
     print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+    if PREVIEW:
+        return
+    os.makedirs(os.path.dirname(ANIM_OUT), exist_ok=True)
+    with open(ANIM_OUT, 'w') as f:
+        json.dump(animations(), f, indent=1)
+    print(f"wrote {os.path.relpath(ANIM_OUT)}")
+    # Blockbench project (Generic Model format: the only Blockbench format with meshes)
+    sys.path.insert(0, os.path.join(HERE, '..', 'bbmesh'))
+    import geo_bbmodel
+    geo_bbmodel.geo_to_bbmodel(OUT, TEX_OUT, BBMODEL_OUT)
+    print(f"wrote {os.path.relpath(BBMODEL_OUT)}")
 
 
 if __name__ == '__main__':

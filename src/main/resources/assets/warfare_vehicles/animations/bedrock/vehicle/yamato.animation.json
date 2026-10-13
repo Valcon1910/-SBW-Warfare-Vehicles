@@ -1,0 +1,478 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.yamato.propellers": {
+   "loop": true,
+   "animation_length": 1.0,
+   "bones": {
+    "move_propeller1": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       0,
+       -360
+      ]
+     }
+    },
+    "move_propeller2": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       0,
+       360
+      ]
+     }
+    },
+    "move_propeller3": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       0,
+       -360
+      ]
+     }
+    },
+    "move_propeller4": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       0,
+       360
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.main1.fire": {
+   "animation_length": 1.6,
+   "bones": {
+    "turret1TubeL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret1TubeC": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret1TubeR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.main2.fire": {
+   "animation_length": 1.6,
+   "bones": {
+    "turret2TubeL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret2TubeC": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret2TubeR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.main3.fire": {
+   "animation_length": 1.6,
+   "bones": {
+    "turret3TubeL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       -14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret3TubeC": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       -14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret3TubeR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       -14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.sec1.fire": {
+   "animation_length": 0.9,
+   "bones": {
+    "sec1TubeL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       0,
+       8.533
+      ],
+      "0.9": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "sec1TubeC": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       0,
+       8.533
+      ],
+      "0.9": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "sec1TubeR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       0,
+       8.533
+      ],
+      "0.9": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.sec2.fire": {
+   "animation_length": 0.9,
+   "bones": {
+    "sec2TubeL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       0,
+       -8.533
+      ],
+      "0.9": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "sec2TubeC": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       0,
+       -8.533
+      ],
+      "0.9": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "sec2TubeR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       0,
+       -8.533
+      ],
+      "0.9": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.catapults_out": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 4.0,
+   "bones": {
+    "move_catapultP": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "4.0": [
+       0,
+       35,
+       0
+      ]
+     }
+    },
+    "move_catapultS": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "4.0": [
+       0,
+       -35,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.yamato.hide_aircraft": {
+   "loop": true,
+   "animation_length": 0.05,
+   "bones": {
+    "aircraft": {
+     "scale": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.yamato.rudders_test": {
+   "loop": true,
+   "animation_length": 4.0,
+   "bones": {
+    "move_rudderMain": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       35,
+       0
+      ],
+      "3.0": [
+       0,
+       -35,
+       0
+      ],
+      "4.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "move_rudderAux": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       35,
+       0
+      ],
+      "3.0": [
+       0,
+       -35,
+       0
+      ],
+      "4.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}
