@@ -6,6 +6,7 @@ Downloads: [Forge 1.20.1](releases/1.1.3/warfare_vehicles-1.1.3-forge-mc1.20.1.j
 [NeoForge 1.21.1](releases/1.1.3/warfare_vehicles-1.1.3-neoforge-mc1.21.1.jar)
 
 - Yamato: the mainmast and its ladder antenna are removed, and so are the rangefinder arms sticking out of the sides of the tower top.
+- Yamato: the 15.5 cm turrets stand on wide armoured barbettes (no thin column). The loose AA-shelter boxes and the rangefinder hoods on the turret sides are gone, and the rangefinders stay inside the gunhouse walls.
 - Yamato: the 12.7 cm mounts sit far enough outboard that their round tubs no longer clip into the deckhouse.
 
 ## 1.1.2

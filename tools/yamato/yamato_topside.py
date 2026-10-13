@@ -69,9 +69,7 @@ def main_turret(n, pd, base_h, facing):
     f.prism(m, bottom, 0.0, 4.3, top=top)
     f.prism(m, [(-11.2, -6.1), (6.9, -6.1), (6.9, 6.1), (-11.2, 6.1)], -0.35, 0.0, caps=(True, False))   # skirt
     # 15 m rangefinder across the rear, hoods outboard of the walls
-    f.tube_z(m, -7.8, 3.5, -7.6, 7.6, 0.55, n=8)
-    for s in (1, -1):
-        f.box(m, -8.9, -6.8, 2.7, 4.3, s * 6.3, s * 7.9)
+    f.tube_z(m, -7.8, 3.5, -5.95, 5.95, 0.55, n=8)
     # periscope hoods and roof ventilators
     for z in (-3.1, 0.0, 3.1):
         f.box(m, -1.2, 0.2, 4.3, 4.85, z - 0.45, z + 0.45)
@@ -108,17 +106,15 @@ def sec_turret(n, pd, foot_h, base_h, facing):
     f = Frame(pd, base_h, 0.0, -facing, 0.0)
     ped = Mesh()
     foot = deck_top(pd) - 0.3 if foot_h is None else foot_h
-    vcyl(ped, pd, 0.0, foot, base_h, 3.4, n=16, caps=False)
-    # ring of portholes/doors is painted; a collar where the gunhouse sits
-    vcyl(ped, pd, 0.0, base_h - 0.6, base_h, 3.7, n=16)
+    # armoured barbette as wide as the gunhouse, a narrow step just under it
+    vcyl(ped, pd, 0.0, foot, base_h - 0.25, 4.6, n=16, caps=False)
+    vcyl(ped, pd, 0.0, base_h - 0.25, base_h, 4.3, n=16)
     bones.append((f"secPedestal{n}", "secondaryBattery", (pd, foot, 0.0), ped))
     m = Mesh()
     outline = [(-5.3, -3.7), (1.6, -3.7), (2.9, -2.9), (3.4, -1.5), (3.4, 1.5), (2.9, 2.9), (1.6, 3.7), (-5.3, 3.7)]
     top = [(-5.0, -3.5), (1.4, -3.5), (2.5, -2.7), (2.9, -1.4), (2.9, 1.4), (2.5, 2.7), (1.4, 3.5), (-5.0, 3.5)]
     f.prism(m, outline, 0.0, 3.1, top=top, caps=(True, True))
-    f.tube_z(m, -4.3, 2.6, -4.7, 4.7, 0.35, n=6)                     # 8 m rangefinder
-    for s in (1, -1):
-        f.box(m, -4.9, -3.7, 2.1, 3.1, s * 4.2, s * 5.0)
+    f.tube_z(m, -4.3, 2.6, -3.75, 3.75, 0.35, n=6)                   # 8 m rangefinder (inside the walls)
     # light tripod on the roof
     apex = (-0.8, 6.0, 0.0)
     for a in ((-2.6, 3.1, 1.3), (-2.6, 3.1, -1.3), (0.6, 3.1, 0.0)):
@@ -297,9 +293,6 @@ def deckhouse():
     d3f, d3a = xd(2125), xd(1430)
     prism(m, rrect((d3f + d3a) / 2, 0.0, (d3a - d3f) / 2, 5.6, 2.5, 2), 13.0, 17.0)
     # AA crew shelters added on the upper deck in 1944 (forward, either side)
-    for side in (1, -1):
-        d0, d1 = xd(2219), xd(2150)
-        box(m, d0, d1, deck_top(d1) - 0.2, deck_top(d1) + 2.4, side * 2.1, side * 6.3)
     return m
 
 

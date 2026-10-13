@@ -501,7 +501,7 @@ MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"
     ("hull_underwater", "red"), ("hull_skeg", "red"), ("move_rudder", "red"),
     ("hull_deckWood", "wood"), ("hull_deckFwd", "steel"), ("hull_deckAft", "steel"),
     ("hull_crest", "gold"), ("anchor", "dark"), ("hull_fittings", "gun"), ("shafts", "metal"),
-    ("move_propeller", "bronze"), ("turret", "metal"), ("sec", "metal"),
+    ("move_propeller", "bronze"), ("secPedestal", "paint"), ("turret", "metal"), ("sec", "metal"),
     ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"),
     ("secPedestal", "paint"), ("aa25Tubs", "tub"), ("move_aa25_", "gun"),
     ("searchlights", "gun"), ("mainmast", "gun"))
