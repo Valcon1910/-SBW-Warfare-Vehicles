@@ -191,7 +191,6 @@ def topside_obbs():
     out.append(box(xd(1723) - 6.0, xd(1683) + 6.0, 21.8, 30.0, 4.2))
     # aft structure
     out.append(box(xd(1470), xd(1380), 17.0, 20.0, 4.0))
-    out.append(box(xd(1435) - 2.4, xd(1435) + 2.4, 20.0, 23.4, 2.4))
     return out
 
 
