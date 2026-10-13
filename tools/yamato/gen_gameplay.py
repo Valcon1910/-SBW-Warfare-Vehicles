@@ -199,7 +199,7 @@ def topside_obbs():
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None):
     s = {"__comment": comment, "Transform": "Vehicle", "Position": pos,
          "CameraPos": {"UseSimulate3P": True, "Simulate3PPos": [92, 30]},   # the ship's own third-person view
-         "HidePassenger": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
+         "HidePassenger": True, "BanHand": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
          "MinPitch": min_pitch, "MaxPitch": max_pitch, "Weapons": weapons,
          "DismountInfo": {"Transform": "Vehicle", "Position": dismount}}
     return s
@@ -218,7 +218,7 @@ def seats():
              loc(xd(1960), 32.0), loc(xd(1940), 40.5), ["Aa127"], -30, 85,
              loc(xd(1650), deck(xd(1650)) + 0.1, 12.0)),
         seat("Light AA gunner - the twelve 25 mm triple mounts",
-             loc(xd(1435), 21.0), loc(xd(1700), 38.0), ["Aa25"], -30, 85,
+             loc(xd(1990), 31.0), loc(xd(1700), 38.0), ["Aa25"], -30, 85,
              loc(xd(1300), deck(xd(1300)) + 0.1, 12.0)),
     ]
 

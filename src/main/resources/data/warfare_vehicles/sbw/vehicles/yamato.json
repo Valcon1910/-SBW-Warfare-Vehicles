@@ -585,6 +585,7 @@
         ]
       },
       "HidePassenger": true,
+      "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
@@ -619,6 +620,7 @@
         ]
       },
       "HidePassenger": true,
+      "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
@@ -653,6 +655,7 @@
         ]
       },
       "HidePassenger": true,
+      "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
@@ -676,8 +679,8 @@
       "Transform": "Vehicle",
       "Position": [
         0.0,
-        14.2,
-        -25.951
+        20.867,
+        -1.936
       ],
       "CameraPos": {
         "UseSimulate3P": true,
@@ -687,6 +690,7 @@
         ]
       },
       "HidePassenger": true,
+      "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
@@ -907,8 +911,8 @@
         "Positions": [
           [
             0.0,
-            14.2,
-            -25.951
+            20.867,
+            -1.936
           ]
         ],
         "Directions": [
