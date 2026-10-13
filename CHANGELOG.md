@@ -17,7 +17,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
     - Secondary gunner: the two 15.5 cm triple turrets (AP or HE).
     - Heavy AA gunner: six 12.7 cm twin mounts with proximity-fused shells.
     - Light AA gunner: ten 25 mm triple mounts.
-  - AA gunners lock on to aircraft, missiles, phantoms and elytra flyers under the crosshair; the guns then track the target and aim ahead of it. The fire control is old, so the guns wander and the shells spread.
+  - AA gunners lock on the same way as SBW's CIWS: hold the vehicle seek key on a target until it locks. The guns then track the locked target and aim ahead of it. The fire control is old, so the guns wander and the shells spread.
   - Guns fire in turn and only from mounts that bear on the target. The AA mounts can't train inboard, and no gun fires into the ship itself.
   - Barrels recoil and throw out muzzle smoke. Propellers and rudders move with the helm.
   - Built for performance: 72 bones and under 6,000 polygons, with every non-moving part drawn as one piece.

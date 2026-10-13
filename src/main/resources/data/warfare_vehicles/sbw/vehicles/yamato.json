@@ -839,6 +839,15 @@
       "Crosshair": "@VehicleCommonGun",
       "CrosshairColor": "0x66FF00",
       "Name": "weapon.warfare_vehicles.type89_127mm",
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 450,
+        "SeekAngle": 15,
+        "SeekTime": 10,
+        "MinTargetSize": 0.1,
+        "OnlyLockEntity": true,
+        "CalculateTrajectory": true
+      },
       "SoundInfo": {
         "Fire1P": "superbwarfare:mk_42_fire_1p",
         "Fire3P": "superbwarfare:mk_42_fire_3p",
@@ -846,7 +855,9 @@
         "Fire3PVeryFar": "superbwarfare:mk_42_veryfar",
         "VehicleReload3p": "superbwarfare:cannon_reload",
         "VehicleReloadSoundTime": 30,
-        "Change": "superbwarfare:into_cannon"
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
       },
       "SoundRadius": 48,
       "AmmoType": "superbwarfare:medium_shell_aa",
@@ -885,12 +896,23 @@
       "Crosshair": "@VehicleCommonGun",
       "CrosshairColor": "0x66FF00",
       "Name": "weapon.warfare_vehicles.type96_25mm",
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 450,
+        "SeekAngle": 15,
+        "SeekTime": 10,
+        "MinTargetSize": 0.1,
+        "OnlyLockEntity": true,
+        "CalculateTrajectory": true
+      },
       "SoundInfo": {
         "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
         "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
         "Fire3PFar": "superbwarfare:bradley_cannon_far",
         "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
-        "Change": "superbwarfare:into_cannon"
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
       },
       "SoundRadius": 32,
       "AmmoType": "superbwarfare:small_shell_aa",

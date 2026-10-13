@@ -233,6 +233,11 @@ AUTOCANNON_SOUND = {"Fire1P": "superbwarfare:bradley_cannon_fire_1p", "Fire3P": 
                     "Change": "superbwarfare:into_cannon"}
 
 
+SEEK = {"SeekDirection": "ClientCamera", "SeekRange": 450, "SeekAngle": 15, "SeekTime": 10,
+        "MinTargetSize": 0.1, "OnlyLockEntity": True, "CalculateTrajectory": True}   # SBW's CIWS lock
+LOCK_SOUNDS = {"Locking": "superbwarfare:javelin_locking", "Locked": "superbwarfare:javelin_locked"}
+
+
 def shoot_pos(seat_pos):
     # the guns fire from their own muzzles (WarshipEntity); this is only SBW's fallback
     return {"Transform": "Vehicle", "Positions": [seat_pos], "Directions": ["Passenger"]}
@@ -281,7 +286,7 @@ def weapons(seat_list):
             "Damage": 40, "ExplosionDamage": 70, "ExplosionRadius": 5,
             "RecoilTime": 0, "Spread": 1.2, "ProjectileLife": 60,
             "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
-            "Name": "weapon.warfare_vehicles.type89_127mm", "SoundInfo": BIG_GUN_SOUND, "SoundRadius": 48,
+            "Name": "weapon.warfare_vehicles.type89_127mm", "SeekWeaponInfo": SEEK, "SoundInfo": {**BIG_GUN_SOUND, **LOCK_SOUNDS}, "SoundRadius": 48,
             "AmmoType": "superbwarfare:medium_shell_aa",
             "ShootPos": shoot_pos(seat_list[SEAT_HEAVY_AA]["Position"]),
         },
@@ -292,7 +297,7 @@ def weapons(seat_list):
             "Damage": 22, "ExplosionDamage": 3, "ExplosionRadius": 1.2, "ProjectileLife": 30, "Spread": 1.6,
             "HeatPerShoot": 0.6, "NaturalCooldown": 1.2, "RecoilTime": 0,
             "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
-            "Name": "weapon.warfare_vehicles.type96_25mm", "SoundInfo": AUTOCANNON_SOUND, "SoundRadius": 32,
+            "Name": "weapon.warfare_vehicles.type96_25mm", "SeekWeaponInfo": SEEK, "SoundInfo": {**AUTOCANNON_SOUND, **LOCK_SOUNDS}, "SoundRadius": 32,
             "AmmoType": "superbwarfare:small_shell_aa",
             "ShootPos": shoot_pos(seat_list[SEAT_LIGHT_AA]["Position"]),
         },
