@@ -189,8 +189,6 @@ def topside_obbs():
     # funnel housing and trunk
     out.append(box(xd(1810), xd(1560), 17.0, 21.8, 5.6))
     out.append(box(xd(1723) - 6.0, xd(1683) + 6.0, 21.8, 30.0, 4.2))
-    # aft structure
-    out.append(box(xd(1470), xd(1380), 17.0, 20.0, 4.0))
     return out
 
 

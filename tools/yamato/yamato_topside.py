@@ -354,14 +354,6 @@ def searchlights():
     return m
 
 
-def aft_structure():
-    """Aft director tower with its 10 m rangefinder, and the aft searchlight/AA platforms."""
-    m = Mesh()
-    d = xd(1435)
-    box(m, xd(1470), xd(1380), 17.0, 20.0, -4.0, 4.0)
-    return m
-
-
 def aft_director():
     m = Mesh()
     d = xd(1435)
@@ -402,7 +394,6 @@ def superstructure_bones():
         ("tower", "superstructure", (0, 0, 0), tower()),
         ("move_director", "tower", (xd(1985), 34.8, 0.0), director()),
         ("funnel", "superstructure", (0, 0, 0), funnel()),
-        ("aftStructure", "superstructure", (0, 0, 0), aft_structure()),
     ]
 
 
