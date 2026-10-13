@@ -3,7 +3,9 @@ package com.warfarevehicles.init;
 import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.JetskiEntity;
 import com.warfarevehicles.entity.RAH66Entity;
+import com.warfarevehicles.entity.YamatoEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.projectile.AaShellEntity;
 import com.warfarevehicles.entity.projectile.CpsMissileEntity;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
@@ -40,6 +42,22 @@ public class ModEntities {
                             .sized(5.0f, 3.0f)
                             .clientTrackingRange(24)
                             .build("zumwalt"));
+
+    public static final RegistryObject<EntityType<YamatoEntity>> YAMATO =
+            ENTITY_TYPES.register("yamato", () ->
+                    EntityType.Builder.<YamatoEntity>of(YamatoEntity::new, MobCategory.MISC)
+                            .sized(6.0f, 4.0f)
+                            .clientTrackingRange(32)
+                            .build("yamato"));
+
+    /** Proximity-fused anti-aircraft shell (Yamato's 12.7 cm and Type 3 46 cm rounds). */
+    public static final RegistryObject<EntityType<AaShellEntity>> AA_SHELL =
+            ENTITY_TYPES.register("aa_shell", () ->
+                    EntityType.Builder.<AaShellEntity>of(AaShellEntity::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("aa_shell"));
 
     // ── Missiles ────────────────────────────────────────────────────────────
 

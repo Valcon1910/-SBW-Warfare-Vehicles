@@ -43,5 +43,17 @@
   "item.warfare_vehicles.rim_162_essm.roles": "Surface-to-air, anti-missile",
   "item.warfare_vehicles.rim_174_sm6.roles": "Surface-to-air, anti-missile, long range",
   "item.warfare_vehicles.bgm_109_tomahawk.roles": "Surface-to-surface, land attack, cruise missile",
-  "item.warfare_vehicles.cps_missile.roles": "Surface-to-surface, land attack, hypersonic"
+  "item.warfare_vehicles.cps_missile.roles": "Surface-to-surface, land attack, hypersonic",
+  "item.warfare_vehicles.yamato": "Yamato-Class Battleship",
+  "entity.warfare_vehicles.yamato": "Yamato-Class Battleship",
+  "info.warfare_vehicles.yamato": "IJN Yamato as of April 1945: nine 46 cm guns in three triple turrets, 15.5 cm secondaries and a dense anti-aircraft battery of 12.7 cm and 25 mm guns.",
+  "entity.warfare_vehicles.aa_shell": "Anti-Aircraft Shell",
+  "weapon.warfare_vehicles.type94_46cm": "46cm Type 94 (AP)",
+  "weapon.warfare_vehicles.type94_46cm_type3": "46cm Type 94 (Type 3 AA)",
+  "weapon.warfare_vehicles.type3_155mm": "15.5cm Type 3 (AP)",
+  "weapon.warfare_vehicles.type3_155mm_he": "15.5cm Type 3 (HE)",
+  "weapon.warfare_vehicles.type89_127mm": "12.7cm Type 89 (AA)",
+  "weapon.warfare_vehicles.type96_25mm": "25mm Type 96 (AA)",
+  "weapon.warfare_vehicles.type93_13mm": "13.2mm Type 93",
+  "tips.warfare_vehicles.guns_not_bearing": "No guns bear on the target"
 }

@@ -65,10 +65,9 @@ import java.util.UUID;
 
 /**
  * Zumwalt-class destroyer (DDG-1000, CPS refit). Model, seats and weapons come from
- * tools/zumwalt (build_zumwalt.py / update_data.py); this class adds what SBW doesn't do itself:
+ * tools/zumwalt (build_zumwalt.py / update_data.py). WarshipEntity gives it ship handling, the
+ * solid hull and its four gun mounts (two 155 mm AGS, two Mk 46); this class adds:
  * <ul>
- *   <li>four gun mounts (two 155 mm AGS, two Mk 46) that slew toward their gunner's aim at a
- *       limited rate, with shots leaving from the mount's own muzzle along its barrel;</li>
  *   <li>vertical-launch missile rules (SM-6 needs an air lock, unlocked missiles fly to the aim point);</li>
  *   <li>the automatic ESSM defence against missiles fired at the ship;</li>
  *   <li>the helipad: a crate menu that deploys helicopters onto the pad, anchoring, and docking
@@ -76,7 +75,7 @@ import java.util.UUID;
  *   <li>the stern door.</li>
  * </ul>
  */
-public class ZumwaltEntity extends VehicleEntity {
+public class ZumwaltEntity extends WarshipEntity {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ZumwaltPDS");
 
@@ -105,34 +104,16 @@ public class ZumwaltEntity extends VehicleEntity {
     public static final String WEAPON_CPS = "Cps";
 
     // ── Gun mounts ──────────────────────────────────────────────────────────
-
-    /**
-     * A gun mount: yaw pivot and barrel trunnion in ship metres (station d aft of the stem, height
-     * h above the waterline, half-breadth w, port +), barrel length, slew rates and limits.
-     */
     // Ags2 traverses ±110°: further round, its barrel would swing into the deckhouse front.
-    public record Mount(String weapon, int seat, double d, double h, double w, double trunD, double trunH,
-                        double length, float yawSpeed, float pitchSpeed, float yawLimit,
-                        float minElev, float maxElev, String yawBone, String pitchBone) {
-    }
-
+    // The Mk 46 mounts on the hangar roof face aft when nobody is on them.
+    private static final double[] ONE_BARREL = {0.0};
     public static final Mount[] MOUNTS = {
-            new Mount("Ags1", SEAT_AGS1, 63.0, 8.5, 0.0, 61.6, 10.5, 9.6, 2.5f, 2f, 150f, -5f, 70f, "move_agsTurret1", "move_agsBarrel1"),
-            new Mount("Ags2", SEAT_AGS2, 80.0, 8.5, 0.0, 78.6, 10.5, 9.6, 2.5f, 2f, 110f, -5f, 70f, "move_agsTurret2", "move_agsBarrel2"),
-            new Mount("Mk46Left", SEAT_MK46_LEFT, 139.0, 19.9, 5.4, 138.1, 20.65, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46L", "move_mk46BarrelL"),
-            new Mount("Mk46Right", SEAT_MK46_RIGHT, 139.0, 19.9, -5.4, 138.1, 20.65, 3.4, 10f, 8f, 180f, -20f, 70f, "move_mk46R", "move_mk46BarrelR"),
+            new Mount("Ags1", SEAT_AGS1, 63.0, 8.5, 0.0, 1.4, 2.0, 9.6, ONE_BARREL, 2.5f, 2f, 0f, 150f, -5f, 70f, 0, 0, -1, "move_agsTurret1", "move_agsBarrel1"),
+            new Mount("Ags2", SEAT_AGS2, 80.0, 8.5, 0.0, 1.4, 2.0, 9.6, ONE_BARREL, 2.5f, 2f, 0f, 110f, -5f, 70f, 0, 0, -1, "move_agsTurret2", "move_agsBarrel2"),
+            new Mount("Mk46Left", SEAT_MK46_LEFT, 139.0, 19.9, 5.4, 0.9, 0.75, 3.4, ONE_BARREL, 10f, 8f, 180f, 180f, -20f, 70f, 0, 0, -1, "move_mk46L", "move_mk46BarrelL"),
+            new Mount("Mk46Right", SEAT_MK46_RIGHT, 139.0, 19.9, -5.4, 0.9, 0.75, 3.4, ONE_BARREL, 10f, 8f, 180f, 180f, -20f, 70f, 0, 0, -1, "move_mk46R", "move_mk46BarrelR"),
     };
 
-    /** Ship metres -> local blocks (same mapping as update_data.py). */
-    private static Vec3 local(double d, double h, double w) {
-        return new Vec3(w / 1.5, (h + 0.3) / 1.5, -(d - 95.0) / 1.5);
-    }
-
-    // Mount angles (yaw relative to the hull, elevation), and last tick's for render interpolation.
-    // Both sides run the same slew from the gunner's rotation, which the client already knows,
-    // so nothing has to be synced.
-    private final float[] mountYaw = new float[MOUNTS.length], mountYawO = new float[MOUNTS.length];
-    private final float[] mountElev = new float[MOUNTS.length], mountElevO = new float[MOUNTS.length];
 
     // ── Synced state ────────────────────────────────────────────────────────
     private static final EntityDataAccessor<String> ATTACHED_VEHICLE_UUID =
@@ -172,15 +153,8 @@ public class ZumwaltEntity extends VehicleEntity {
 
     public ZumwaltEntity(EntityType<?> type, Level level) {
         super(type, level);
-        for (int i = 0; i < MOUNTS.length; i++) {
-            mountYaw[i] = mountYawO[i] = restYaw(MOUNTS[i]);
-        }
     }
 
-    /** Where a mount points with nobody on it: the Mk 46 mounts on the hangar roof face aft. */
-    private static float restYaw(Mount m) {
-        return m.weapon().startsWith("Mk46") ? 180f : 0f;
-    }
 
     /** The radar runs whenever someone is at the helm and the ship has power, moving or not. */
     public boolean isRadarActive() {
@@ -225,363 +199,73 @@ public class ZumwaltEntity extends VehicleEntity {
         return ResourceLocation.fromNamespaceAndPath("superbwarfare", "textures/gui/vehicle/type/water.png");
     }
 
+    // ── Ship ────────────────────────────────────────────────────────────────
+
+    /** Top speed 0.8 b/t (58 km/h, about 31 kn), 0 -> top speed in ~25 s, ~115-block turning circle. */
+    private static final Handling HANDLING = new Handling(0.8, 0.25, 0.0016, 0.0011, 0.0022,
+            0.012f, 0.015f, 0.35f, 0.025f, 0.35, 0.35, 80);
+    private static final Hull HULL = new Hull(HALF_LENGTH, 8.5, 4.5, 23.0);
+
+    @Override
+    protected Hull hull() {
+        return HULL;
+    }
+
+    @Override
+    protected Handling handling() {
+        return HANDLING;
+    }
+
+    @Override
+    public Mount[] mounts() {
+        return MOUNTS;
+    }
+
+    @Override
+    protected double midship() {
+        return 95.0;
+    }
+
     // ── Tick ────────────────────────────────────────────────────────────────
 
     @Override
-    public void tick() {
-        super.tick();
-        keepLevel();
-        if (this.level().isClientSide()) {
-            sternDoorO = sternDoor;
-            sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
-            tickMounts();
-            ZumwaltCollision.track(this);
-            // the local player (and what they drive, and empty vehicles) move on this client
-            carryRiders();
-            tickHullCollisions();
-            radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
-            radarAngleO = radarAngle;
-            radarAngle += radarSpin;
-            if (radarAngle > 360f) {
-                radarAngle -= 360f;
-                radarAngleO -= 360f;
-            }
-            return;
+    protected void clientTick() {
+        sternDoorO = sternDoor;
+        sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
+        radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
+        radarAngleO = radarAngle;
+        radarAngle += radarSpin;
+        if (radarAngle > 360f) {
+            radarAngle -= 360f;
+            radarAngleO -= 360f;
         }
+    }
+
+    @Override
+    protected void serverTick() {
         if (--scanTick <= 0) {
             scanTick = SCAN_INTERVAL;
             scanAndIntercept();
         }
-        tickMounts();
-        ZumwaltCollision.track(this);
-        carryRiders();
-        tickHullCollisions();
-        tickImpacts();
         tickDocking();
         tickAttachedVehicle();
         tickSeatTransitions();
     }
 
-    // ── Ship handling ───────────────────────────────────────────────────────
-
-    /** Top speed ahead / astern, blocks per tick (0.8 = 58 km/h, about 31 kn). */
-    private static final double MAX_AHEAD = 0.8, MAX_ASTERN = 0.25;
-    /** Speed gained per tick at full throttle (0 -> top speed in ~25 s), and lost to drag. */
-    private static final double ACCEL = 0.0016, COAST_DRAG = 0.0011, REVERSE_BRAKE = 0.0022;
-    /** Throttle and rudder travel per tick (W/S, A/D held; both ease back when released). */
-    private static final float THROTTLE_RATE = 0.012f, RUDDER_RATE = 0.015f;
-    /** Turn rate at full rudder with steerage way (degrees per tick: 7 deg/s, ~115-block circle). */
-    private static final float MAX_TURN = 0.35f;
-    /** How fast the hull's turn rate follows the rudder (rotational inertia). */
-    private static final float TURN_RESPONSE = 0.025f;
-    /** Speed (fraction of top) below which the rudder loses authority. */
-    private static final double STEERAGE = 0.35;
-    private static final double BUOYANCY = 0.35;
-
-    private float throttle;      // -1 astern .. 1 full ahead
-    private float rudder;        // -1 port .. 1 starboard
-    private double speed;        // signed speed along the heading, blocks / tick
-    private float turnRate;      // degrees per tick
-
-    /**
-     * Replaces SBW's boat engine: the throttle and rudder move gradually while their keys are
-     * held and ease back when released; speed follows the throttle slowly (momentum), the
-     * ship only turns while it has way on, and the hull's turn rate builds and dies away.
-     * Nothing stops suddenly except running into something solid.
-     */
-    @Override
-    public void travel() {
-        if (this.isWreck()) {
-            sinkWreck();
-            return;
-        }
-        boolean ahead = this.forwardInputDown(), astern = this.backInputDown();
-        boolean port = this.leftInputDown(), starboard = this.rightInputDown();
-        if (this.getFirstPassenger() == null || this.isWreck() || this.getEnergy() <= 0) {
-            ahead = astern = port = starboard = false;
-        }
-
-        // throttle: W/S push it, released it settles back to stop
-        if (ahead && !astern) throttle = Math.min(1f, throttle + THROTTLE_RATE);
-        else if (astern && !ahead) throttle = Math.max(-1f, throttle - THROTTLE_RATE);
-        else throttle = approach(throttle, 0f, THROTTLE_RATE * 0.5f);
-        // rudder: A/D put it over, released it returns amidships
-        if (starboard && !port) rudder = Math.min(1f, rudder + RUDDER_RATE);
-        else if (port && !starboard) rudder = Math.max(-1f, rudder - RUDDER_RATE);
-        else rudder = approach(rudder, 0f, RUDDER_RATE);
-
-        boolean afloat = this.isInFluidType();
-        double target = throttle >= 0 ? throttle * MAX_AHEAD : throttle * MAX_ASTERN;
-        if (afloat) {
-            // engines drive toward the throttle's speed; coming off it the ship only coasts down,
-            // unless the engines are put astern against the way (still gradual)
-            if (speed < target) speed = Math.min(target, speed + (speed < 0 && throttle > 0 ? REVERSE_BRAKE : ACCEL));
-            else if (speed > target) speed = Math.max(target, speed - (speed > 0 && throttle < 0 ? REVERSE_BRAKE : COAST_DRAG));
-        } else {
-            speed *= 0.8;                                    // aground: no propulsion, hull drags
-        }
-
-        // turning: needs way on; the hull's turn rate lags the rudder
-        double way = Math.min(1.0, Math.abs(speed) / (MAX_AHEAD * STEERAGE));
-        float wantTurn = (float) (rudder * MAX_TURN * way * Math.signum(speed == 0 ? 1 : speed));
-        turnRate += (wantTurn - turnRate) * TURN_RESPONSE;
-        this.setYRot(this.getYRot() + turnRate);
-        this.setBoundingBox(makeBoundingBox());
-
-        // velocity: along the heading, with buoyancy holding the waterline
-        double yaw = Math.toRadians(this.getYRot());
-        Vec3 heading = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        Vec3 v = this.getDeltaMovement();
-        double vy = v.y;
-        if (afloat) {
-            // capped and well damped, so the ship settles on its waterline instead of bobbing
-            double lift = Math.min(0.12, BUOYANCY * submergedDepth());
-            vy = (vy + lift) * 0.7;
-        }
-        this.setDeltaMovement(heading.x * speed, vy, heading.z * speed);
-
-        // for SBW's HUD, sound, wake and our propeller / rudder animation
-        this.setPower((float) (speed / MAX_AHEAD));
-        this.setPropellerRot(this.getPropellerRot() + 2f * (float) (speed / MAX_AHEAD));
-        this.setDeltaRot(-rudder * 0.35f);
-        if (this.level() instanceof ServerLevel && throttle != 0f) {
-            this.consumeEnergy((int) (80 * Math.abs(throttle)));
-        }
-    }
-
-    /** Sinking speed of a wreck (blocks / tick) and the bow-down trim and list it settles into. */
-    private static final double SINK_SPEED = 0.035;
-    private static final float WRECK_TRIM = 7f, WRECK_LIST = 5f;
-
-    /**
-     * A destroyed ship loses buoyancy: the engines stop, the way comes off slowly, and it goes
-     * down by the bow with a list until it rests on the bottom.
-     */
-    private void sinkWreck() {
-        throttle = 0;
-        rudder = 0;
-        speed *= 0.985;
-        turnRate *= 0.95;
-        this.setYRot(this.getYRot() + turnRate);
-        double yaw = Math.toRadians(this.getYRot());
-        double vy = this.getDeltaMovement().y;
-        vy = this.isInFluidType() ? Math.max(-SINK_SPEED, vy * 0.9 - 0.004) : vy - 0.04;
-        this.setDeltaMovement(-Math.sin(yaw) * speed, vy, Math.cos(yaw) * speed);
-        this.setPower(0f);
-        this.setDeltaRot(0f);
-    }
-
-    /** How far the water surface is above the entity origin (0 when it isn't in water). */
-    private double submergedDepth() {
-        BlockPos base = this.blockPosition();
-        for (int dy = 4; dy >= -2; dy--) {
-            BlockPos p = base.above(dy);
-            FluidState fluid = this.level().getFluidState(p);
-            if (!fluid.isEmpty()) {
-                return Math.max(0, p.getY() + fluid.getHeight(this.level(), p) - this.getY());
-            }
-        }
-        return 0;
-    }
-
-    // ── Bounding box ────────────────────────────────────────────────────────
-    // SBW finds vehicles for look-at info, lock-on and projectile hits by their bounding box and
-    // then tests their hull boxes, so the box must cover the whole ship. Collision with blocks
-    // keeps using the small entity box (vCollide below), as before.
-
-    /** Hull half-length / half-beam and height range around the origin, in blocks. */
-    private static final double BOX_HALF_LENGTH = 64.0, BOX_HALF_BEAM = 8.5, BOX_DOWN = 4.5, BOX_UP = 23.0;
+    // ── Weapons ─────────────────────────────────────────────────────────────
 
     @Override
-    protected AABB makeBoundingBox() {
-        double yaw = Math.toRadians(this.getYRot());
-        double s = Math.abs(Math.sin(yaw)), c = Math.abs(Math.cos(yaw));
-        double hx = s * BOX_HALF_LENGTH + c * BOX_HALF_BEAM;
-        double hz = c * BOX_HALF_LENGTH + s * BOX_HALF_BEAM;
-        return new AABB(this.getX() - hx, this.getY() - BOX_DOWN, this.getZ() - hz,
-                this.getX() + hx, this.getY() + BOX_UP, this.getZ() + hz);
-    }
-
-    @Override
-    public void refreshBoundingBoxFromOBBs() {
-        this.setBoundingBox(makeBoundingBox());
-    }
-
-    /** Block collision with the small box around the origin, not the hull-sized bounding box. */
-    @Override
-    public Vec3 vCollide(Vec3 movement) {
-        AABB small = this.getType().getDimensions().makeBoundingBox(this.position());
-        return Entity.collideBoundingBox(this, movement, small, this.level(), List.of());
-    }
-
-    /**
-     * Vanilla's per-tick world checks (water state and fluid pushing, fire/lava, blocks the entity
-     * stands in) scan every block inside the bounding box. With the hull-sized box that is ~60 000
-     * blocks every tick, most of them ocean water whose flow is computed, which drags a real ocean
-     * world down to single-digit TPS. Run those checks against the small origin box instead.
-     */
-    @Override
-    public void baseTick() {
-        AABB hull = this.getBoundingBox();
-        this.setBoundingBox(this.getType().getDimensions().makeBoundingBox(this.position()));
-        try {
-            super.baseTick();
-        } finally {
-            this.setBoundingBox(hull);
-        }
-    }
-
-    @Override
-    protected void checkInsideBlocks() {
-        AABB hull = this.getBoundingBox();
-        this.setBoundingBox(this.getType().getDimensions().makeBoundingBox(this.position()));
-        try {
-            super.checkInsideBlocks();
-        } finally {
-            this.setBoundingBox(hull);
-        }
-    }
-
-    /** The ship never pitches or rolls, whatever SBW's engine or terrain checks do (until it is a wreck). */
-    private void keepLevel() {
-        if (this.isWreck()) {                            // a sinking wreck settles bow-down, listing
-            float pitch = approach(this.getXRot(), WRECK_TRIM, 0.05f);
-            this.xRotO = this.getXRot();
-            this.setXRot(pitch);
-            this.setPrevRoll(this.getRoll());
-            this.setZRot(approach(this.getRoll(), WRECK_LIST, 0.04f));
-            return;
-        }
-        this.setXRot(0f);
-        this.xRotO = 0f;
-        this.setZRot(0f);
-        this.setPrevRoll(0f);
-    }
-
-    /** Hitting a block stops the ship on that axis instead of bouncing it back. */
-    @Override
-    public void bounceHorizontal(Direction direction) {
-        speed = 0;                                       // ran into something solid
-        Vec3 v = this.getDeltaMovement();
-        this.setDeltaMovement(direction.getAxis() == Direction.Axis.X ? 0 : v.x, v.y,
-                direction.getAxis() == Direction.Axis.Z ? 0 : v.z);
-    }
-
-    @Override
-    public void bounceVertical(Direction direction) {
-        Vec3 v = this.getDeltaMovement();
-        this.setDeltaMovement(v.x, 0, v.z);
-    }
-
-    private static float approach(float v, float target, float step) {
-        return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
-    }
-
-    // ── Gun mounts ──────────────────────────────────────────────────────────
-
-    /** Each mount turns toward its gunner's aim (yaw relative to the hull, elevation) at its slew rate. */
-    private void tickMounts() {
-        for (int i = 0; i < MOUNTS.length; i++) {
-            Mount m = MOUNTS[i];
-            mountYawO[i] = mountYaw[i];
-            mountElevO[i] = mountElev[i];
-            Entity gunner = this.getNthEntity(m.seat());
-            if (gunner == null) {                          // unmanned: back to the rest position
-                mountYaw[i] = Mth.wrapDegrees(mountYaw[i] + Mth.clamp(Mth.wrapDegrees(restYaw(m) - mountYaw[i]), -m.yawSpeed(), m.yawSpeed()));
-                mountElev[i] += Mth.clamp(-mountElev[i], -m.pitchSpeed(), m.pitchSpeed());
-                continue;
-            }
-            float wantYaw = Mth.clamp(Mth.wrapDegrees(gunner.getYHeadRot() - this.getYRot()), -m.yawLimit(), m.yawLimit());
-            float wantElev = Mth.clamp(-gunner.getXRot(), m.minElev(), m.maxElev());
-            float yaw = mountYaw[i];
-            float elev = mountElev[i];
-            float dy = Mth.clamp(Mth.wrapDegrees(wantYaw - yaw), -m.yawSpeed(), m.yawSpeed());
-            if (m.yawLimit() < 180f) dy = Mth.clamp(wantYaw - yaw, -m.yawSpeed(), m.yawSpeed());   // no wrap past the stops
-            mountYaw[i] = Mth.wrapDegrees(yaw + dy);
-            mountElev[i] = elev + Mth.clamp(wantElev - elev, -m.pitchSpeed(), m.pitchSpeed());
-        }
-    }
-
-    /** Mount yaw relative to the hull (degrees, + = toward starboard) for rendering. */
-    public float getMountYaw(int i, float pt) {
-        return mountYawO[i] + Mth.wrapDegrees(mountYaw[i] - mountYawO[i]) * pt;
-    }
-
-    /** Mount elevation (degrees, + = up) for rendering. */
-    public float getMountElev(int i, float pt) {
-        return Mth.lerp(pt, mountElevO[i], mountElev[i]);
-    }
-
-    @Nullable
-    private static Mount mountFor(@Nullable String weapon) {
-        if (weapon == null) return null;
-        for (Mount m : MOUNTS) if (m.weapon().equals(weapon)) return m;
-        return null;
-    }
-
-    private int mountIndex(Mount m) {
-        for (int i = 0; i < MOUNTS.length; i++) if (MOUNTS[i] == m) return i;
-        return 0;
-    }
-
-    /** Barrel direction in the local frame from yaw (+ starboard) and elevation. */
-    private static Vec3 localDir(float yaw, float elev) {
-        double y = Math.toRadians(yaw), e = Math.toRadians(elev);
-        return new Vec3(-Math.sin(y) * Math.cos(e), Math.sin(e), Math.cos(y) * Math.cos(e));
-    }
-
-    /** Muzzle in the local frame: the trunnion swung round the yaw pivot, plus the barrel. */
-    private Vec3 localMuzzle(Mount m, float yaw, float elev) {
-        Vec3 pivot = local(m.d(), m.h(), m.w());
-        Vec3 trun = local(m.trunD(), m.trunH(), m.w()).subtract(pivot);
-        double r = Math.toRadians(yaw), c = Math.cos(r), s = Math.sin(r);
-        Vec3 swung = new Vec3(trun.x * c - trun.z * s, trun.y, trun.x * s + trun.z * c);
-        return pivot.add(swung).add(localDir(yaw, elev).scale(m.length() / 1.5));
-    }
-
-    private Vec3 toWorld(Matrix4d t, Vec3 p) {
-        Vector4d w = VehicleVecUtils.transformPosition(t, p.x, p.y, p.z);
-        return new Vec3(w.x, w.y, w.z);
-    }
-
-    @Override
-    public Vec3 getShootPos(String weaponName, float pt) {
-        Mount m = mountFor(weaponName);
-        if (m == null) return super.getShootPos(weaponName, pt);
-        int i = mountIndex(m);
-        return toWorld(this.getTransformFromString("Vehicle", pt),
-                localMuzzle(m, mountYaw[i], mountElev[i]));
-    }
-
-    @Override
-    public Vec3 getShootVec(String weaponName, float pt) {
-        Mount m = mountFor(weaponName);
-        if (m == null) return super.getShootVec(weaponName, pt);
-        int i = mountIndex(m);
-        Matrix4d t = this.getTransformFromString("Vehicle", pt);
-        Vec3 a = toWorld(t, Vec3.ZERO);
-        Vec3 b = toWorld(t, localDir(mountYaw[i], mountElev[i]));
-        return b.subtract(a).normalize();
-    }
-
-    @Override
-    public Vec3 getShootPos(Entity entity, float pt) {
-        String w = this.getGunName(this.getSeatIndex(entity));
-        return mountFor(w) != null ? getShootPos(w, pt) : super.getShootPos(entity, pt);
-    }
-
-    @Override
-    public Vec3 getShootVec(Entity entity, float pt) {
-        String w = this.getGunName(this.getSeatIndex(entity));
-        if (mountFor(w) != null) return getShootVec(w, pt);
+    public Vec3 getShootVec(@Nullable Entity entity, float pt) {
+        String w = entity == null ? null : this.getGunName(this.getSeatIndex(entity));
         // the PVLS cells point straight up, so SBW's seeker (which looks along the shoot vector)
         // would only lock overhead targets: the missiles seek along the driver's crosshair
-        if (driverAim != null && this.getSeatIndex(entity) == SEAT_DRIVER && isPvlsMissile(w)) {
+        if (entity != null && driverAim != null && this.getSeatIndex(entity) == SEAT_DRIVER && isPvlsMissile(w)) {
             Vec3 d = driverAim.subtract(entity.getEyePosition(pt));
             if (d.lengthSqr() > 1e-6) return d.normalize();
         }
         return super.getShootVec(entity, pt);
     }
+
 
     // ── Driver camera ───────────────────────────────────────────────────────
     // Right-click (zoom) with the missiles keeps the third-person view round the ship (SBW would
@@ -656,6 +340,16 @@ public class ZumwaltEntity extends VehicleEntity {
     /** The driver's crosshair point: sent by their client every tick, and kept on that client too. */
     public void setDriverAim(Vec3 aim) {
         this.driverAim = aim;
+    }
+
+    @Override
+    public void setSeatAim(int seat, Vec3 aim) {
+        if (seat == SEAT_DRIVER) setDriverAim(aim);
+    }
+
+    @Override
+    public boolean wantsAim(int seat) {
+        return seat == SEAT_DRIVER;
     }
 
     /** Vertically launched missiles fired without a lock fly to the point the shooter aimed at. */
@@ -803,234 +497,20 @@ public class ZumwaltEntity extends VehicleEntity {
         // (clients pin it to their own copy of the pad: see pinToPad)
     }
 
-    // ── A solid hull ────────────────────────────────────────────────────────
-    // The hull is solid like blocks for every entity (ZumwaltCollision): players walk on the decks,
-    // and vehicles land on, rest on and crash into it. Anything resting on a deck is carried along
-    // as the ship sails and turns. A vehicle that hits it hard is damaged, and the ship takes the
-    // same damage. If the ship itself moves into something, that is pushed back out.
+    // ── A solid hull (WarshipEntity) ──────────────────────────────────────────
 
-    /** Impact speed into the hull (blocks/tick) below which nothing is damaged (~22 km/h). */
-    private static final double IMPACT_SAFE_SPEED = 0.3;
-    /** Damage per (block/tick)^2 above the safe speed: an RAH-66 (250 hp) dies at ~1.6 b/t. */
-    private static final float IMPACT_DAMAGE = 600f;
-    private final Map<UUID, Integer> impactCooldown = new HashMap<>();
-    /** Nearby vehicles' positions and velocities (relative to the ship) last tick: impacts. */
-    private final Map<UUID, Vec3[]> impactTrack = new HashMap<>();
-    /** Set while the ship takes ram damage itself (SBW's own vehicle strikes are ignored). */
-    private boolean takingRamDamage;
-
-    /**
-     * SBW's own vehicle-strike damage (a vehicle bumping into the ship's boxes) is ignored: a ram
-     * is judged once, in tickImpacts, and hurts both sides the same.
-     */
+    /** A helicopter being docked passes through the hull on its way down to the pad. */
     @Override
-    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        if (source.is(ModDamageTypes.VEHICLE_STRIKE) && !takingRamDamage) return false;
-        return super.hurt(source, amount);
+    protected boolean hullPassable(Entity entity) {
+        return entity.getStringUUID().equals(this.entityData.get(DOCKING_UUID));
     }
 
-    /** The hull is solid for ``entity`` (not for the ship's riders, projectiles, or a helicopter docking). */
-    public boolean hullBlocks(@Nullable Entity entity) {
-        if (entity == null) return true;
-        if (entity == this || entity.getRootVehicle() == this) return false;
-        // projectiles (the ship's own missiles start inside the hull) hit it their own way
-        if (entity instanceof net.minecraft.world.entity.projectile.Projectile) return false;
-        return !entity.getStringUUID().equals(this.entityData.get(DOCKING_UUID));
+    /** The aircraft parked on the pad is held there by the ship, not carried or pushed. */
+    @Override
+    protected boolean heldByShip(Entity entity) {
+        return entity.getStringUUID().equals(this.entityData.get(ATTACHED_VEHICLE_UUID));
     }
 
-    /** This side moves ``e`` (a player's client its player and what they drive; else the server). */
-    private static boolean movedHere(Entity e, boolean client) {
-        Entity driver = e.getControllingPassenger();
-        if (e instanceof Player p) return client && p.isLocalPlayer();
-        if (driver instanceof Player p) return client && p.isLocalPlayer();
-        // empty vehicles also run their own physics on clients (SBW)
-        return !client || e instanceof VehicleEntity;
-    }
-
-    /** Things the ship takes along or pushes out: loose, free-moving entities near the hull. */
-    private List<Entity> looseEntitiesAround(double inflate, boolean client) {
-        String attached = this.entityData.get(ATTACHED_VEHICLE_UUID);
-        return this.level().getEntities(this, this.getBoundingBox().inflate(inflate), e -> e.isAlive()
-                && !e.isPassenger() && !e.noPhysics && hullBlocks(e) && !e.getStringUUID().equals(attached)
-                && movedHere(e, client));
-    }
-
-    /** The ship's pose when riders were last carried, and how far it moved since (see carryRiders). */
-    @Nullable
-    private Vec3 carryFrom;
-    private float carryFromYaw;
-    private Vec3 shipStep = Vec3.ZERO;
-
-    /** Moves and turns everything resting on the decks along with the ship this tick. */
-    private void carryRiders() {
-        // from the pose it had at this point last tick: a driven ship is moved by its driver's
-        // client between server ticks, which xo (set at the start of the tick) doesn't see
-        Vec3 from = carryFrom;
-        float fromYaw = carryFromYaw;
-        carryFrom = this.position();
-        carryFromYaw = this.getYRot();
-        shipStep = from == null ? Vec3.ZERO : this.position().subtract(from);
-        if (from == null) return;
-        double dx = shipStep.x, dy = shipStep.y, dz = shipStep.z;
-        float dyaw = Mth.wrapDegrees(this.getYRot() - fromYaw);
-        if (dx * dx + dy * dy + dz * dz < 1e-10 && Math.abs(dyaw) < 1e-4f) return;
-        if (dx * dx + dz * dz > 16) return;                         // teleported: nothing to carry
-        double r = Math.toRadians(dyaw), cos = Math.cos(r), sin = Math.sin(r);
-        List<OBB> hull = this.getOBBs();
-        for (Entity e : looseEntitiesAround(2.0, this.level().isClientSide())) {
-            // resting on a deck where the ship was: its feet at a top face, over that box
-            AABB b = e.getBoundingBox();
-            AABB feet = new AABB(b.minX, b.minY - 0.2, b.minZ, b.maxX, b.minY + 0.05, b.maxZ).move(dx, dy, dz);
-            boolean resting = false;
-            for (OBB obb : hull) {
-                if (Math.abs(b.minY + dy - ZumwaltCollision.top(obb)) < 0.2 && OBB.Companion.isColliding(obb, feet)) {
-                    resting = true;
-                    break;
-                }
-            }
-            if (!resting) continue;
-            double rx = e.getX() - from.x, rz = e.getZ() - from.z;                // about the ship's
-            e.setPos(this.getX() + rx * cos - rz * sin, e.getY() + dy,            // centre, like its
-                    this.getZ() + rz * cos + rx * sin);                            // own turn
-            e.setYRot(e.getYRot() + dyaw);
-            if (e instanceof LivingEntity living) {
-                living.setYHeadRot(living.getYHeadRot() + dyaw);
-                living.yBodyRot += dyaw;
-            }
-        }
-    }
-
-    /**
-     * Vehicles hitting the hull. The hull stops them like a wall, so a ram shows as a vehicle that
-     * was moving into the hull last tick and touches it now, having lost that speed. The damage
-     * grows with the square of the impact speed, and the ship takes the same.
-     */
-    private void tickImpacts() {
-        impactCooldown.replaceAll((k, v) -> v - 1);
-        impactCooldown.values().removeIf(v -> v <= 0);
-        Vec3 shipVel = shipStep;
-        Map<UUID, Vec3[]> seen = new HashMap<>();
-        String attached = this.entityData.get(ATTACHED_VEHICLE_UUID);
-        for (VehicleEntity v : this.level().getEntitiesOfClass(VehicleEntity.class, this.getBoundingBox().inflate(6.0),
-                v -> v != this && v.isAlive() && hullBlocks(v) && !v.getStringUUID().equals(attached))) {
-            Vec3[] last = impactTrack.get(v.getUUID());
-            Vec3 vel = last == null ? Vec3.ZERO : v.position().subtract(last[0]).subtract(shipVel);
-            seen.put(v.getUUID(), new Vec3[]{v.position(), vel});
-            if (last == null || impactCooldown.containsKey(v.getUUID())) continue;
-            // (SBW's own collision can stop a vehicle a little short of a surface)
-            AABB box = v.getBoundingBox().inflate(0.6);
-            for (OBB obb : this.getOBBs()) {
-                // out of the hull through the face it came in by
-                Vector3d out = pushOut(obb, box, last[1]);
-                if (out == null || out.lengthSquared() < 1e-12) continue;
-                out.normalize();
-                Vec3 n = new Vec3(out.x, out.y, out.z);
-                double into = -last[1].dot(n), intoNow = -vel.dot(n);
-                if (into > IMPACT_SAFE_SPEED && intoNow < into * 0.5) {
-                    impactCooldown.put(v.getUUID(), 10);
-                    float damage = (float) (IMPACT_DAMAGE * (into - IMPACT_SAFE_SPEED) * (into - IMPACT_SAFE_SPEED));
-                    Entity driver = v.getFirstPassenger();
-                    v.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), this,
-                            this.getFirstPassenger() != null ? this.getFirstPassenger() : this), damage);
-                    takingRamDamage = true;
-                    try {
-                        this.hurt(ModDamageTypes.causeVehicleStrikeDamage(this.level().registryAccess(), v,
-                                driver != null ? driver : v), damage);
-                    } finally {
-                        takingRamDamage = false;
-                    }
-                    this.level().playSound(null, v, ModSounds.VEHICLE_STRIKE.get(), v.getSoundSource(), 2f, 0.8f);
-                }
-                break;
-            }
-        }
-        impactTrack.clear();
-        impactTrack.putAll(seen);
-    }
-
-    /**
-     * The ship moving or turning into something (the hull only stops things moving into it): push
-     * it back out. Each side handles what it moves (see movedHere).
-     */
-    private void tickHullCollisions() {
-        boolean client = this.level().isClientSide();
-        Vec3 shipVel = shipStep;
-        for (Entity other : looseEntitiesAround(2.0, client)) {
-            AABB box = other.getBoundingBox();
-            Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
-            Vec3 rel = moved.subtract(shipVel);
-            Vector3d push = null;
-            for (OBB obb : this.getOBBs()) {
-                Vector3d p = pushOut(obb, box, rel);
-                if (p != null && (push == null || p.lengthSquared() > push.lengthSquared())) push = p;
-            }
-            if (push == null || push.lengthSquared() < 1e-6) continue;
-            double depth = push.length();
-            Vec3 n = new Vec3(push.x / depth, push.y / depth, push.z / depth);       // out of the hull
-            other.setPos(other.getX() + push.x, other.getY() + push.y, other.getZ() + push.z);
-            Vec3 v = other.getDeltaMovement();
-            double vn = v.dot(n);
-            if (vn < 0) other.setDeltaMovement(v.subtract(n.scale(vn)));
-            if (n.y > 0.9) other.setOnGround(true);
-        }
-    }
-
-    /**
-     * Push (along the box's own axes) that moves ``aabb`` out of ``obb``; null if apart. Out through
-     * the face it came in by (judged from where it was ``moved`` ago), so a fast vehicle that got
-     * deep in one tick is thrown back rather than out the far side; else the shallowest face.
-     */
-    @Nullable
-    private static Vector3d pushOut(OBB obb, AABB aabb, Vec3 moved) {
-        if (!OBB.Companion.isColliding(obb, aabb)) return null;
-        Vector3d[] axes = {new Vector3d(), new Vector3d(), new Vector3d()};
-        obb.getAxesInto(axes);
-        Vector3d ext = obb.extents();
-        double[] e = {ext.x, ext.y, ext.z};
-        Vec3 c = aabb.getCenter();
-        Vector3d d = new Vector3d(c.x - obb.center.x, c.y - obb.center.y, c.z - obb.center.z);
-        double hx = aabb.getXsize() / 2, hy = aabb.getYsize() / 2, hz = aabb.getZsize() / 2;
-        // resting on or dropping onto a deck or roof (only the top of this box overlapped): always
-        // straight up, whatever the entry test says (a landing never goes down through the hull)
-        for (int i = 0; i < 3; i++) {
-            if (Math.abs(axes[i].y) < 0.95) continue;
-            double top = obb.center.y + e[i] * Math.abs(axes[i].y);
-            double over = top - aabb.minY;
-            if (over > 0 && over < Math.min(1.5, aabb.getYsize() * 0.9) && c.y > obb.center.y) {
-                return new Vector3d(0, over + 0.01, 0);
-            }
-        }
-        Vector3d best = null;
-        double bestPen = Double.MAX_VALUE;
-        for (int i = 0; i < 3; i++) {
-            Vector3d a = axes[i];
-            double proj = d.dot(a);
-            double r = Math.abs(a.x) * hx + Math.abs(a.y) * hy + Math.abs(a.z) * hz;
-            double pen = e[i] + r - Math.abs(proj);
-            if (pen <= 0) return null;
-            double prev = proj - (moved.x * a.x + moved.y * a.y + moved.z * a.z);
-            if (e[i] + r - Math.abs(prev) <= 0) {                    // entered through this face
-                double sign = Math.signum(prev);
-                return new Vector3d(a).mul(sign * (e[i] + r - sign * proj + 0.01));
-            }
-            if (pen < bestPen) {
-                bestPen = pen;
-                best = new Vector3d(a).mul(Math.signum(proj == 0 ? 1 : proj) * (pen + 0.01));
-            }
-        }
-        return best;
-    }
-
-    /** Distance from a point to the nearest of the ship's hull boxes (0 inside one). */
-    public double distanceToHull(Vec3 p) {
-        Vector3d point = new Vector3d(p.x, p.y, p.z);
-        double best = Double.MAX_VALUE;
-        for (OBB obb : this.getOBBs()) {
-            Vector3d near = OBB.Companion.getClosestPointOBB(new Vector3d(point), obb);
-            best = Math.min(best, near.distance(point));
-        }
-        return best;
-    }
 
     /** Lets go of a parked or docking aircraft when the ship is destroyed or picked up. */
     @Override
@@ -1040,7 +520,6 @@ public class ZumwaltEntity extends VehicleEntity {
             this.entityData.set(DOCKING_UUID, "");
             releaseDockGravity();
         }
-        ZumwaltCollision.untrack(this);
         super.remove(reason);
     }
 

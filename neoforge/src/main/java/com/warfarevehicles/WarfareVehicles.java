@@ -56,6 +56,7 @@ public class WarfareVehicles {
         event.add(ModEntities.JETSKI);
         event.add(ModEntities.RAH66);
         event.add(ModEntities.ZUMWALT);
+        event.add(ModEntities.YAMATO);
     }
 
     @SuppressWarnings({"SpellCheckingInspection", "unused"})
@@ -79,6 +80,9 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.JETSKI.get(), JetskiRenderer::new);
             event.registerEntityRenderer(ModEntities.RAH66.get(), RAH66Renderer::new);
             event.registerEntityRenderer(ModEntities.ZUMWALT.get(), ZumwaltRenderer::new);
+            event.registerEntityRenderer(ModEntities.YAMATO.get(), com.warfarevehicles.client.renderer.YamatoRenderer::new);
+            event.registerEntityRenderer(ModEntities.AA_SHELL.get(),
+                    com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer::new);
             // Missiles
             event.registerEntityRenderer(ModEntities.RIM_162.get(), Rim162MissileRenderer::new);
             event.registerEntityRenderer(ModEntities.TOMAHAWK.get(), TomahawkMissileRenderer::new);

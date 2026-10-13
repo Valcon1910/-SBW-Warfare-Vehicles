@@ -1,7 +1,7 @@
 package com.warfarevehicles.mixin;
 
 import com.google.common.collect.ImmutableList;
-import com.warfarevehicles.entity.ZumwaltCollision;
+import com.warfarevehicles.entity.WarshipCollision;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.level.EntityGetter;
@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Adds the Zumwalt's hull to the entity collision shapes every movement asks for (vanilla's and
+ * Adds warship hulls to the entity collision shapes every movement asks for (vanilla's and
  * SBW's vehicle physics both use this), so the ship is solid like blocks. Level doesn't override
  * EntityGetter's default, so this does: vanilla's default body, plus the hulls.
  */
@@ -40,6 +40,6 @@ public abstract class LevelEntityCollisionMixin implements EntityGetter {
                 shapes = builder.build();
             }
         }
-        return ZumwaltCollision.withHulls((Level) (Object) this, entity, box, shapes);
+        return WarshipCollision.withHulls((Level) (Object) this, entity, box, shapes);
     }
 }

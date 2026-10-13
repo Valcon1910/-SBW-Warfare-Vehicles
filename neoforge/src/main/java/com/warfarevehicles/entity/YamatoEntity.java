@@ -1,0 +1,258 @@
+package com.warfarevehicles.entity;
+
+import com.warfarevehicles.init.ModEntities;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * IJN Yamato as of April 1945 (model, seats and weapons from tools/yamato). WarshipEntity gives it
+ * the ship handling, the solid hull and its 69 gun mounts (YamatoMounts); this class adds:
+ * <ul>
+ *   <li>four crew seats whose guns lay onto the point under the gunner's crosshair: each mount
+ *       trains toward it from where it stands and elevates for its own shell's trajectory;</li>
+ *   <li>firing only from guns that bear: a shot goes from the next barrel (in turn) whose mount is
+ *       laid on the target, inside its arcs, and not firing into the ship's own structure;</li>
+ *   <li>recoil and muzzle smoke on the barrel that fired, on every client.</li>
+ * </ul>
+ */
+public class YamatoEntity extends WarshipEntity {
+
+    public static final int SEAT_HELM = 0;
+    public static final int SEAT_SECONDARY = 1;
+    public static final int SEAT_HEAVY_AA = 2;
+    public static final int SEAT_LIGHT_AA = 3;
+    private static final int SEATS = 4;
+
+    /** 27 knots is 0.46 b/t at 1:1.5; game speed kept in proportion to the Zumwalt's (31 kn = 0.8). */
+    private static final Handling HANDLING = new Handling(0.7, 0.2, 0.0011, 0.0008, 0.0016,
+            0.008f, 0.010f, 0.25f, 0.015f, 0.35, 0.35, 120);
+    /** 263 m x 38.9 m hull, keel 10.4 m down, topmast 42 m up (1.5 m per block). */
+    private static final Hull HULL = new Hull(88.0, 13.5, 7.5, 30.0);
+
+    // The gunners' aim points (world), and each seat's last shot: (sequence << 9) | (mount << 2) | barrel.
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Vector3f>[] AIM = new EntityDataAccessor[SEATS];
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Integer>[] FIRED = new EntityDataAccessor[SEATS];
+
+    static {
+        for (int i = 0; i < SEATS; i++) {
+            AIM[i] = SynchedEntityData.defineId(YamatoEntity.class, EntityDataSerializers.VECTOR3);
+            FIRED[i] = SynchedEntityData.defineId(YamatoEntity.class, EntityDataSerializers.INT);
+        }
+    }
+
+    private int fireSequence;
+    /** Next barrel (in each weapon's own order) to try first, so the guns fire in turn. */
+    private final Map<String, Integer> nextBarrel = new HashMap<>();
+    /** Ticks until a gunner may be told again that their guns don't bear. */
+    private final Map<UUID, Integer> notBearingTold = new HashMap<>();
+
+    // Client: recoil left on each barrel (ticks), for the renderer.
+    private final float[][] recoil;
+
+    public YamatoEntity(EntityType<?> type, Level level) {
+        super(type, level);
+        recoil = new float[YamatoMounts.MOUNTS.length][];
+        for (int i = 0; i < recoil.length; i++) recoil[i] = new float[YamatoMounts.MOUNTS[i].barrels().length];
+    }
+
+    public YamatoEntity(Level level, double x, double y, double z) {
+        this(ModEntities.YAMATO.get(), level);
+        this.setPos(x, y, z);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        for (int i = 0; i < SEATS; i++) {
+            builder.define(AIM[i], new Vector3f());
+            builder.define(FIRED[i], 0);
+        }
+    }
+
+    @Override
+    protected Hull hull() {
+        return HULL;
+    }
+
+    @Override
+    protected Handling handling() {
+        return HANDLING;
+    }
+
+    @Override
+    public Mount[] mounts() {
+        return YamatoMounts.MOUNTS;
+    }
+
+    @Override
+    protected double midship() {
+        return 262.9 / 2;
+    }
+
+    @Override
+    public ResourceLocation getVehicleItemIcon() {
+        return ResourceLocation.fromNamespaceAndPath("superbwarfare", "textures/gui/vehicle/type/water.png");
+    }
+
+    // ── Aiming ──────────────────────────────────────────────────────────────
+
+    @Override
+    public boolean wantsAim(int seat) {
+        return seat >= 0 && seat < SEATS;
+    }
+
+    @Override
+    public void setSeatAim(int seat, Vec3 aim) {
+        if (!wantsAim(seat)) return;
+        // relative to the ship, so float precision holds anywhere in the world
+        this.entityData.set(AIM[seat], new Vector3f((float) (aim.x - this.getX()), (float) (aim.y - this.getY()),
+                (float) (aim.z - this.getZ())));
+    }
+
+    @Nullable
+    @Override
+    protected Vec3 aimPoint(int seat) {
+        if (!wantsAim(seat)) return null;
+        Vector3f v = this.entityData.get(AIM[seat]);
+        if (v.lengthSquared() < 1e-6f) return null;                // nothing sent yet: along the view
+        return new Vec3(this.getX() + v.x, this.getY() + v.y, this.getZ() + v.z);
+    }
+
+    // ── Firing ──────────────────────────────────────────────────────────────
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        if (!layGun(living, weaponName)) return;
+        super.vehicleShoot(living, weaponName, targetPos);
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (!layGun(living, weaponName)) return;
+        super.vehicleShoot(living, weaponName, uuid, targetPos);
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        String weaponName = living == null ? null : this.getGunName(this.getSeatIndex(living));
+        if (!layGun(living, weaponName)) return;
+        super.vehicleShoot(living, uuid, targetPos);
+    }
+
+    /** How far ahead of a muzzle the line of fire must be clear of the ship (blocks). */
+    private static final double CLEAR_LINE = 40.0;
+
+    /**
+     * Picks the barrel this shot leaves from: the next one in turn whose mount bears on the target
+     * and whose line of fire clears the ship. False (no shot, no ammunition used) if none does.
+     */
+    private boolean layGun(@Nullable LivingEntity living, @Nullable String weapon) {
+        if (weapon == null) return true;
+        Mount[] mounts = mounts();
+        int total = 0;
+        for (Mount m : mounts) if (m.weapon().equals(weapon)) total += m.barrels().length;
+        if (total == 0) return true;                               // not one of the mounted guns
+        int start = nextBarrel.getOrDefault(weapon, 0);
+        for (int k = 0; k < total; k++) {
+            int n = (start + k) % total, i = 0, b = n;
+            for (; i < mounts.length; i++) {
+                if (!mounts[i].weapon().equals(weapon)) continue;
+                if (b < mounts[i].barrels().length) break;
+                b -= mounts[i].barrels().length;
+            }
+            if (!mountBears(i)) continue;
+            Vec3 muzzle = muzzle(i, b, 1f), dir = barrelDirection(i, 1f);
+            if (!clearOfHull(muzzle, dir, CLEAR_LINE)) continue;
+            nextBarrel.put(weapon, (n + 1) % total);
+            setFiringBarrel(weapon, i, b);
+            int seat = mounts[i].seat();
+            fireSequence = (fireSequence + 1) & 0x3FFFFF;
+            this.entityData.set(FIRED[seat], (fireSequence << 9) | (i << 2) | b);
+            return true;
+        }
+        if (living instanceof Player p && !notBearingTold.containsKey(p.getUUID())) {
+            p.displayClientMessage(Component.translatable("tips.warfare_vehicles.guns_not_bearing"), true);
+            notBearingTold.put(p.getUUID(), 20);
+        }
+        return false;
+    }
+
+    @Override
+    protected void serverTick() {
+        notBearingTold.replaceAll((k, v) -> v - 1);
+        notBearingTold.values().removeIf(v -> v <= 0);
+    }
+
+    // ── Recoil and muzzle smoke (client) ────────────────────────────────────
+
+    /** Ticks a fired barrel takes to run out again. */
+    private static final float RECOIL_TICKS = 20f;
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (!this.level().isClientSide()) return;
+        for (EntityDataAccessor<Integer> fired : FIRED) {
+            if (!fired.equals(key)) continue;
+            int v = this.entityData.get(fired);
+            if (v == 0) return;
+            int i = (v >> 2) & 0x7F, b = v & 3;
+            if (i >= recoil.length || b >= recoil[i].length) return;
+            recoil[i][b] = RECOIL_TICKS;
+            muzzleSmoke(i, b);
+            return;
+        }
+    }
+
+    private void muzzleSmoke(int i, int b) {
+        Mount m = mounts()[i];
+        Vec3 p = muzzle(i, b, 1f), dir = barrelDirection(i, 1f);
+        boolean big = m.weapon().equals("Main") || m.weapon().equals("Secondary");
+        Level level = this.level();
+        if (big) {
+            level.addParticle(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 0, 0, 0);
+            int puffs = m.weapon().equals("Main") ? 24 : 10;
+            for (int k = 0; k < puffs; k++) {
+                double s = 0.15 + 0.6 * this.random.nextDouble();
+                level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z,
+                        dir.x * s + (this.random.nextDouble() - 0.5) * 0.15, dir.y * s + 0.02,
+                        dir.z * s + (this.random.nextDouble() - 0.5) * 0.15);
+            }
+        } else {
+            level.addParticle(ParticleTypes.SMOKE, p.x, p.y, p.z, dir.x * 0.1, dir.y * 0.1, dir.z * 0.1);
+        }
+    }
+
+    @Override
+    protected void clientTick() {
+        for (float[] r : recoil) {
+            for (int b = 0; b < r.length; b++) if (r[b] > 0) r[b] -= 1f;
+        }
+    }
+
+    /** How far barrel ``b`` of mount ``i`` is run in (1 just fired, 0 run out). */
+    public float getRecoil(int i, int b, float pt) {
+        float r = recoil[i][b];
+        if (r <= 0) return 0f;
+        float t = 1f - (r - pt) / RECOIL_TICKS;                    // 0 at the shot .. 1 run out
+        return t < 0.1f ? 1f : Mth.clamp(1f - (t - 0.1f) / 0.9f, 0f, 1f);
+    }
+}

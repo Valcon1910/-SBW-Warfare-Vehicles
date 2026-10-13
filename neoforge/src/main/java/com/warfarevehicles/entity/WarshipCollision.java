@@ -18,36 +18,36 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Makes the Zumwalt's hull solid like blocks. Movement (vanilla's and SBW's vehicle physics alike)
+ * Makes warships' hulls solid like blocks. Movement (vanilla's and SBW's vehicle physics alike)
  * asks the level for the collision shapes of nearby entities; the ship answers with its hull boxes
  * (see LevelEntityCollisionMixin). Collision shapes are axis-aligned and the hull turns with the
  * ship, so a turned box is cut into thin slabs across X: the decks stay perfectly flat, and the
  * sides get steps no bigger than a slab.
  */
-public final class ZumwaltCollision {
+public final class WarshipCollision {
 
     /** Slab width (blocks) a turned hull box is cut into. */
     private static final double SLICE = 0.25;
-    private static final Map<Level, Set<ZumwaltEntity>> SHIPS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Level, Set<WarshipEntity>> SHIPS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private ZumwaltCollision() {
+    private WarshipCollision() {
     }
 
-    static void track(ZumwaltEntity ship) {
+    static void track(WarshipEntity ship) {
         SHIPS.computeIfAbsent(ship.level(), l -> ConcurrentHashMap.newKeySet()).add(ship);
     }
 
-    static void untrack(ZumwaltEntity ship) {
-        Set<ZumwaltEntity> ships = SHIPS.get(ship.level());
+    static void untrack(WarshipEntity ship) {
+        Set<WarshipEntity> ships = SHIPS.get(ship.level());
         if (ships != null) ships.remove(ship);
     }
 
-    /** ``shapes`` (the level's own entity collisions in ``box``) plus any Zumwalt hull in it. */
+    /** ``shapes`` (the level's own entity collisions in ``box``) plus any warship hull in it. */
     public static List<VoxelShape> withHulls(Level level, @Nullable Entity entity, AABB box, List<VoxelShape> shapes) {
-        Set<ZumwaltEntity> ships = SHIPS.get(level);
+        Set<WarshipEntity> ships = SHIPS.get(level);
         if (ships == null || ships.isEmpty()) return shapes;
         List<VoxelShape> out = null;
-        for (ZumwaltEntity ship : ships) {
+        for (WarshipEntity ship : ships) {
             if (ship.isRemoved()) {
                 ships.remove(ship);
                 continue;

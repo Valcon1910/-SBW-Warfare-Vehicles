@@ -20,6 +20,8 @@ public record CrateSize(int width, int length, int height) {
     public static final CrateSize RAH66 = new CrateSize(5, 10, 4);
     /** 190 m x 24.6 m hull, tower and mast 20 blocks above the waterline (1.5 m per block). */
     public static final CrateSize ZUMWALT = new CrateSize(17, 128, 20);
+    /** 263 m x 38.9 m hull, topmast 42 m above the waterline (1.5 m per block). */
+    public static final CrateSize YAMATO = new CrateSize(27, 176, 30);
 
     @Nullable
     public static CrateSize forType(String entityType) {
@@ -27,6 +29,7 @@ public record CrateSize(int width, int length, int height) {
             case "warfare_vehicles:jetski" -> JETSKI;
             case "warfare_vehicles:rah_66" -> RAH66;
             case "warfare_vehicles:zumwalt" -> ZUMWALT;
+            case "warfare_vehicles:yamato" -> YAMATO;
             default -> null;
         };
     }

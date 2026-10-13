@@ -29,6 +29,7 @@ public class ModCreativeTabs {
                         output.accept(ContainerBlockItem.createInstance(ModEntities.JETSKI.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.RAH66.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.ZUMWALT.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.YAMATO.get()));
                         output.accept(ModItems.RADAR_MODULE.get());
                         output.accept(ModItems.RIM_162_ESSM.get());
                         output.accept(ModItems.RIM_174_SM6.get());

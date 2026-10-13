@@ -69,7 +69,7 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: where the Zumwalt driver's crosshair (camera centre) points. */
+    /** Client -> server: where a warship gunner's crosshair (camera centre) points. */
     public record AimPoint(double x, double y, double z) implements CustomPacketPayload {
         public static final Type<AimPoint> TYPE = payloadType("aim_point");
         public static final StreamCodec<FriendlyByteBuf, AimPoint> CODEC = StreamCodec.of(
@@ -86,10 +86,10 @@ public final class ModNetwork {
         }
 
         static void handle(AimPoint msg, IPayloadContext ctx) {
-            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof ZumwaltEntity ship
-                    && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_DRIVER
+            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof com.warfarevehicles.entity.WarshipEntity ship
+                    && ship.wantsAim(ship.getSeatIndex(player))
                     && Double.isFinite(msg.x) && Double.isFinite(msg.y) && Double.isFinite(msg.z)) {
-                ship.setDriverAim(new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
+                ship.setSeatAim(ship.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
             }
         }
     }
@@ -137,8 +137,8 @@ public final class ModNetwork {
     }
 
     /**
-     * Client -> server: the player right-clicked somewhere on a Zumwalt's hull boxes (see
-     * ZumwaltPicking); handled like a right-click on the entity: boards it, or uses the held item.
+     * Client -> server: the player right-clicked somewhere on a warship's hull boxes (see
+     * WarshipPicking); handled like a right-click on the entity: boards it, or uses the held item.
      */
     public record InteractShip(int shipId) implements CustomPacketPayload {
         /** How far outside the ship's boxes a click may come from (covers creative reach). */
@@ -154,7 +154,7 @@ public final class ModNetwork {
 
         static void handle(InteractShip msg, IPayloadContext ctx) {
             if (ctx.player() instanceof ServerPlayer player && !player.isPassenger()
-                    && player.level().getEntity(msg.shipId) instanceof ZumwaltEntity ship
+                    && player.level().getEntity(msg.shipId) instanceof com.warfarevehicles.entity.WarshipEntity ship
                     && ship.distanceToHull(player.getEyePosition()) <= MAX_GAP) {
                 InteractionResult result = ship.interact(player, InteractionHand.MAIN_HAND);
                 if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND, true);

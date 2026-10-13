@@ -2,11 +2,15 @@ package com.warfarevehicles.client;
 
 import com.atsuishio.superbwarfare.api.event.ClientVehicleFireEvent;
 import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.WarshipEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import com.warfarevehicles.network.ModNetwork;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -40,33 +44,51 @@ public final class ZumwaltClientEvents {
         sendAim();
     }
 
-    /** The driver's crosshair sits at the screen centre, so missiles fly to what the camera
-     * (not the player's eye, which the ship's camera is far from) looks at. */
+    /** A gunner's crosshair sits at the screen centre, so missiles fly and guns lay onto what
+     * the camera (not the player's eye, which the ship's camera is far from) looks at. */
     private static void sendAim() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.player.getVehicle() instanceof ZumwaltEntity ship)
-                || ship.getSeatIndex(mc.player) != ZumwaltEntity.SEAT_DRIVER) return;
-        Vec3 aim = cameraAim(mc);
-        ship.setDriverAim(aim);
+        if (mc.player == null || !(mc.player.getVehicle() instanceof WarshipEntity ship)) return;
+        int seat = ship.getSeatIndex(mc.player);
+        if (!ship.wantsAim(seat)) return;
+        Vec3 aim = cameraAim(mc, !(ship instanceof ZumwaltEntity));
+        ship.setSeatAim(seat, aim);
         ModNetwork.CHANNEL.sendToServer(new ModNetwork.AimPoint(aim.x, aim.y, aim.z));
     }
 
+    /** Range (blocks) within which a gunner's crosshair picks out entities as well as blocks. */
+    private static final double ENTITY_AIM_RANGE = 600;
+
     public static Vec3 cameraAim(Minecraft mc) {
+        return cameraAim(mc, false);
+    }
+
+    /** What the camera centre looks at (1024 blocks along the view when nothing): blocks, and
+     * with ``entities`` also any entity the crosshair is on (aircraft for the guns to lay onto). */
+    public static Vec3 cameraAim(Minecraft mc, boolean entities) {
         Camera cam = mc.gameRenderer.getMainCamera();
         Vec3 dir = new Vec3(cam.getLookVector());
         Vec3 from = cam.getPosition();
         Vec3 to = from.add(dir.scale(1024));
-        // the ray starts past the driver's own ship (the zoomed camera sits in its tower)
-        if (mc.player.getVehicle() instanceof ZumwaltEntity ship) {
-            for (int i = 0; i < 300 && ship.distanceToHull(from) < 0.5; i++) from = from.add(dir);
+        // the ray starts past the gunner's own ship (the zoomed camera may sit inside it)
+        Entity ship = mc.player.getVehicle();
+        if (ship instanceof WarshipEntity w) {
+            for (int i = 0; i < 300 && w.distanceToHull(from) < 0.5; i++) from = from.add(dir);
         }
         HitResult hit = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mc.player));
-        return hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
+        Vec3 end = hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
+        if (entities) {
+            Vec3 near = from.distanceToSqr(end) > ENTITY_AIM_RANGE * ENTITY_AIM_RANGE ? from.add(dir.scale(ENTITY_AIM_RANGE)) : end;
+            EntityHitResult e = ProjectileUtil.getEntityHitResult(mc.level, mc.player, from, near,
+                    new AABB(from, near).inflate(2.0), t -> t != ship && t.getRootVehicle() != ship && !t.isSpectator() && t.isPickable(), 0.5f);
+            if (e != null) return e.getEntity().getBoundingBox().getCenter();
+        }
+        return end;
     }
 
     @SubscribeEvent
     public static void onVehicleFireAim(ClientVehicleFireEvent event) {
-        if (event.getVehicle() instanceof ZumwaltEntity) sendAim();
+        if (event.getVehicle() instanceof WarshipEntity) sendAim();
     }
 
     @SubscribeEvent

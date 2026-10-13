@@ -74,7 +74,7 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: where the Zumwalt driver's crosshair (camera centre) points. */
+    /** Client -> server: where a warship gunner's crosshair (camera centre) points. */
     public record AimPoint(double x, double y, double z) {
         static void encode(AimPoint msg, FriendlyByteBuf buf) {
             buf.writeDouble(msg.x);
@@ -88,10 +88,10 @@ public final class ModNetwork {
 
         static void handle(AimPoint msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && player.getVehicle() instanceof ZumwaltEntity ship
-                    && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_DRIVER
+            if (player != null && player.getVehicle() instanceof com.warfarevehicles.entity.WarshipEntity ship
+                    && ship.wantsAim(ship.getSeatIndex(player))
                     && Double.isFinite(msg.x) && Double.isFinite(msg.y) && Double.isFinite(msg.z)) {
-                ship.setDriverAim(new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
+                ship.setSeatAim(ship.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
             }
             ctx.get().setPacketHandled(true);
         }
@@ -138,8 +138,8 @@ public final class ModNetwork {
     }
 
     /**
-     * Client -> server: the player right-clicked somewhere on a Zumwalt's hull boxes (see
-     * ZumwaltPicking); handled like a right-click on the entity: boards it, or uses the held item.
+     * Client -> server: the player right-clicked somewhere on a warship's hull boxes (see
+     * WarshipPicking); handled like a right-click on the entity: boards it, or uses the held item.
      */
     public record InteractShip(int shipId) {
         /** How far outside the ship's boxes a click may come from (covers creative reach). */
@@ -156,7 +156,7 @@ public final class ModNetwork {
         static void handle(InteractShip msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
             if (player != null && !player.isPassenger()
-                    && player.level().getEntity(msg.shipId) instanceof ZumwaltEntity ship
+                    && player.level().getEntity(msg.shipId) instanceof com.warfarevehicles.entity.WarshipEntity ship
                     && ship.distanceToHull(player.getEyePosition()) <= MAX_GAP) {
                 InteractionResult result = ship.interact(player, InteractionHand.MAIN_HAND);
                 if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND, true);

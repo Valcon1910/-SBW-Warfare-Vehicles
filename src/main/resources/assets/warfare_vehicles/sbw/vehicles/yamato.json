@@ -1,0 +1,9 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/yamato.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/yamato.png"
+    }
+  ],
+  "Animation": "warfare_vehicles:animations/bedrock/vehicle/yamato.animation.json"
+}

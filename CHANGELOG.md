@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.0
+
+Downloads: [Forge 1.20.1](releases/1.1.0/warfare_vehicles-1.1.0-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.0/warfare_vehicles-1.1.0-neoforge-mc1.21.1.jar)
+
+Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
+
+### New
+- **Yamato-class battleship** (IJN Yamato as of April 1945), built at 1:1.5 like the Zumwalt: 175 blocks long.
+  - Crafted on the vehicle assembling table (water category), or taken from the creative tab as a crate.
+  - Its hull and superstructure are solid like blocks, as on the Zumwalt: walk the decks, park vehicles on it, and ramming damages both sides.
+  - Slow, heavy handling: about 0.7 blocks per tick flat out, a long acceleration and a wide turning circle.
+  - Four crew seats. Each gunner's guns lay onto whatever is under the crosshair: every mount trains toward it from where it stands and elevates for its own shell's trajectory.
+    - Helm: steers and fires the three 46 cm triple turrets. Armour-piercing shells, or Type 3 anti-aircraft shells that burst near aircraft.
+    - Secondary gunner: the two 15.5 cm triple turrets (AP or HE).
+    - Heavy AA gunner: the twelve 12.7 cm twin mounts, firing proximity-fused shells.
+    - Light AA gunner: the fifty 25 mm triple mounts and the two 13.2 mm machine guns.
+  - Guns fire in turn and only from mounts that bear on the target, never into the ship itself. If none bears, nothing is fired and no ammunition is used.
+  - Barrels recoil and throw out muzzle smoke when they fire. Propellers and rudders move with the helm.
+  - Main battery: about 10 seconds to reload a nine-gun salvo, and roughly 400–600 blocks of range.
+- **Anti-aircraft shell**: a proximity-fused shell that explodes next to aircraft, missiles, phantoms and players flying with elytra.
+
+### Changes
+- The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
+- Right-clicking anywhere on either ship's hull boards it.
+
 ## 1.0.1
 
 Downloads: [Forge 1.20.1](releases/1.0.1/warfare_vehicles-1.0.1-forge-mc1.20.1.jar) ·
