@@ -499,7 +499,7 @@ MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"
     ("hull_crest", "gold"), ("anchor", "dark"), ("hull_fittings", "gun"), ("shafts", "metal"),
     ("move_propeller", "bronze"), ("secPedestal", "paint"), ("turret", "metal"), ("sec", "metal"),
     ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"),
-    ("secPedestal", "paint"), ("aa25Tubs", "tub"),
+    ("secPedestal", "paint"), ("aa25Tubs", "paint"),
     ("searchlights", "gun"), ("mainmast", "gun"))
 
 
@@ -507,10 +507,8 @@ def material_for(name):
     for prefix, mat in MATERIALS:
         if name.startswith(prefix):
             return mat
-    if name.startswith(("move_aa127", "move_aa25_")) and name.endswith("Guns"):
-        return "metal"
     if name.startswith("aa127") and name.endswith("Tub"):
-        return "tub"
+        return "paint"
     return "paint"
 
 

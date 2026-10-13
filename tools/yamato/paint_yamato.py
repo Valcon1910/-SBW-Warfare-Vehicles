@@ -201,7 +201,7 @@ def superstructure(g, doors=False):
     soot = np.clip((y - 25.0) / 5.0, 0, 1) * funnel
     col *= (1 - 0.45 * soot)[..., None]
     # funnel cap: plain black
-    col[(g.n[1] > 0.3) & (y > 29.2) & (z > 143) & (z < 166) & (np.abs(x) < 7.5)] = (22, 22, 24)
+    col[(g.n[1] > 0.3) & (y > 27.0) & (z > 143) & (z < 166) & (np.abs(x) < 7.5)] = (22, 22, 24)
     return col
 
 

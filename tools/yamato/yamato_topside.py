@@ -134,7 +134,7 @@ def sec_turret(n, pd, foot_h, base_h, facing):
 # Port side as drawn (starboard mirrored): outer row shielded, inner row open in tubs.
 AA127 = [  # (x, row) on the plan, shielded?, platform h
     ((1608, 186), True, 10.0), ((1772, 214), True, 10.0), ((1948, 208), True, 10.0),
-    ((1574, 280), False, 13.0), ((1696, 268), False, 13.0), ((1854, 268), False, 13.0)]
+    ]   # the inner row of open mounts is left out (their tubs crowded the outer row)
 
 
 def aa127_mounts():
@@ -318,9 +318,6 @@ def director():
     df2, da2 = xd(2011), xd(1964)
     prism(m, rrect((df2 + da2) / 2, 0.0, (da2 - df2) / 2, 2.4, 1.0, 2), 37.4, 39.3)
     d = (df + da) / 2
-    # Type 21 mattress above the director's face
-    box(m, df2 + 0.25, df2 + 0.45, 39.3, 41.2, -1.9, 1.9)
-    vcyl(m, d + 0.8, 0.0, 39.3, 42.0, 0.12, n=4)                     # topmast
     return m
 
 

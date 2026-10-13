@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.7
+
+Downloads: [Forge 1.20.1](releases/1.1.7/warfare_vehicles-1.1.7-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.7/warfare_vehicles-1.1.7-neoforge-mc1.21.1.jar)
+
+### Yamato
+- The funnel cap is black all over.
+- The inner row of 12.7 cm mounts is removed (their tubs overlapped the outer row). 6 twin mounts remain.
+- AA mount bases, tubs and barrels are painted like the rest of the ship.
+- The radar panel and topmast on top of the tower are removed.
+
 ## 1.1.6
 
 Downloads: [Forge 1.20.1](releases/1.1.6/warfare_vehicles-1.1.6-forge-mc1.20.1.jar) ·
