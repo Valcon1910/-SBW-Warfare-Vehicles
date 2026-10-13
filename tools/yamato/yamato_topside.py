@@ -150,12 +150,14 @@ def aa127_mounts():
             if ph is None:
                 ph = deck_top(d, w) + 0.15
             plat = Mesh()
-            tub(plat, d, w, ph, 3.3, rim_h=0.0 if shielded else 1.0, base_h=deck_top(d, w) - 0.2, n=10)
+            tub(plat, d, w, ph, 2.6, rim_h=0.0, base_h=deck_top(d, w) - 0.2, n=16)
             bones.append((f"{name}Tub", "aa127", (d, ph, w), plat))
             f = Frame(d, ph, w, 0.0, side)          # facing outboard
             m = Mesh()
             if shielded:
-                f.prism(m, rrect(-0.3, 0.0, 2.2, 2.3, 1.3, 2), -0.35, 2.7, top=rrect(-0.45, 0.0, 1.95, 2.05, 1.1, 2))
+                # round gunhouse a little wider than its round platform: it covers it at any bearing
+                f.prism(m, ellipse(0.0, 0.0, 2.75, 2.75, 16), -0.35, 2.5,
+                        top=ellipse(-0.2, 0.0, 2.45, 2.45, 16), caps=(True, True))
                 f.box(m, -2.4, -1.4, 2.7, 3.0, -0.6, 0.6)              # roof sighting hood
             else:
                 f.box(m, -0.7, 0.7, 0.0, 1.0, -0.7, 0.7)               # pedestal

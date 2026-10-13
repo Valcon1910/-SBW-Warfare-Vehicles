@@ -497,8 +497,8 @@ MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"
     ("hull_underwater", "red"), ("hull_skeg", "red"), ("move_rudder", "red"),
     ("hull_deckWood", "wood"), ("hull_deckFwd", "steel"), ("hull_deckAft", "steel"),
     ("hull_crest", "gold"), ("anchor", "dark"), ("hull_fittings", "gun"), ("shafts", "metal"),
-    ("move_propeller", "bronze"), ("secPedestal", "paint"), ("turret", "metal"), ("sec", "metal"),
-    ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"),
+    ("move_propeller", "bronze"), ("secPedestal", "paint"), ("turret1Tube", "paint"), ("turret2Tube", "paint"), ("turret3Tube", "paint"), ("turret4Tube", "paint"), ("sec1Tube", "paint"), ("sec2Tube", "paint"), ("turret", "metal"), ("sec", "metal"),
+    ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"), ("move_turret4Guns", "canvas"),
     ("secPedestal", "paint"), ("aa25Tubs", "paint"),
     ("searchlights", "gun"), ("mainmast", "gun"))
 
@@ -507,6 +507,8 @@ def material_for(name):
     for prefix, mat in MATERIALS:
         if name.startswith(prefix):
             return mat
+    if "Tube" in name or (name.startswith(("move_aa127", "move_aa25_")) and name.endswith("Guns")):
+        return "paint"                      # barrels: painted gun-metal (see paint_yamato.barrel)
     if name.startswith("aa127") and name.endswith("Tub"):
         return "paint"
     return "paint"

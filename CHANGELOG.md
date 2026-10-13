@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.8
+
+Downloads: [Forge 1.20.1](releases/1.1.8/warfare_vehicles-1.1.8-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.8/warfare_vehicles-1.1.8-neoforge-mc1.21.1.jar)
+
+### Yamato
+- The 12.7 cm mounts are round gunhouses on round platforms, slightly wider than the platform. Turning them no longer opens gaps.
+- Gun barrels have a gun-metal finish, shaded round the barrel, with reinforcing bands.
+
 ## 1.1.7
 
 Downloads: [Forge 1.20.1](releases/1.1.7/warfare_vehicles-1.1.7-forge-mc1.20.1.jar) ·

@@ -211,6 +211,21 @@ def turret(g):
     return col
 
 
+GUNMETAL = np.array([66.0, 69.0, 72.0])
+
+
+def barrel(g, along_axis):
+    """Gun barrel: dark blued steel shaded round the bore, reinforcing hoops, a darker muzzle."""
+    a = g.z if along_axis == "z" else g.x
+    col = np.broadcast_to(GUNMETAL, g.P.shape).copy()
+    # round shading: lit on top, darker underneath
+    col *= (0.82 + 0.3 * np.clip(g.n[1], -1, 1) * 0.5 + 0.12)[..., None]
+    col *= (1 + 0.03 * (vnoise(g.P, 0.5, 31) - 0.5))[..., None]
+    hoops = np.abs(((a / 2.2) % 1) - 0.5) * 2.2 < 0.06
+    col[hoops] *= 0.78
+    return col
+
+
 def plain(g):
     return finish(g, KURE)
 
@@ -224,6 +239,10 @@ SUPER = ("deckhouse", "tower", "funnel", "aftStructure", "move_director", "move_
 
 
 def shader_for(bone, mat):
+    if "Tube" in bone:
+        return lambda g: barrel(g, "z")
+    if bone.startswith(("move_aa127", "move_aa25_")) and bone.endswith("Guns"):
+        return lambda g: barrel(g, "x")
     if mat == "wood":
         return wood
     if mat == "steel":
