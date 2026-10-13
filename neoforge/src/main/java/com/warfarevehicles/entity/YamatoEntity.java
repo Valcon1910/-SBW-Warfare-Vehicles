@@ -189,6 +189,12 @@ public class YamatoEntity extends WarshipEntity {
         return false;
     }
 
+    /** Third person (F5) keeps the seat's fixed mid-ship camera instead of SBW's distant orbit. */
+    @Override
+    public Vec3 getCameraPosition(float partialTicks, Player player, boolean zoom, boolean isFirstPerson) {
+        return super.getCameraPosition(partialTicks, player, zoom, true);
+    }
+
     @Override
     public double aaShellSpeed(int seat) {
         if (seat != SEAT_HEAVY_AA && seat != SEAT_LIGHT_AA) return 0;
