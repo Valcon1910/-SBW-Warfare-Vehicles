@@ -53,6 +53,5 @@
   "weapon.warfare_vehicles.type3_155mm": "15.5cm Type 3 (AP)",
   "weapon.warfare_vehicles.type3_155mm_he": "15.5cm Type 3 (HE)",
   "weapon.warfare_vehicles.type89_127mm": "12.7cm Type 89 (AA)",
-  "weapon.warfare_vehicles.type96_25mm": "25mm Type 96 (AA)",
-  "tips.warfare_vehicles.guns_not_bearing": "No guns bear on the target"
+  "weapon.warfare_vehicles.type96_25mm": "25mm Type 96 (AA)"
 }

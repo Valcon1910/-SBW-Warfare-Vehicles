@@ -291,7 +291,7 @@ def weapons(seat_list):
             "RecoilTime": 0, "Spread": 1.2, "ProjectileLife": 60,
             "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
             "Name": "weapon.warfare_vehicles.type89_127mm", "SeekWeaponInfo": SEEK, "SoundInfo": {**BIG_GUN_SOUND, **LOCK_SOUNDS}, "SoundRadius": 48,
-            "AmmoType": "superbwarfare:medium_shell_aa",
+            "AmmoType": "Infinite",
             "ShootPos": shoot_pos(seat_list[SEAT_HEAVY_AA]["Position"]),
         },
         "Aa25": {
@@ -302,7 +302,7 @@ def weapons(seat_list):
             "HeatPerShoot": 0.6, "NaturalCooldown": 1.2, "RecoilTime": 0,
             "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
             "Name": "weapon.warfare_vehicles.type96_25mm", "SeekWeaponInfo": SEEK, "SoundInfo": {**AUTOCANNON_SOUND, **LOCK_SOUNDS}, "SoundRadius": 32,
-            "AmmoType": "superbwarfare:small_shell_aa",
+            "AmmoType": "Infinite",
             "ShootPos": shoot_pos(seat_list[SEAT_LIGHT_AA]["Position"]),
         },
     }

@@ -868,7 +868,7 @@
         "Locked": "superbwarfare:javelin_locked"
       },
       "SoundRadius": 48,
-      "AmmoType": "superbwarfare:medium_shell_aa",
+      "AmmoType": "Infinite",
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [
@@ -923,7 +923,7 @@
         "Locked": "superbwarfare:javelin_locked"
       },
       "SoundRadius": 32,
-      "AmmoType": "superbwarfare:small_shell_aa",
+      "AmmoType": "Infinite",
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [

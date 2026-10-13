@@ -2,7 +2,6 @@ package com.warfarevehicles.entity;
 
 import com.warfarevehicles.init.ModEntities;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -62,7 +61,6 @@ public class YamatoEntity extends WarshipEntity {
     /** Next barrel (in each weapon's own order) to try first, so the guns fire in turn. */
     private final Map<String, Integer> nextBarrel = new HashMap<>();
     /** Ticks until a gunner may be told again that their guns don't bear. */
-    private final Map<UUID, Integer> notBearingTold = new HashMap<>();
 
     // Client: recoil left on each barrel (ticks), for the renderer.
     private final float[][] recoil;
@@ -188,10 +186,6 @@ public class YamatoEntity extends WarshipEntity {
             this.entityData.set(FIRED[seat], (fireSequence << 9) | (i << 2) | b);
             return true;
         }
-        if (living instanceof Player p && !notBearingTold.containsKey(p.getUUID())) {
-            p.displayClientMessage(Component.translatable("tips.warfare_vehicles.guns_not_bearing"), true);
-            notBearingTold.put(p.getUUID(), 20);
-        }
         return false;
     }
 
@@ -225,8 +219,6 @@ public class YamatoEntity extends WarshipEntity {
 
     @Override
     protected void serverTick() {
-        notBearingTold.replaceAll((k, v) -> v - 1);
-        notBearingTold.values().removeIf(v -> v <= 0);
     }
 
     // ── Recoil and muzzle smoke (client) ────────────────────────────────────
