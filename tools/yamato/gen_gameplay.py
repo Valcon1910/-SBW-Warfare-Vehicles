@@ -176,7 +176,7 @@ def topside_obbs():
     for n, pd, base_h, facing in T.MAIN_TURRETS:
         out.append(box(pd - 6.6, pd + 6.6, deck(pd), base_h + 4.3, 6.6))
     for n, pd, _, base_h, facing in T.SEC_TURRETS:
-        out.append(box(pd - 4.6, pd + 4.6, deck(pd), base_h + 3.1, 4.6))
+        out.append(box(pd - 5.4, pd + 5.4, deck(pd), base_h + 3.1, 5.4))
     # deckhouses (three levels) and the AA shelters
     out.append(box(xd(2130), xd(1330), deck(xd(1700)), 10.0, 10.3))
     out.append(box(xd(2125), xd(1400), 10.0, 13.0, 8.0))

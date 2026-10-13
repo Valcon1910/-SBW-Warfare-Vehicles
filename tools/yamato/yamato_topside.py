@@ -49,7 +49,7 @@ def rh(row):
 # above the gunhouse floor; barrels 21.13 m with 6 m behind the trunnions.
 MAIN_TURRETS = [  # n, barbette centre d, gunhouse floor h, facing (+1 bow, -1 stern)
     (1, xd(2845), 5.65, 1), (2, xd(2495), 8.6, 1), (3, xd(1040), 7.55, -1),
-    (4, 236.0, 8.3, -1)]   # No.4 on the quarterdeck in place of the aircraft catapults (gameplay addition)
+    (4, 236.0, 7.75, -1)]   # No.4 on the quarterdeck in place of the aircraft catapults (gameplay addition)
 MT_GUN_Z = (3.1, 0.0, -3.1)
 MT_TRUNNION_X, MT_AXIS_Y = 4.0, 2.05
 MT_BARREL = (-2.0, 19.1)               # local x of breech end and muzzle (21.1 m)
@@ -67,7 +67,9 @@ def main_turret(n, pd, base_h, facing):
     bottom = [(-10.7, -5.9), (4.0, -5.9), (6.8, -4.3), (6.8, 4.3), (4.0, 5.9), (-10.7, 5.9)]
     top = [(-9.7, -5.6), (2.3, -5.6), (3.9, -4.1), (3.9, 4.1), (2.3, 5.6), (-9.7, 5.6)]
     f.prism(m, bottom, 0.0, 4.3, top=top, caps=(True, True))
-    f.prism(m, [(-11.2, -6.1), (6.9, -6.1), (6.9, 6.1), (-11.2, 6.1)], -0.35, 0.0, caps=(True, False))   # skirt
+    # skirt; on a raised turret it runs down to the deck so nothing shows through underneath
+    low = min(-0.35, deck_top(pd) - base_h - 0.2)
+    f.prism(m, [(-11.2, -6.1), (6.9, -6.1), (6.9, 6.1), (-11.2, 6.1)], low, 0.0, caps=(True, False))
     # 15 m rangefinder across the rear, hoods outboard of the walls
     f.tube_z(m, -7.8, 3.5, -5.95, 5.95, 0.55, n=8)
     # periscope hoods and roof ventilators
@@ -107,8 +109,8 @@ def sec_turret(n, pd, foot_h, base_h, facing):
     ped = Mesh()
     foot = deck_top(pd) - 0.3 if foot_h is None else foot_h
     # armoured barbette as wide as the gunhouse, a narrow step just under it
-    vcyl(ped, pd, 0.0, foot, base_h - 0.25, 4.6, n=16, caps=False)
-    vcyl(ped, pd, 0.0, base_h - 0.25, base_h, 4.3, n=16)
+    # centred under the gunhouse and wide enough to cover its whole footprint (no overhang gap)
+    vcyl(ped, pd + 0.95 * facing, 0.0, foot, base_h, 5.9, n=16)
     bones.append((f"secPedestal{n}", "secondaryBattery", (pd, foot, 0.0), ped))
     m = Mesh()
     outline = [(-5.3, -3.7), (1.6, -3.7), (2.9, -2.9), (3.4, -1.5), (3.4, 1.5), (2.9, 2.9), (1.6, 3.7), (-5.3, 3.7)]

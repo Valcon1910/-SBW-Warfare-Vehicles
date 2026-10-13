@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.6
+
+Downloads: [Forge 1.20.1](releases/1.1.6/warfare_vehicles-1.1.6-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.6/warfare_vehicles-1.1.6-neoforge-mc1.21.1.jar)
+
+### Yamato
+- The secondary turrets' barbettes cover the whole gunhouse, so the gap under the overhang is gone.
+- The raised No.2 main turret's skirt reaches down to the deck, and No.4 sits on the deck.
+
 ## 1.1.5
 
 Downloads: [Forge 1.20.1](releases/1.1.5/warfare_vehicles-1.1.5-forge-mc1.20.1.jar) ·
