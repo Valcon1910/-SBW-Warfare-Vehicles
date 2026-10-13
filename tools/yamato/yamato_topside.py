@@ -60,7 +60,7 @@ def main_turret(n, pd, base_h, facing):
     f = Frame(pd, base_h, 0.0, -facing, 0.0)
     barb = Mesh()
     deck = deck_top(pd)
-    vcyl(barb, pd, 0.0, deck - 0.4, base_h + 0.05, 6.6, n=20, caps=False)
+    vcyl(barb, pd, 0.0, deck - 0.4, base_h + 0.05, 5.6, n=20, caps=False)
     bones.append((f"barbette{n}", "mainBattery", (pd, deck, 0.0), barb))
 
     m = Mesh()
@@ -69,7 +69,7 @@ def main_turret(n, pd, base_h, facing):
     f.prism(m, bottom, 0.0, 4.3, top=top, caps=(True, True))
     # skirt; on a raised turret it runs down to the deck so nothing shows through underneath
     low = min(-0.35, deck_top(pd) - base_h - 0.2)
-    f.prism(m, [(-11.2, -6.1), (6.9, -6.1), (6.9, 6.1), (-11.2, 6.1)], low, 0.0, caps=(True, False))
+    f.prism(m, bottom, low, 0.0, caps=(True, False))
     # 15 m rangefinder across the rear, hoods outboard of the walls
     f.tube_z(m, -7.8, 3.5, -5.95, 5.95, 0.55, n=8)
     # periscope hoods and roof ventilators

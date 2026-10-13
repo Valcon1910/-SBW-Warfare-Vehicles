@@ -10,6 +10,7 @@ Downloads: [Forge 1.20.1](releases/1.1.7/warfare_vehicles-1.1.7-forge-mc1.20.1.j
 - The inner row of 12.7 cm mounts is removed (their tubs overlapped the outer row). 6 twin mounts remain.
 - AA mount bases, tubs and barrels are painted like the rest of the ship.
 - The radar panel and topmast on top of the tower are removed.
+- Main turrets: the skirt follows the gunhouse outline, and the barbette stays hidden underneath it.
 
 ## 1.1.6
 
