@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.1
+
+Downloads: [Forge 1.20.1](releases/1.1.1/warfare_vehicles-1.1.1-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.1/warfare_vehicles-1.1.1-neoforge-mc1.21.1.jar)
+
+### Yamato changes
+- **Performance**: the model is down from 304 to 88 bones and from 13,645 to about 7,300 polygons. Every part that never moves is now drawn as a single piece.
+- **Fewer guns**: 12 × 25 mm triple mounts (was 50). The 25 mm singles, the turret-roof mounts and the 13.2 mm machine guns are gone.
+- **Stern**: the catapults, aircraft crane and floatplanes are replaced by a fourth 46 cm triple turret facing aft. The helm fires a 12-gun salvo.
+- **Aiming**: gunners' views are free. The camera no longer turns with the ship, there is no mouse slow-down or camera shake, and the crosshair stays fixed at the centre. Each turret lays itself onto the crosshair point on its own.
+- **Anti-aircraft lock-on**: put the crosshair on an aircraft, missile, phantom or elytra flyer to lock it. The AA guns then track it and aim ahead of it until the lock breaks. Fire control is deliberately old: the mounts wander off the aim and the shells spread.
+- **Funnel smoke** while the ship is under way, thicker at speed.
+- **Textures**: riveted steel plating on the forecastle and quarterdeck; plating, rivets, doors, rust streaks and funnel soot above deck; sharper texture overall.
+
 ## 1.1.0
 
 Downloads: [Forge 1.20.1](releases/1.1.0/warfare_vehicles-1.1.0-forge-mc1.20.1.jar) ·

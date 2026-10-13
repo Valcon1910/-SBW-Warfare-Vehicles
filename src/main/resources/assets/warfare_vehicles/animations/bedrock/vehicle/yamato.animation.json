@@ -249,6 +249,68 @@
     }
    }
   },
+  "animation.yamato.main4.fire": {
+   "animation_length": 1.6,
+   "bones": {
+    "turret4TubeL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       -14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret4TubeC": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       -14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "turret4TubeR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.08": [
+       0,
+       0,
+       -14.933
+      ],
+      "1.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
   "animation.yamato.sec1.fire": {
    "animation_length": 0.9,
    "bones": {
@@ -370,53 +432,6 @@
        0
       ]
      }
-    }
-   }
-  },
-  "animation.yamato.catapults_out": {
-   "loop": "hold_on_last_frame",
-   "animation_length": 4.0,
-   "bones": {
-    "move_catapultP": {
-     "rotation": {
-      "0": [
-       0,
-       0,
-       0
-      ],
-      "4.0": [
-       0,
-       35,
-       0
-      ]
-     }
-    },
-    "move_catapultS": {
-     "rotation": {
-      "0": [
-       0,
-       0,
-       0
-      ],
-      "4.0": [
-       0,
-       -35,
-       0
-      ]
-     }
-    }
-   }
-  },
-  "animation.yamato.hide_aircraft": {
-   "loop": true,
-   "animation_length": 0.05,
-   "bones": {
-    "aircraft": {
-     "scale": [
-      0,
-      0,
-      0
-     ]
     }
    }
   },

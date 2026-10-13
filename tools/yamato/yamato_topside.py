@@ -48,7 +48,8 @@ def rh(row):
 # hoods outside the walls. Guns 3.1 m apart; trunnions 4.0 m ahead of the centre, 2.05 m
 # above the gunhouse floor; barrels 21.13 m with 6 m behind the trunnions.
 MAIN_TURRETS = [  # n, barbette centre d, gunhouse floor h, facing (+1 bow, -1 stern)
-    (1, xd(2845), 5.65, 1), (2, xd(2495), 8.6, 1), (3, xd(1040), 7.55, -1)]
+    (1, xd(2845), 5.65, 1), (2, xd(2495), 8.6, 1), (3, xd(1040), 7.55, -1),
+    (4, 236.0, 8.3, -1)]   # No.4 on the quarterdeck in place of the aircraft catapults (gameplay addition)
 MT_GUN_Z = (3.1, 0.0, -3.1)
 MT_TRUNNION_X, MT_AXIS_Y = 4.0, 2.05
 MT_BARREL = (-2.0, 19.1)               # local x of breech end and muzzle (21.1 m)
@@ -82,14 +83,14 @@ def main_turret(n, pd, base_h, facing):
     guns = Mesh()
     face_x = 6.8 - (6.8 - 3.9) * (MT_AXIS_Y / 4.3)
     for z in MT_GUN_Z:                      # canvas blast bags round each gun port
-        f.tube(guns, face_x - 0.6, face_x + 1.5, MT_AXIS_Y, z, (1.0, 0.72), n=10)
+        f.tube(guns, face_x - 0.6, face_x + 1.5, MT_AXIS_Y, z, (1.0, 0.72), n=8)
     bones.append((f"move_turret{n}Guns", f"move_turret{n}", trunnion, guns))
     for z, tag in zip(MT_GUN_Z, "LCR"):
         tube = Mesh()
         x0, x1 = MT_TRUNNION_X + MT_BARREL[0], MT_TRUNNION_X + MT_BARREL[1] - 4.0
-        f.tube(tube, x0, x0 + 9.0, MT_AXIS_Y, z, (0.66, 0.56), n=10)
-        f.tube(tube, x0 + 9.0, x1 - 0.5, MT_AXIS_Y, z, (0.56, 0.42), n=10, caps=False)
-        f.tube(tube, x1 - 0.5, x1, MT_AXIS_Y, z, 0.48, n=10)
+        f.tube(tube, x0, x0 + 9.0, MT_AXIS_Y, z, (0.66, 0.56), n=8)
+        f.tube(tube, x0 + 9.0, x1 - 0.5, MT_AXIS_Y, z, (0.56, 0.42), n=8, caps=False)
+        f.tube(tube, x1 - 0.5, x1, MT_AXIS_Y, z, 0.48, n=8)
         bones.append((f"turret{n}Tube{tag}", f"move_turret{n}Guns", trunnion, tube))
         bones.append((f"turret{n}Flare{tag}", f"turret{n}Tube{tag}", f(x1, MT_AXIS_Y, z), None))
     return bones
@@ -150,8 +151,10 @@ def aa127_mounts():
             k += 1
             d, w = xd(x), side * yw(row)
             name = f"aa127{tag}{AA127.index(((x, row), shielded, ph)) + 1}"
+            if ph is None:
+                ph = deck_top(d, w) + 0.15
             plat = Mesh()
-            tub(plat, d, w, ph, 3.3, rim_h=0.0 if shielded else 1.0, base_h=deck_top(d, w) - 0.2, n=14)
+            tub(plat, d, w, ph, 3.3, rim_h=0.0 if shielded else 1.0, base_h=deck_top(d, w) - 0.2, n=10)
             bones.append((f"{name}Tub", "aa127", (d, ph, w), plat))
             f = Frame(d, ph, w, 0.0, side)          # facing outboard
             m = Mesh()
@@ -191,7 +194,10 @@ AA25 = [
     ((2434, 324), "roof2", None), ((1096, 326), "roof3", None),
     ((442, 168), "edge", None), ((540, 158), "edge", None), ((75, 333), "tub", None),
 ]
-AA25_SINGLES = [62.0, 70.0, 87.0, 212.0, 220.0, 229.0]   # stations along the deck edges (approximate)
+# For performance only these are built (6 a side, spread along the ship); the rest of the 1945
+# battery (and the 12 singles, roof mounts and 13.2 mm MGs) is left out.
+AA25_KEEP = (0, 2, 4, 6, 9, 19)
+AA25_KEPT = [AA25[i] for i in AA25_KEEP]
 
 
 def aa25_triple(name, parent, d, h, w, facing_w, shielded):
@@ -228,7 +234,7 @@ def aa25_mounts():
     tubs_p = Mesh()
     k = 0
     for side, tag in ((1, "P"), (-1, "S")):
-        for (x, row), kind, fh in AA25:
+        for (x, row), kind, fh in AA25_KEPT:
             k += 1
             name = f"aa25_{k:02d}"
             d, w = xd(x), side * yw(row)
@@ -253,19 +259,6 @@ def aa25_mounts():
                 tub(tubs_p, d, w, h, 1.85, rim_h=0.9, base_h=deck - 0.2 if fh else None, n=10)
                 bones += aa25_triple(name, parent, d, h, w, side, False)
     bones.insert(0, ("aa25Tubs", "aa25", (0, 0, 0), tubs_p))
-    # singles: simplified, one static group
-    s = Mesh()
-    for side in (1, -1):
-        for d in AA25_SINGLES:
-            we = L.side_half(d, L.deck_h(d)) - 1.2
-            w = side * we
-            h = deck_top(d, w)
-            f = Frame(d, h, w, 0.0, side)
-            f.box(s, -0.25, 0.25, 0.0, 1.0, -0.25, 0.25)
-            f.box(s, -0.5, 0.4, 0.95, 1.2, -0.12, 0.12)
-            f.box(s, 0.4, 2.3, 1.03, 1.13, -0.05, 0.05)
-            f.box(s, 0.3, 0.38, 0.4, 1.5, -0.6, 0.6)
-    bones.append(("aa25Singles", "aa25", (0, 0, 0), s))
     return bones
 
 
@@ -364,11 +357,11 @@ def funnel():
     # long elliptical trunk (14.6 m at the base, 12.5 m at the cap), front edge raked ~12 deg
     base_c, top_c = xd(1723), xd(1683)
     levels = [(21.0, base_c, 6.8, 4.4), (25.5, (base_c + top_c) / 2, 6.2, 4.15), (29.7, top_c, 5.6, 3.9)]
-    rings = [ellipse(dc, 0.0, a, b, 16) for _, dc, a, b in levels]
+    rings = [ellipse(dc, 0.0, a, b, 12) for _, dc, a, b in levels]
     for (h0, *_), (h1, *_), r0, r1 in zip(levels, levels[1:], rings, rings[1:]):
         prism(m, r0, h0, h1, top=r1, caps=(False, False))
     # cap: a rim sloping down aft (~13 deg); the grille opening fills its after half
-    rim = ellipse(top_c, 0.0, 5.8, 4.1, 16)
+    rim = ellipse(top_c, 0.0, 5.8, 4.1, 12)
     slope = math.tan(math.radians(13))
     prism(m, rim, 29.4, 30.0, caps=(True, True), top_h=[30.0 + (top_c - p[0]) * slope for p in rim])
     gc = top_c + 2.3
@@ -388,7 +381,7 @@ def searchlights():
             d, w = xd(x), side * 6.6
             f = Frame(d, 20.1, w, 0.0, side)
             f.box(m, -0.3, 0.3, 0.0, 0.7, -0.5, 0.5)
-            f.tube(m, -0.6, 0.8, 1.35, 0.0, 0.8, n=10)
+            f.tube(m, -0.6, 0.8, 1.35, 0.0, 0.8, n=6)
     return m
 
 
@@ -564,7 +557,4 @@ def topside_bones():
     bones += aa127_mounts()
     bones.append(("aa25", "root", (0, 0, 0), None))
     bones += aa25_mounts()
-    bones.append(("mg132", "root", (0, 0, 0), None))
-    bones += mg132_mounts()
-    bones += aviation_bones()
     return bones

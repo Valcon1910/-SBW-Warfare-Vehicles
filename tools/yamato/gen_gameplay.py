@@ -39,7 +39,6 @@ GUNS = {
     "Secondary": dict(seat=SEAT_SECONDARY, speed=14.0, gravity=0.06, yaw=1.5, pitch=1.2, elev=(-7, 55), arc=150),
     "Aa127": dict(seat=SEAT_HEAVY_AA, speed=14.0, gravity=0.04, yaw=3.0, pitch=3.0, elev=(-8, 85), arc=110),
     "Aa25": dict(seat=SEAT_LIGHT_AA, speed=20.0, gravity=0.03, yaw=6.0, pitch=6.0, elev=(-10, 85), arc=120),
-    "Mg132": dict(seat=SEAT_LIGHT_AA, speed=22.0, gravity=0.03, yaw=8.0, pitch=8.0, elev=(-10, 85), arc=120),
 }
 
 
@@ -96,15 +95,13 @@ def all_mounts():
                                    [f"{name}FlareL", f"{name}FlareR"], (0.0, side)))
     k = 0
     for side in (1, -1):
-        for (x, row), kind, fh in T.AA25:
+        for (x, row), kind, fh in T.AA25_KEPT:
             k += 1
             name = f"aa25_{k:02d}"
             parent = B[f"move_{name}"][0]
             pidx = index.get(parent, -1)
             out.append(mount_entry(B, "Aa25", f"move_{name}", f"move_{name}Guns", [f"{name}Flare"], (0.0, side),
                                    parent=pidx, arc=180 if pidx >= 0 else None))
-    for side, tag in ((1, "P"), (-1, "S")):
-        out.append(mount_entry(B, "Mg132", f"move_mg132{tag}", None, None, (0.0, side), muzzle=(1.9, 0.99)))
     return out
 
 
@@ -204,18 +201,16 @@ def topside_obbs():
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None):
     s = {"__comment": comment, "Transform": "Vehicle", "Position": pos,
          "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": cam},
-         "HidePassenger": True, "IsEnclosed": True, "MinYaw": -180, "MaxYaw": 180,
+         "HidePassenger": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
          "MinPitch": min_pitch, "MaxPitch": max_pitch, "Weapons": weapons,
          "DismountInfo": {"Transform": "Vehicle", "Position": dismount}}
-    if sens:
-        s["Sensitivity"] = sens
     return s
 
 
 def seats():
     xd, deck = T.xd, T.deck_top
     return [
-        seat("Helm - steers the ship and fires the 46 cm main battery (the turrets lay onto the crosshair)",
+        seat("Helm - steers the ship and fires the four 46 cm turrets (the turrets lay onto the crosshair)",
              loc(xd(2000), 29.0), loc(xd(2010), 45.0), ["Main"], -30, 60,
              loc(xd(2260), deck(xd(2260)) + 0.1, 4.0), [0.4, 0.6, 0.8]),
         seat("Secondary gunner - the two 15.5 cm triple turrets",
@@ -224,8 +219,8 @@ def seats():
         seat("Heavy AA gunner - the twelve 12.7 cm twin mounts",
              loc(xd(1960), 32.0), loc(xd(1940), 40.5), ["Aa127"], -30, 85,
              loc(xd(1650), deck(xd(1650)) + 0.1, 12.0)),
-        seat("Light AA gunner - the fifty 25 mm triple mounts and the 13.2 mm MGs",
-             loc(xd(1435), 21.0), loc(xd(1700), 38.0), ["Aa25", "Mg132"], -30, 85,
+        seat("Light AA gunner - the twelve 25 mm triple mounts",
+             loc(xd(1435), 21.0), loc(xd(1700), 38.0), ["Aa25"], -30, 85,
              loc(xd(1300), deck(xd(1300)) + 0.1, 12.0)),
     ]
 
@@ -252,11 +247,11 @@ def weapons(seat_list):
         "Main": {
             "Icon": ICONS + "ap_shell.png", "DefaultFireMode": "Auto", "AvailableFireModes": "Auto",
             "Projectile": "superbwarfare:cannon_shell", "ShellType": "AP",
-            "Magazine": 9, "EmptyReloadTime": 200, "RPM": 240, "DefaultZoom": 4,
+            "Magazine": 12, "EmptyReloadTime": 200, "RPM": 240, "DefaultZoom": 4,
             "Velocity": g["Main"]["speed"], "Gravity": g["Main"]["gravity"],
             "ApDurability": 300, "Damage": 1200, "ExplosionDamage": 350, "ExplosionRadius": 8,
-            "RecoilTime": 0, "ShootShake": [14, 16, 80], "Spread": 0.04, "ProjectileLife": 40,
-            "Crosshair": "@VehicleDynamicCross", "CrosshairZooming": "@VehicleCommonCannonZooming",
+            "RecoilTime": 0, "Spread": 0.04, "ProjectileLife": 40,
+            "Crosshair": "@VehicleCommonGun",
             "Name": "weapon.warfare_vehicles.type94_46cm", "SoundInfo": BIG_GUN_SOUND, "SoundRadius": 96,
             "AmmoType": ["superbwarfare:large_shell_ap", {
                 "Ammo": "superbwarfare:large_shell_he",
@@ -271,8 +266,8 @@ def weapons(seat_list):
             "Magazine": 6, "EmptyReloadTime": 100, "RPM": 300, "DefaultZoom": 4,
             "Velocity": g["Secondary"]["speed"], "Gravity": g["Secondary"]["gravity"],
             "ApDurability": 80, "Damage": 380, "ExplosionDamage": 110, "ExplosionRadius": 4,
-            "RecoilTime": 0, "ShootShake": [8, 10, 60], "Spread": 0.05, "ProjectileLife": 45,
-            "Crosshair": "@VehicleDynamicCross", "CrosshairZooming": "@VehicleCommonCannonZooming",
+            "RecoilTime": 0, "Spread": 0.05, "ProjectileLife": 45,
+            "Crosshair": "@VehicleCommonGun",
             "Name": "weapon.warfare_vehicles.type3_155mm", "SoundInfo": BIG_GUN_SOUND, "SoundRadius": 64,
             "AmmoType": ["superbwarfare:medium_shell_ap", {
                 "Ammo": "superbwarfare:medium_shell_he",
@@ -287,8 +282,8 @@ def weapons(seat_list):
             "Magazine": 24, "EmptyReloadTime": 120, "RPM": 600, "DefaultZoom": 3,
             "Velocity": g["Aa127"]["speed"], "Gravity": g["Aa127"]["gravity"],
             "Damage": 40, "ExplosionDamage": 70, "ExplosionRadius": 5,
-            "RecoilTime": 0, "ShootShake": [4, 6, 40], "Spread": 0.3, "ProjectileLife": 60,
-            "Crosshair": "@VehicleCommonGunDynamic", "CrosshairColor": "0x66FF00",
+            "RecoilTime": 0, "Spread": 1.2, "ProjectileLife": 60,
+            "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
             "Name": "weapon.warfare_vehicles.type89_127mm", "SoundInfo": BIG_GUN_SOUND, "SoundRadius": 48,
             "AmmoType": "superbwarfare:medium_shell_aa",
             "ShootPos": shoot_pos(seat_list[SEAT_HEAVY_AA]["Position"]),
@@ -297,24 +292,11 @@ def weapons(seat_list):
             "Icon": ICONS + "cannon_25mm_aa.png", "DefaultFireMode": "Auto", "AvailableFireModes": "Auto",
             "Projectile": "superbwarfare:small_cannon_shell", "ShellType": "AA", "RPM": 1200, "DefaultZoom": 3,
             "Velocity": g["Aa25"]["speed"], "Gravity": g["Aa25"]["gravity"],
-            "Damage": 22, "ExplosionDamage": 3, "ExplosionRadius": 1.2, "ProjectileLife": 30, "Spread": 0.6,
+            "Damage": 22, "ExplosionDamage": 3, "ExplosionRadius": 1.2, "ProjectileLife": 30, "Spread": 1.6,
             "HeatPerShoot": 0.6, "NaturalCooldown": 1.2, "RecoilTime": 0,
-            "Crosshair": "@VehicleCommonGunDynamic", "CrosshairColor": "0x66FF00",
+            "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
             "Name": "weapon.warfare_vehicles.type96_25mm", "SoundInfo": AUTOCANNON_SOUND, "SoundRadius": 32,
             "AmmoType": "superbwarfare:small_shell_aa",
-            "ShootPos": shoot_pos(seat_list[SEAT_LIGHT_AA]["Position"]),
-        },
-        "Mg132": {
-            "Icon": ICONS + "gun_12_7mm.png", "DefaultFireMode": "Auto", "AvailableFireModes": "Auto",
-            "Projectile": "superbwarfare:projectile", "RPM": 450, "DefaultZoom": 2,
-            "Velocity": g["Mg132"]["speed"], "Gravity": g["Mg132"]["gravity"],
-            "Damage": 40, "BypassesArmor": 0.6, "Spread": 0.3, "HeatPerShoot": 3, "NaturalCooldown": 1,
-            "RecoilTime": 0, "Crosshair": "@VehicleCommonGunDynamic", "CrosshairColor": "0xFFFFFF",
-            "Name": "weapon.warfare_vehicles.type93_13mm",
-            "SoundInfo": {"Fire1P": "superbwarfare:m_2_hb_fire_1p", "Fire3P": "superbwarfare:m_2_hb_fire_3p",
-                          "Fire3PFar": "superbwarfare:m_2_hb_far", "Fire3PVeryFar": "superbwarfare:m_2_hb_veryfar",
-                          "Change": "superbwarfare:into_cannon"}, "SoundRadius": 16,
-            "AmmoType": "@HeavyAmmo",
             "ShootPos": shoot_pos(seat_list[SEAT_LIGHT_AA]["Position"]),
         },
     }

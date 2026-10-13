@@ -48,10 +48,16 @@ public final class ZumwaltClientEvents {
      * the camera (not the player's eye, which the ship's camera is far from) looks at. */
     private static void sendAim() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.player.getVehicle() instanceof WarshipEntity ship)) return;
+        if (mc.player == null || !(mc.player.getVehicle() instanceof WarshipEntity ship)) {
+            if (AaLock.hasLock()) AaLock.unlock(mc);
+            return;
+        }
         int seat = ship.getSeatIndex(mc.player);
         if (!ship.wantsAim(seat)) return;
         Vec3 aim = cameraAim(mc, !(ship instanceof ZumwaltEntity));
+        double aaSpeed = ship.aaShellSpeed(seat);
+        if (aaSpeed > 0) aim = AaLock.aim(mc, ship, aaSpeed, aim);
+        else AaLock.unlock(mc);
         ship.setSeatAim(seat, aim);
         ModNetwork.CHANNEL.sendToServer(new ModNetwork.AimPoint(aim.x, aim.y, aim.z));
     }

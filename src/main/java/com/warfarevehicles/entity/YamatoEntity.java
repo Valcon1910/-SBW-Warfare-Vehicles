@@ -196,6 +196,39 @@ public class YamatoEntity extends WarshipEntity {
     }
 
     @Override
+    public double aaShellSpeed(int seat) {
+        if (seat != SEAT_HEAVY_AA && seat != SEAT_LIGHT_AA) return 0;
+        for (Mount m : mounts()) if (m.seat() == seat) return m.speed();
+        return 0;
+    }
+
+    @Override
+    protected boolean freeLook(int seat) {
+        return wantsAim(seat);
+    }
+
+    /** The 1945 fire control is old: AA mounts wander up to this far off the target (degrees). */
+    private static final float AA_ERROR_YAW = 1.6f, AA_ERROR_ELEV = 1.2f;
+
+    @Nullable
+    @Override
+    protected float[] aimError(int i) {
+        Mount m = mounts()[i];
+        if (!m.weapon().startsWith("Aa")) return null;
+        // a new error every second, the same on the server and every client (game time is synced)
+        long slot = this.level().getGameTime() / 20;
+        return new float[]{AA_ERROR_YAW * noise(slot, i, 1), AA_ERROR_ELEV * noise(slot, i, 2)};
+    }
+
+    private static float noise(long a, int b, int c) {
+        long h = a * 0x9E3779B97F4A7C15L + b * 0xC2B2AE3D27D4EB4FL + c * 0x165667B19E3779F9L;
+        h ^= h >>> 31;
+        h *= 0x94D049BB133111EBL;
+        h ^= h >>> 29;
+        return ((h & 0xFFFF) / 32767.5f) - 1f;
+    }
+
+    @Override
     protected void serverTick() {
         notBearingTold.replaceAll((k, v) -> v - 1);
         notBearingTold.values().removeIf(v -> v <= 0);
@@ -241,8 +274,26 @@ public class YamatoEntity extends WarshipEntity {
         }
     }
 
+    /** Funnel mouth (ship metres: station, height). */
+    private static final double FUNNEL_D = 152.8, FUNNEL_H = 30.3;
+
+    /** Smoke from the funnel while the ship is under way, thicker the faster it goes. */
+    private void funnelSmoke() {
+        double v = Math.sqrt(shipStep.x * shipStep.x + shipStep.z * shipStep.z);
+        float f = (float) Math.min(1.0, v / handling().maxAhead());
+        if (f < 0.03f || this.isWreck()) return;
+        Vec3 top = toWorld(this.getTransformFromString("Vehicle", 1f), local(FUNNEL_D, FUNNEL_H, 0));
+        int n = this.random.nextFloat() < f * 3 % 1 ? (int) (f * 3) + 1 : (int) (f * 3);
+        for (int k = 0; k < Math.max(1, n); k++) {
+            double dx = (this.random.nextDouble() - 0.5) * 3.0, dz = (this.random.nextDouble() - 0.5) * 3.0;
+            this.level().addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, top.x + dx, top.y, top.z + dz,
+                    -shipStep.x * 0.3, 0.07 + 0.05 * f, -shipStep.z * 0.3);
+        }
+    }
+
     @Override
     protected void clientTick() {
+        funnelSmoke();
         for (float[] r : recoil) {
             for (int b = 0; b < r.length; b++) if (r[b] > 0) r[b] -= 1f;
         }

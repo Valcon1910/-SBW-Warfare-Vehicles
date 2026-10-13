@@ -131,6 +131,31 @@ public abstract class WarshipEntity extends VehicleEntity {
         return false;
     }
 
+    /** Laying error (yaw, elevation degrees) of mount ``i`` right now, or null for none. Must be
+     * the same on server and clients (derive it from synced state such as the game time). */
+    @Nullable
+    protected float[] aimError(int i) {
+        return null;
+    }
+
+    /** Shell speed of ``seat``'s anti-aircraft guns (they lock on and lead targets), or 0 if it has none. */
+    public double aaShellSpeed(int seat) {
+        return 0;
+    }
+
+    /** ``seat``'s camera looks wherever its player looks, never steered by the vehicle or its guns. */
+    protected boolean freeLook(int seat) {
+        return false;
+    }
+
+    @Override
+    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public net.minecraft.world.phys.Vec2 getCameraRotation(float pt, net.minecraft.world.entity.player.Player player,
+                                                         boolean zoom, boolean isFirstPerson) {
+        if (freeLook(this.getSeatIndex(player))) return new net.minecraft.world.phys.Vec2(player.getViewYRot(pt), player.getViewXRot(pt));
+        return super.getCameraRotation(pt, player, zoom, isFirstPerson);
+    }
+
     /** The hull lets ``e`` pass (a helicopter being docked, for instance). */
     protected boolean hullPassable(Entity e) {
         return false;
@@ -219,6 +244,7 @@ public abstract class WarshipEntity extends VehicleEntity {
         double way = Math.min(1.0, Math.abs(speed) / (h.maxAhead() * h.steerage()));
         float wantTurn = (float) (rudder * h.maxTurn() * way * Math.signum(speed == 0 ? 1 : speed));
         turnRate += (wantTurn - turnRate) * h.turnResponse();
+        if (wantTurn == 0f && Math.abs(turnRate) < 0.002f) turnRate = 0f;      // settle, don't creep
         this.setYRot(this.getYRot() + turnRate);
         this.setBoundingBox(makeBoundingBox());
 
@@ -396,6 +422,11 @@ public abstract class WarshipEntity extends VehicleEntity {
                     double dx = p.x - trun.x, dy = p.y - trun.y, dz = p.z - trun.z;
                     wantYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
                     wantElev = aimElevation(m, Math.sqrt(dx * dx + dz * dz), dy);
+                    float[] err = aimError(i);
+                    if (err != null) {
+                        wantYaw += err[0];
+                        wantElev += err[1];
+                    }
                 }
             }
             float rel = Mth.wrapDegrees(wantYaw - m.restYaw());

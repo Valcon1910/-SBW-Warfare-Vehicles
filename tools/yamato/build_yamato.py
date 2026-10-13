@@ -60,9 +60,9 @@ def lerp(a, b, t):
 # waterlines so the stem follows the traced contour exactly. Both use the same heights at
 # D_JOIN, so they meet without a seam.
 D_JOIN = 14.0
-UNDER_S = [0.0, 0.008, 0.035, 0.09, 0.17, 0.28, 0.42, 0.57, 0.72, 0.86, 1.0]
-OVER_F = [0.27, 0.52, 0.76, 1.0]                # fractions of the height to the gunwale's start
-GUNWALE_N = 5                                   # points around the rounded deck edge
+UNDER_S = [0.0, 0.02, 0.1, 0.3, 0.6, 1.0]        # coarse below water (rarely seen)
+OVER_F = [0.5, 1.0]                              # fractions of the height to the gunwale's start
+GUNWALE_N = 3                                   # points around the rounded deck edge
 MIN_GUNWALE = 0.8                               # straight side band sampled even without a radius
 
 
@@ -101,8 +101,8 @@ def hull_w(d, h):
 
 def main_stations():
     ds = [D_JOIN]
-    for a, b, step in ((D_JOIN, 40, 2.6), (40, 100, 5.0), (100, 190, 9.0), (190, 236, 4.0),
-                       (236, 262.0, 2.0)):
+    for a, b, step in ((D_JOIN, 40, 3.5), (40, 100, 8.0), (100, 190, 15.0), (190, 236, 6.0),
+                       (236, 262.0, 3.0)):
         x = a
         while x + step < b - 1e-6:
             x += step
@@ -447,21 +447,20 @@ def build_fittings():
     for s in (1, -1):
         w = s * ww
         h = deck_h_at(wd, w)
-        vcyl(m, wd, w, h - 0.2, h + 1.0, 1.45, n=12)                    # base
-        vcyl(m, wd, w, h + 1.0, h + 1.9, 1.15, n=12, r_top=1.0)         # gypsy drum
+        vcyl(m, wd, w, h - 0.2, h + 1.0, 1.45, n=8)                     # base
+        vcyl(m, wd, w, h + 1.0, h + 1.9, 1.15, n=8, r_top=1.0)          # gypsy drum
         box(m, wd + 0.8, wd + 4.6, h - 0.2, h + 0.9, w - 0.55, w + 0.55)  # drive housing aft
         # cable: deck pipe ahead of the windlass to the hawse pipe
         hd0, hw = HAWSE
         cylinder(m, (wd - 1.2, h + 0.25, w), (hd0 + 0.6, deck_h_at(hd0, s * hw) + 0.25, s * hw), 0.32, n=6)
-        vcyl(m, hd0, s * hw, deck_h_at(hd0, s * hw) - 0.3, deck_h_at(hd0, s * hw) + 0.35, 0.85, n=10)  # hawse lip
+        vcyl(m, hd0, s * hw, deck_h_at(hd0, s * hw) - 0.3, deck_h_at(hd0, s * hw) + 0.35, 0.85, n=8)  # hawse lip
     h = deck_h_at(CAPSTAN_D, 0)
-    vcyl(m, CAPSTAN_D, 0.0, h - 0.2, h + 0.5, 1.3, n=12)
-    vcyl(m, CAPSTAN_D, 0.0, h + 0.5, h + 1.3, 0.95, n=12, r_top=1.1)
+    vcyl(m, CAPSTAN_D, 0.0, h - 0.2, h + 0.5, 1.3, n=8)
+    vcyl(m, CAPSTAN_D, 0.0, h + 0.5, h + 1.3, 0.95, n=8, r_top=1.1)
     for d, w in BOLLARDS:
         for s in (1, -1):
-            for dd in (-0.45, 0.45):
-                h = deck_h_at(d, s * w)
-                vcyl(m, d + dd, s * w, h - 0.1, h + 0.75, 0.28, n=6, r_top=0.33)
+            h = deck_h_at(d, s * w)
+            box(m, d - 0.7, d + 0.7, h - 0.1, h + 0.7, s * w - 0.3, s * w + 0.3)
     return m
 
 
@@ -496,7 +495,7 @@ def build_crest():
 
 # ══ Texture ═════════════════════════════════════════════════════════════════════
 TEX_W = TEX_H = 2048
-TEXELS_PER_M = 9.5                 # ~14 texels per block at 1:1.5 (vanilla blocks have 16); fills 2048x2048
+TEXELS_PER_M = 10.0                # 15 texels per block at 1:1.5 (vanilla blocks have 16); fills 2048x2048
 PAINTED = {"paint", "wood", "steel"}
 MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"/"steel" get painted charts
     ("hull_underwater", "red"), ("hull_skeg", "red"), ("move_rudder", "red"),
@@ -504,9 +503,8 @@ MATERIALS = (  # bone-name prefix -> material (first match wins); "paint"/"wood"
     ("hull_crest", "gold"), ("anchor", "dark"), ("hull_fittings", "gun"), ("shafts", "metal"),
     ("move_propeller", "bronze"), ("turret", "metal"), ("sec", "metal"),
     ("move_turret1Guns", "canvas"), ("move_turret2Guns", "canvas"), ("move_turret3Guns", "canvas"),
-    ("secPedestal", "paint"), ("aa25Tubs", "tub"), ("move_aa25_", "gun"), ("aa25Singles", "gun"), ("move_mg132", "gun"),
-    ("searchlights", "gun"), ("mainmast", "gun"), ("craneAircraftBase", "gun"), ("move_crane", "gun"),
-    ("catapult", "gun"), ("move_catapult", "gun"), ("hangarHatch", "dark"), ("aircraft", "green"))
+    ("secPedestal", "paint"), ("aa25Tubs", "tub"), ("move_aa25_", "gun"),
+    ("searchlights", "gun"), ("mainmast", "gun"))
 
 
 def material_for(name):
@@ -563,13 +561,6 @@ def animations():
         anims[f"animation.yamato.main{n}.fire"] = recoil(f"turret{n}Tube", 1.4, facing, 0.08, 1.6)
     for n, _, _, _, facing in T.SEC_TURRETS:
         anims[f"animation.yamato.sec{n}.fire"] = recoil(f"sec{n}Tube", 0.8, facing, 0.05, 0.9)
-    # catapults swung outboard to launch
-    anims["animation.yamato.catapults_out"] = {"loop": "hold_on_last_frame", "animation_length": 4.0, "bones": {
-        "move_catapultP": {"rotation": _keys(4.0, [0, 35, 0])},
-        "move_catapultS": {"rotation": _keys(4.0, [0, -35, 0])}}}
-    # floatplanes are an optional group: this keeps them hidden until a mode enables them
-    anims["animation.yamato.hide_aircraft"] = {"loop": True, "animation_length": 0.05, "bones": {
-        "aircraft": {"scale": [0, 0, 0]}}}
     # rudder sweep (test)
     anims["animation.yamato.rudders_test"] = {"loop": True, "animation_length": 4.0, "bones": {
         f"move_rudder{n}": {"rotation": {"0": [0, 0, 0], "1.0": [0, 35, 0], "3.0": [0, -35, 0], "4.0": [0, 0, 0]}}
@@ -578,6 +569,47 @@ def animations():
 
 
 # ══ Assembly ═══════════════════════════════════════════════════════════════════
+def is_moving(name):
+    """Bones the game moves (they and everything under them stay separate)."""
+    return name.startswith("move_") or "Tube" in name
+
+
+def merge_static(bones):
+    """Every part that never moves goes into one 'static' bone (one draw instead of hundreds of
+    bone transforms); moving bones are re-parented onto the root (group bones carry no motion)."""
+    by_name = {b["name"]: b for b in bones}
+
+    def moving_ancestor(b):
+        p = b.get("parent")
+        while p:
+            if is_moving(p):
+                return p
+            p = by_name[p].get("parent")
+        return None
+    static = {"name": "static", "parent": "root", "pivot": [0, 0, 0]}
+    pos, nrm, uv, polys = [], [], [], []
+    out = [bones[0], static]
+    for b in bones[1:]:
+        anc = moving_ancestor(b)
+        if is_moving(b["name"]) or anc:
+            if not anc:
+                b["parent"] = "root"
+            out.append(b)
+            continue
+        pm = b.get("poly_mesh")
+        if not pm:
+            continue
+        op, on, ou = len(pos), len(nrm), len(uv)
+        pos += pm["positions"]
+        nrm += pm["normals"]
+        uv += pm["uvs"]
+        for poly in pm["polys"]:
+            polys.append([[v[0] + op, v[1] + on, v[2] + ou] for v in poly])
+    static["poly_mesh"] = {"normalized_uvs": True, "positions": pos, "normals": nrm, "uvs": uv, "polys": polys}
+    return out
+
+
+
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
     if parent:
@@ -610,12 +642,15 @@ def build():
         bones.append(bone(f"move_rudder{name}", "root", pivot=P(stock, L.bottom_h(stock), 0.0),
                           mesh=build_rudder(name)))
     for name, parent, pv, mesh in T.topside_bones():
+        if "Flare" in name:                   # muzzle markers: the game computes muzzles itself
+            continue
         bones.append(bone(name, parent, P(*pv), mesh))
     texture_and_uvs(bones)
     for b in bones:
         m = b.pop("_mesh", None)
         if m is not None:
             b["poly_mesh"] = m.to_json()
+    bones = merge_static(bones)
     geo = {
         "format_version": "1.12.0",
         "minecraft:geometry": [{

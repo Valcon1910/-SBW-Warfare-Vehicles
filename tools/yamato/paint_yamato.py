@@ -106,43 +106,83 @@ def wood(g):
     return col
 
 
-QD_LINO = [  # red-brown linoleum strips on the aircraft deck (port; starboard mirrored): (d0, w0, d1, w1, half width)
-    (205.0, 15.8, 235.5, 11.6, 0.55)]
-QD_RAILS = [  # aircraft-handling rails, (d0, w0, d1, w1) port side
-    (202.0, 13.7, 236.0, 9.6), (202.0, 13.0, 236.0, 9.0),
-    (218.0, 0.0, 236.5, 8.2), (218.0, 0.0, 236.5, -8.2), (226.0, 13.2, 226.0, -13.2), (213.0, 13.2, 213.0, -13.2)]
+def plate_cells(u, v, pu, pv, stagger=0.5):
+    """Plate index (iu, iv) and in-plate coordinates for plates pu x pv, alternate rows staggered."""
+    iv = np.floor(v / pv)
+    uu = u + stagger * pu * (iv % 2)
+    iu = np.floor(uu / pu)
+    return iu, iv, uu - iu * pu, v - iv * pv
 
 
-def _segment_dist(x, z, a, b):
-    (d0, w0), (d1, w1) = a, b
-    vz, vx = d1 - d0, w1 - w0
-    L = vz * vz + vx * vx or 1e-9
-    t = np.clip(((z - d0) * vz + (x - w0) * vx) / L, 0, 1)
-    return np.hypot(z - (d0 + t * vz), x - (w0 + t * vx))
+def hash2(a, b, seed=0):
+    """Cheap per-cell pseudo-random number in [0, 1)."""
+    h = np.sin(a * 12.9898 + b * 78.233 + seed * 37.719) * 43758.5453
+    return h - np.floor(h)
 
 
-def steel_deck(g):
-    x, z = g.x, g.z
-    col = finish(g, STEEL_DECK, 0.8)
-    lines = periodic(z, 6.0, 0.0, g) | periodic(x, 2.0, 1.0, g)
-    col[lines] *= 0.9
-    if np.median(z) > 150:                       # aircraft deck
-        for d0, w0, d1, w1, hw in QD_LINO:
-            for s in (1, -1):
-                m = _segment_dist(x, z, (d0, s * w0), (d1, s * w1)) < hw
-                col[m] = LINO * (1 + 0.04 * (vnoise(g.P, 0.6, 7)[m] - 0.5))[..., None]
-        for d0, w0, d1, w1 in QD_RAILS:
-            for s in (1, -1):
-                m = _segment_dist(x, z, (d0, s * w0), (d1, s * w1)) < 0.09
-                col[m] = RAIL
+def plating(g, col, u, v, pu, pv, tone=0.06, seam=0.8, rivet=0.75, seed=0):
+    """Riveted plating on ``col``: each plate its own tone, dark welded seams, and a row of
+    rivets just inside every seam."""
+    iu, iv, fu, fv = plate_cells(u, v, pu, pv)
+    col *= (1 + tone * (hash2(iu, iv, seed) - 0.5) * 2)[..., None]
+    t = 0.035
+    seams = (fu < t) | (fu > pu - t) | (fv < t) | (fv > pv - t)
+    col[seams] *= seam
+    r = 0.045
+    near_u = np.minimum(fu, pu - fu)
+    near_v = np.minimum(fv, pv - fv)
+    along_u = np.abs(((fu / 0.3) % 1) - 0.5) * 0.3
+    along_v = np.abs(((fv / 0.3) % 1) - 0.5) * 0.3
+    riv = ((np.abs(near_v - 0.13) < r) & (along_u < r)) | ((np.abs(near_u - 0.13) < r) & (along_v < r))
+    col[riv & ~seams] *= rivet
+    col[riv & ~seams] += 18
     return col
 
 
-def superstructure(g):
+def steel_deck(g):
+    """Riveted steel deck plating (forecastle and quarterdeck), worn along the walkways."""
+    x, z = g.x, g.z
+    col = finish(g, STEEL_DECK, 0.6)
+    col = plating(g, col, z, x, 3.0, 1.5, tone=0.07, seam=0.72, seed=3)
+    # anti-slip diamond pattern and wear where the crew walks
+    diamonds = (np.abs(((z + x) / 0.18) % 1 - 0.5) < 0.08) | (np.abs(((z - x) / 0.18) % 1 - 0.5) < 0.08)
+    col[diamonds] *= 0.95
+    wear = vnoise(g.P, (2.0, 1.0, 2.0), 9)
+    col *= (1 - 0.08 * np.clip((wear - 0.55) * 4, 0, 1))[..., None]
+    lane = np.abs(x) < 1.6
+    col[lane] *= 1.06
+    return col
+
+
+def walls_and_roofs(g, col, seed):
+    """Plating on walls (along the wall x height) and roofs (deck-coloured, plated)."""
+    x, y, z = g.x, g.y, g.z
+    wall = np.abs(g.n[1]) < 0.5
+    along = np.where(np.abs(g.n[0]) > 0.5, z, x)
+    out = col.copy()
+    pw = plating(g, col.copy(), along, y, 2.4, 1.2, tone=0.06, seam=0.82, seed=seed)
+    pr = plating(g, np.broadcast_to(STEEL_DECK, g.P.shape) * 1.0, z, x, 2.4, 1.2, tone=0.05, seam=0.8, seed=seed + 1)
+    roof = g.n[1] > 0.6
+    out[wall] = pw[wall]
+    out[roof] = pr[roof]
+    # rust and dirt running down from edges and openings
+    streak = vnoise(np.stack([along * 4.0, y * 0.25, along * 0.0], -1), 1.0, seed + 7)
+    rust = wall & (streak > 0.78)
+    out[rust] = out[rust] * 0.86 + np.array([24.0, 10.0, 2.0]) * 0.6
+    return out, wall, along
+
+
+def superstructure(g, doors=False):
     x, y, z = g.x, g.y, g.z
     col = finish(g, KURE)
-    wall = np.abs(g.n[1]) < 0.5
-    col[periodic(y, 2.4, 0.4, g) & wall] *= 0.92                         # deck lines
+    col, wall, along = walls_and_roofs(g, col, 11)
+    # watertight doors at each deck level (every ~9 m along the walls)
+    for h0 in ((7.6, 10.2, 13.2, 17.2) if doors else ()):
+        k = np.round((along - 2.0) / 9.0)
+        door = wall & (y > h0) & (y < h0 + 1.9) & (np.abs(along - (2.0 + k * 9.0)) < 0.45)
+        col[door] = col[door] * 0.7
+        frame = wall & (y > h0) & (y < h0 + 2.0) & (np.abs(np.abs(along - (2.0 + k * 9.0)) - 0.5) < 0.06)
+        col[frame] *= 0.6
     # bridge windows on the tower (bands measured on the profile)
     for h0, h1 in ((21.6, 22.4), (27.0, 27.6), (32.7, 33.3)):
         band = wall & (y > h0) & (y < h1) & (z > 125.5) & (z < 140.0)
@@ -151,6 +191,10 @@ def superstructure(g):
     # portholes round the deckhouses
     col[dots(g, np.where(np.abs(g.n[0]) > 0.5, z, x), y, 0.0, 2.6, 8.6, 0.16, wall & (y < 9.6))] = PORT
     col[dots(g, np.where(np.abs(g.n[0]) > 0.5, z, x), y, 1.3, 2.6, 11.6, 0.16, wall & (y > 10.2) & (y < 12.6))] = PORT
+    # soot on the funnel's upper trunk
+    funnel = (z > 143) & (z < 166) & (y > 21.0) & (np.abs(x) < 7.5)
+    soot = np.clip((y - 25.0) / 5.0, 0, 1) * funnel
+    col *= (1 - 0.45 * soot)[..., None]
     # funnel cap grille (upward faces above the trunk)
     top = (g.n[1] > 0.6) & (y > 29.4) & (z > 145) & (z < 162)
     col[top] = DARK
@@ -160,11 +204,8 @@ def superstructure(g):
 
 
 def turret(g):
-    x, y, z = g.x, g.y, g.z
     col = finish(g, KURE)
-    lines = periodic(z, 3.0, 0.0, g) | periodic(y, 1.5, 0.0, g)
-    col[lines & (np.abs(g.n[1]) < 0.5)] *= 0.9
-    col[g.n[1] > 0.6] *= 1.03
+    col, wall, along = walls_and_roofs(g, col, 21)
     return col
 
 
@@ -189,10 +230,10 @@ def shader_for(bone, mat):
         return hull
     if bone.startswith("move_turret") or bone.startswith("move_sec"):
         return turret
+    if bone.startswith(("deckhouse", "tower", "aftStructure")):
+        return lambda g: superstructure(g, doors=True)
     if bone.startswith(SUPER):
         return superstructure
-    if bone.startswith(("move_catapult", "catapult", "craneAircraft", "move_crane")):
-        return dark_grey
     return plain
 
 
