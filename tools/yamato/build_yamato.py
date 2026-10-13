@@ -507,8 +507,10 @@ def material_for(name):
     for prefix, mat in MATERIALS:
         if name.startswith(prefix):
             return mat
-    if "Tube" in name or (name.startswith(("move_aa127", "move_aa25_")) and name.endswith("Guns")):
-        return "paint"                      # barrels: painted gun-metal (see paint_yamato.barrel)
+    if "Tube" in name:
+        return "paint"                      # big barrels: painted gun-metal (see paint_yamato.barrel)
+    if name.startswith(("move_aa127", "move_aa25_")) and name.endswith("Guns"):
+        return "metal"                      # small AA barrels: one even gun-metal tone
     if name.startswith("aa127") and name.endswith("Tub"):
         return "paint"
     return "paint"

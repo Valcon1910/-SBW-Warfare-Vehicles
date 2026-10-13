@@ -124,7 +124,14 @@ def tub(m, d, w, h_floor, r, rim_h=1.0, base_h=None, n=12, wall=0.25):
     """Round gun tub: an open-topped ring wall on a floor at h_floor, standing on a column down
     to ``base_h`` (if given)."""
     if base_h is not None and base_h < h_floor - 0.05:
-        vcyl(m, d, w, base_h, h_floor, r, n=n, caps=False)
+        # column built on exactly the same ring points as the tub, so no slivers open between them
+        for i in range(n):
+            j = (i + 1) % n
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * j / n
+            p0 = (d + r * math.cos(a0), w + r * math.sin(a0))
+            p1 = (d + r * math.cos(a1), w + r * math.sin(a1))
+            face_out(m, [(p0[0], base_h, p0[1]), (p1[0], base_h, p1[1]), (p1[0], h_floor, p1[1]),
+                         (p0[0], h_floor, p0[1])], (d, (base_h + h_floor) / 2, w))
     # floor disc
     m.face(*[P(d + r * math.cos(2 * math.pi * i / n), h_floor, w + r * math.sin(2 * math.pi * i / n))
              for i in range(n)], out=[0, 1, 0])
