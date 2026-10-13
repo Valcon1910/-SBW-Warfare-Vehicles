@@ -149,7 +149,9 @@ def aa127_mounts():
     for side, tag in ((1, "P"), (-1, "S")):
         for (x, row), shielded, ph in AA127:
             k += 1
-            d, w = xd(x), side * yw(row)
+            # far enough out that the whole tub clears the deckhouse level it stands beside
+            clear = 8.0 if ph is not None and ph < 12 else 5.6
+            d, w = xd(x), side * max(yw(row), clear + 3.4)
             name = f"aa127{tag}{AA127.index(((x, row), shielded, ph)) + 1}"
             if ph is None:
                 ph = deck_top(d, w) + 0.15
@@ -420,7 +422,6 @@ def superstructure_bones():
         ("funnel", "superstructure", (0, 0, 0), funnel()),
         ("aftStructure", "superstructure", (0, 0, 0), aft_structure()),
         ("move_directorAft", "aftStructure", (xd(1435), 23.4, 0.0), aft_director()),
-        ("mainmast", "superstructure", (0, 0, 0), mainmast()),
     ]
 
 

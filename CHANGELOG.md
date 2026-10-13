@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3
+
+Downloads: [Forge 1.20.1](releases/1.1.3/warfare_vehicles-1.1.3-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](releases/1.1.3/warfare_vehicles-1.1.3-neoforge-mc1.21.1.jar)
+
+- Yamato: the mainmast and its ladder antenna are removed.
+- Yamato: the 12.7 cm mounts sit far enough outboard that their round tubs no longer clip into the deckhouse.
+
 ## 1.1.2
 
 Downloads: [Forge 1.20.1](releases/1.1.2/warfare_vehicles-1.1.2-forge-mc1.20.1.jar) ·
