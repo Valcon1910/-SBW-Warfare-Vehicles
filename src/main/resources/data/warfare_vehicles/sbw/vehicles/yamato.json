@@ -644,8 +644,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          32.0,
-          -100.0
+          27.2,
+          -4.1
         ]
       },
       "HidePassenger": true,
@@ -666,7 +666,8 @@
           5.21,
           -16.648
         ]
-      }
+      },
+      "HasThermalImaging": true
     },
     {
       "__comment": "Light AA gunner - the twelve 25 mm triple mounts",
@@ -681,8 +682,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          32.0,
-          -100.0
+          25.533,
+          -14.485
         ]
       },
       "HidePassenger": true,
@@ -703,7 +704,8 @@
           5.353,
           -31.793
         ]
-      }
+      },
+      "HasThermalImaging": true
     }
   ],
   "Weapons": {
@@ -844,13 +846,13 @@
       "RecoilTime": 0,
       "Spread": 1.2,
       "ProjectileLife": 60,
-      "Crosshair": "@VehicleCommonGun",
-      "CrosshairColor": "0x66FF00",
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
       "Name": "weapon.warfare_vehicles.type89_127mm",
       "SeekWeaponInfo": {
         "SeekDirection": "ClientCamera",
-        "SeekRange": 450,
-        "SeekAngle": 15,
+        "SeekRange": 512,
+        "SeekAngle": 20,
         "SeekTime": 10,
         "MinTargetSize": 0.1,
         "OnlyLockEntity": true,
@@ -868,7 +870,7 @@
         "Locked": "superbwarfare:javelin_locked"
       },
       "SoundRadius": 48,
-      "AmmoType": "Infinite",
+      "AmmoType": "superbwarfare:medium_shell_aa",
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [
@@ -901,13 +903,13 @@
       "HeatPerShoot": 0.6,
       "NaturalCooldown": 1.2,
       "RecoilTime": 0,
-      "Crosshair": "@VehicleCommonGun",
-      "CrosshairColor": "0x66FF00",
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
       "Name": "weapon.warfare_vehicles.type96_25mm",
       "SeekWeaponInfo": {
         "SeekDirection": "ClientCamera",
-        "SeekRange": 450,
-        "SeekAngle": 15,
+        "SeekRange": 512,
+        "SeekAngle": 20,
         "SeekTime": 10,
         "MinTargetSize": 0.1,
         "OnlyLockEntity": true,
@@ -923,7 +925,7 @@
         "Locked": "superbwarfare:javelin_locked"
       },
       "SoundRadius": 32,
-      "AmmoType": "Infinite",
+      "AmmoType": "superbwarfare:small_shell_aa",
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [

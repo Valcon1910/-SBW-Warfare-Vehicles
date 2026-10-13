@@ -72,6 +72,7 @@ public class WarfareVehicles {
             event.registerAboveAll("radar", RadarHudOverlay.RADAR);
             event.registerAboveAll("zumwalt_radar", ZumwaltRadarHudOverlay.RADAR);
             event.registerAboveAll("zumwalt_aim", com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
+            event.registerAboveAll("yamato_aa", com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
         }
 
         @SubscribeEvent

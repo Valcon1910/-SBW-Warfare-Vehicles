@@ -68,6 +68,7 @@ public class WarfareVehicles {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "radar"), RadarHudOverlay.RADAR);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_radar"), ZumwaltRadarHudOverlay.RADAR);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_aim"), com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "yamato_aa"), com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
         }
 
         @SubscribeEvent

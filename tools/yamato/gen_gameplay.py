@@ -195,16 +195,19 @@ def topside_obbs():
 
 
 # ── Seats ──────────────────────────────────────────────────────────────────────
-# every gunner looks from the same third-person spot, high above and behind the stern
+# the helm and secondary gunner look from a third-person spot high above and behind the stern;
+# the AA gunners sight first-person from their directors, like SBW's HPJ-11 CIWS
 STERN_CAMERA = [0.0, 32.0, -100.0]
 
 
-def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None):
+def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None, sight=False):
     s = {"__comment": comment, "Transform": "Vehicle", "Position": pos,
-         "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": STERN_CAMERA},
+         "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": cam if sight else STERN_CAMERA},
          "HidePassenger": True, "BanHand": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
          "MinPitch": min_pitch, "MaxPitch": max_pitch, "Weapons": weapons,
          "DismountInfo": {"Transform": "Vehicle", "Position": dismount}}
+    if sight:
+        s["HasThermalImaging"] = True
     return s
 
 
@@ -219,10 +222,10 @@ def seats():
              loc(xd(2300), deck(xd(2300)) + 0.1, 5.0), [0.5, 0.7, 0.9]),
         seat("Heavy AA gunner - the twelve 12.7 cm twin mounts",
              loc(xd(1960), 32.0), loc(xd(1940), 40.5), ["Aa127"], -30, 85,
-             loc(xd(1650), deck(xd(1650)) + 0.1, 12.0)),
+             loc(xd(1650), deck(xd(1650)) + 0.1, 12.0), sight=True),
         seat("Light AA gunner - the twelve 25 mm triple mounts",
              loc(xd(1990), 31.0), loc(xd(1700), 38.0), ["Aa25"], -30, 85,
-             loc(xd(1300), deck(xd(1300)) + 0.1, 12.0)),
+             loc(xd(1300), deck(xd(1300)) + 0.1, 12.0), sight=True),
     ]
 
 
@@ -237,7 +240,7 @@ AUTOCANNON_SOUND = {"Fire1P": "superbwarfare:bradley_cannon_fire_1p", "Fire3P": 
                     "Change": "superbwarfare:into_cannon"}
 
 
-SEEK = {"SeekDirection": "ClientCamera", "SeekRange": 450, "SeekAngle": 15, "SeekTime": 10,
+SEEK = {"SeekDirection": "ClientCamera", "SeekRange": 512, "SeekAngle": 20, "SeekTime": 10,
         "MinTargetSize": 0.1, "OnlyLockEntity": True, "CalculateTrajectory": True}   # SBW's CIWS lock
 LOCK_SOUNDS = {"Locking": "superbwarfare:javelin_locking", "Locked": "superbwarfare:javelin_locked"}
 
@@ -289,9 +292,9 @@ def weapons(seat_list):
             "Velocity": g["Aa127"]["speed"], "Gravity": g["Aa127"]["gravity"],
             "Damage": 40, "ExplosionDamage": 70, "ExplosionRadius": 5,
             "RecoilTime": 0, "Spread": 1.2, "ProjectileLife": 60,
-            "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
+            "Crosshair": "@VehicleDynamicCross", "CrosshairZooming": "@VehicleCnHpjZooming",
             "Name": "weapon.warfare_vehicles.type89_127mm", "SeekWeaponInfo": SEEK, "SoundInfo": {**BIG_GUN_SOUND, **LOCK_SOUNDS}, "SoundRadius": 48,
-            "AmmoType": "Infinite",
+            "AmmoType": "superbwarfare:medium_shell_aa",
             "ShootPos": shoot_pos(seat_list[SEAT_HEAVY_AA]["Position"]),
         },
         "Aa25": {
@@ -300,9 +303,9 @@ def weapons(seat_list):
             "Velocity": g["Aa25"]["speed"], "Gravity": g["Aa25"]["gravity"],
             "Damage": 22, "ExplosionDamage": 3, "ExplosionRadius": 1.2, "ProjectileLife": 30, "Spread": 1.6,
             "HeatPerShoot": 0.6, "NaturalCooldown": 1.2, "RecoilTime": 0,
-            "Crosshair": "@VehicleCommonGun", "CrosshairColor": "0x66FF00",
+            "Crosshair": "@VehicleDynamicCross", "CrosshairZooming": "@VehicleCnHpjZooming",
             "Name": "weapon.warfare_vehicles.type96_25mm", "SeekWeaponInfo": SEEK, "SoundInfo": {**AUTOCANNON_SOUND, **LOCK_SOUNDS}, "SoundRadius": 32,
-            "AmmoType": "Infinite",
+            "AmmoType": "superbwarfare:small_shell_aa",
             "ShootPos": shoot_pos(seat_list[SEAT_LIGHT_AA]["Position"]),
         },
     }
