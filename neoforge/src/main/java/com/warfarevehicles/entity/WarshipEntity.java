@@ -438,7 +438,8 @@ public abstract class WarshipEntity extends VehicleEntity {
                     : Mth.clamp(Mth.wrapDegrees(clampedRel - yawRel), -m.yawSpeed(), m.yawSpeed());
             mountYaw[i] = Mth.wrapDegrees(yaw + dyaw);
             mountElev[i] = elev + Mth.clamp(clampedElev - elev, -m.pitchSpeed(), m.pitchSpeed());
-            mountBears[i] = gunner != null && rel == clampedRel && wantElev == clampedElev
+            // laid as close as its stops allow (a target below the guns' depression is still engaged)
+            mountBears[i] = gunner != null
                     && Math.abs(Mth.wrapDegrees(clampedRel - Mth.wrapDegrees(mountYaw[i] - m.restYaw()))) < BEARING_TOLERANCE
                     && Math.abs(clampedElev - mountElev[i]) < BEARING_TOLERANCE;
         }
@@ -473,7 +474,7 @@ public abstract class WarshipEntity extends VehicleEntity {
         return Mth.lerp(pt, mountElevO[i], mountElev[i]);
     }
 
-    /** The mount is laid on its gunner's aim (and it lies within the mount's arcs). */
+    /** The mount is laid on its gunner's aim, or as near it as its arcs and elevation allow. */
     public boolean mountBears(int i) {
         return mountBears[i];
     }

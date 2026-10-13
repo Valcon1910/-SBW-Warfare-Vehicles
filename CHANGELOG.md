@@ -18,7 +18,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
     - Heavy AA gunner: six 12.7 cm twin mounts with proximity-fused shells.
     - Light AA gunner: ten 25 mm triple mounts.
   - AA gunners lock on the same way as SBW's CIWS: hold the vehicle seek key on a target until it locks. The guns then track the locked target and aim ahead of it. The fire control is old, so the guns wander and the shells spread.
-  - Guns fire in turn and only from mounts that bear on the target. The AA mounts train all round, and no gun fires into the ship itself.
+  - Guns fire in turn from mounts laid on the target, or as near it as their stops and depression allow. The AA mounts train all round, and no gun fires into the ship itself.
   - The AA gunners sight and fire like SBW's HPJ-11 CIWS: SBW's CIWS crosshair (it shows where the guns are actually pointing) and zoom sight, and a HUD with a compass, bearing, elevation and range. The guns lock on within 512 m and 20°. They use SBW medium (12.7 cm) and small (25 mm) AA shells.
   - Barrels recoil and throw out muzzle smoke. Propellers and rudders move with the helm.
   - Built for performance: 72 bones and under 6,000 polygons, with every non-moving part drawn as one piece.
