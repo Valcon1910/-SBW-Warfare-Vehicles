@@ -558,8 +558,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          48.0,
-          -2.0
+          40.0,
+          -55.0
         ]
       },
       "HidePassenger": true,
@@ -595,8 +595,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          48.0,
-          -2.0
+          40.0,
+          -55.0
         ]
       },
       "HidePassenger": true,
@@ -632,8 +632,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          48.0,
-          -2.0
+          40.0,
+          -55.0
         ]
       },
       "HidePassenger": true,
@@ -669,8 +669,8 @@
         "UseFixedCameraPos": true,
         "Position": [
           0.0,
-          48.0,
-          -2.0
+          40.0,
+          -55.0
         ]
       },
       "HidePassenger": true,
@@ -1029,8 +1029,8 @@
   "HudType": "@Default",
   "ThirdPersonCameraPos": [
     0,
-    30.0,
-    92.0
+    24.0,
+    70.0
   ],
   "DamageModifiers": [
     "minecraft:arrow * 0.02",

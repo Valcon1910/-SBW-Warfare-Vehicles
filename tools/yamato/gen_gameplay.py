@@ -193,9 +193,9 @@ def topside_obbs():
 
 
 # ── Seats ──────────────────────────────────────────────────────────────────────
-# every seat looks from the same spot just above the top of the tower, amidships (like the
-# Zumwalt's driver)
-SHIP_CAMERA = [0.0, 48.0, -2.0]
+# every seat looks from the same spot above the aft superstructure, forward over the whole ship
+# (like the Zumwalt's driver)
+SHIP_CAMERA = [0.0, 40.0, -55.0]
 
 
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None, sight=False):
@@ -337,7 +337,7 @@ def vehicle_data():
         "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
         "HUDColor": "0x00AAFF",
         "HudType": "@Default",
-        "ThirdPersonCameraPos": [0, 30.0, 92.0],
+        "ThirdPersonCameraPos": [0, 24.0, 70.0],
         "DamageModifiers": ["minecraft:arrow * 0.02", "minecraft:mob_attack * 0.05", "minecraft:player_attack * 0.05",
                             "#superbwarfare:projectile * 0.03", "@superbwarfare:cannon_shell * 1.0", "All * 0.5",
                             "All - 25"],
