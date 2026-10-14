@@ -193,9 +193,9 @@ def topside_obbs():
 
 
 # ── Seats ──────────────────────────────────────────────────────────────────────
-# every seat looks from the same spot high above and behind the stern, forward over the whole ship
+# every seat looks from the same spot above the aft superstructure, forward over the whole ship
 # (like the Zumwalt's driver)
-SHIP_CAMERA = [0.0, 55.0, -110.0]
+SHIP_CAMERA = [0.0, 40.0, -55.0]
 
 
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None, sight=False):
