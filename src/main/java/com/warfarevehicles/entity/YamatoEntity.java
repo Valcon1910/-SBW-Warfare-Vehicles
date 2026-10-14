@@ -189,6 +189,23 @@ public class YamatoEntity extends WarshipEntity {
         return false;
     }
 
+    /** Point above the middle of the ship that every seat's camera orbits (blocks above the origin). */
+    private static final double ORBIT_HEIGHT = 25.0;
+    /** How far the camera stands off that point, along the gunner's line of sight. */
+    private static final double ORBIT_DISTANCE = 100.0;
+
+    /**
+     * Every seat's camera (first person and F5) orbits a point high above the middle of the ship:
+     * looking forward it stands behind and above the ship and sees most of it, looking abeam it
+     * sees the whole ship broadside. The crosshair's line of sight passes through that point.
+     */
+    @Override
+    public Vec3 getCameraPosition(float partialTicks, Player player, boolean zoom, boolean isFirstPerson) {
+        if (zoom) return super.getCameraPosition(partialTicks, player, true, isFirstPerson);
+        Vec3 pivot = this.getPosition(partialTicks).add(0, ORBIT_HEIGHT, 0);
+        return pivot.subtract(player.getViewVector(partialTicks).scale(ORBIT_DISTANCE));
+    }
+
     @Override
     public double aaShellSpeed(int seat) {
         if (seat != SEAT_HEAVY_AA && seat != SEAT_LIGHT_AA) return 0;

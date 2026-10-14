@@ -553,13 +553,22 @@
         19.533,
         -1.504
       ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          60.0,
+          0.0
+        ]
+      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
       "MaxYaw": 180,
-      "MinPitch": -30,
+      "MinPitch": -60,
       "MaxPitch": 60,
       "Weapons": [
         "Main"
@@ -581,13 +590,22 @@
         10.867,
         8.751
       ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          60.0,
+          0.0
+        ]
+      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
       "MaxYaw": 180,
-      "MinPitch": -30,
+      "MinPitch": -60,
       "MaxPitch": 60,
       "Weapons": [
         "Secondary"
@@ -609,13 +627,22 @@
         21.533,
         -3.234
       ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          60.0,
+          0.0
+        ]
+      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
       "MaxYaw": 180,
-      "MinPitch": -30,
+      "MinPitch": -60,
       "MaxPitch": 85,
       "Weapons": [
         "Aa127"
@@ -637,13 +664,22 @@
         20.867,
         -1.936
       ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          60.0,
+          0.0
+        ]
+      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
       "RotateWithVehicle": false,
       "MinYaw": -180,
       "MaxYaw": 180,
-      "MinPitch": -30,
+      "MinPitch": -60,
       "MaxPitch": 85,
       "Weapons": [
         "Aa25"

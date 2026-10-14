@@ -193,10 +193,16 @@ def topside_obbs():
 
 
 # ── Seats ──────────────────────────────────────────────────────────────────────
+# fixed-camera seats; YamatoEntity.getCameraPosition orbits the camera round a point above the
+# middle of the ship (this position is only SBW's fallback)
+SHIP_CAMERA = [0.0, 60.0, 0.0]
+
+
 def seat(comment, pos, cam, weapons, min_pitch, max_pitch, dismount, sens=None):
     s = {"__comment": comment, "Transform": "Vehicle", "Position": pos,
+         "CameraPos": {"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": SHIP_CAMERA},
          "HidePassenger": True, "BanHand": True, "IsEnclosed": True, "RotateWithVehicle": False, "MinYaw": -180, "MaxYaw": 180,
-         "MinPitch": min_pitch, "MaxPitch": max_pitch, "Weapons": weapons,
+         "MinPitch": -60, "MaxPitch": max_pitch, "Weapons": weapons,
          "DismountInfo": {"Transform": "Vehicle", "Position": dismount}}
     return s
 
