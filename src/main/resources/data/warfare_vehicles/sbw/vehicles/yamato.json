@@ -553,15 +553,6 @@
         19.533,
         -1.504
       ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          55.0,
-          -50.0
-        ]
-      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
@@ -590,15 +581,6 @@
         10.867,
         8.751
       ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          55.0,
-          -50.0
-        ]
-      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
@@ -627,15 +609,6 @@
         21.533,
         -3.234
       ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          55.0,
-          -50.0
-        ]
-      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
@@ -664,15 +637,6 @@
         20.867,
         -1.936
       ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          55.0,
-          -50.0
-        ]
-      },
       "HidePassenger": true,
       "BanHand": true,
       "IsEnclosed": true,
@@ -1029,8 +993,8 @@
   "HudType": "@Default",
   "ThirdPersonCameraPos": [
     0,
-    24.0,
-    70.0
+    30.0,
+    92.0
   ],
   "DamageModifiers": [
     "minecraft:arrow * 0.02",
