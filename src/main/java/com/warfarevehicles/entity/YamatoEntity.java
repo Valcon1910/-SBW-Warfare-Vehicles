@@ -219,6 +219,13 @@ public class YamatoEntity extends WarshipEntity {
 
     @Override
     protected void serverTick() {
+        // a ship saved with an older weapon layout can keep a seat's selected weapon out of range,
+        // which leaves the seat with no weapon selected (greyed out, can't fire)
+        for (int seat = 0; seat < getMaxPassengers(); seat++) {
+            if (getGunData(seat, 0) == null) continue;
+            int index = getWeaponIndex(seat);
+            if (index < 0 || getGunData(seat, index) == null) setWeaponIndex(seat, 0);
+        }
     }
 
     // ── Recoil and muzzle smoke (client) ────────────────────────────────────

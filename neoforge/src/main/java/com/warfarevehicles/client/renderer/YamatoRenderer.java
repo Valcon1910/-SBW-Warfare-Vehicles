@@ -14,8 +14,8 @@ import net.minecraft.util.Mth;
  * Draws the Yamato with SBW's Bedrock vehicle renderer (model, texture and animation file from
  * assets/warfare_vehicles/sbw/vehicles/yamato.json; built at its final 1:1.5 scale by
  * tools/yamato). Drives the four propellers, both rudders, all 69 gun mounts (train and elevate
- * from the entity's mount angles; each mount was modelled facing its rest direction), the recoil
- * of the 46 cm and 15.5 cm barrels, and the two directors; the floatplanes stay hidden.
+ * from the entity's mount angles; each mount was modelled facing its rest direction) and the recoil
+ * of the 46 cm and 15.5 cm barrels; the floatplanes stay hidden.
  */
 public class YamatoRenderer extends BasicVehicleRenderer {
 
@@ -75,10 +75,6 @@ public class YamatoRenderer extends BasicVehicleRenderer {
                     (float) Math.cos(r), 0f, (float) Math.sin(r));
             recoil(instance, ship, i, m, r, partialTicks);
         }
-
-        // the directors train with the main battery: forward with No.2 turret, aft with No.3
-        trainWith(instance, "move_director", ship, 1, partialTicks);
-        trainWith(instance, "move_directorAft", ship, 2, partialTicks);
     }
 
     private static void recoil(VehicleModelInstance instance, YamatoEntity ship, int i, WarshipEntity.Mount m,
@@ -105,10 +101,4 @@ public class YamatoRenderer extends BasicVehicleRenderer {
         }
     }
 
-    private static void trainWith(VehicleModelInstance instance, String bone, YamatoEntity ship, int mount, float pt) {
-        BoneState b = instance.getBone(bone);
-        if (b == null) return;
-        WarshipEntity.Mount m = ship.mounts()[mount];
-        b.rotation.rotationY((float) Math.toRadians(-(ship.getMountYaw(mount, pt) - m.restYaw())));
-    }
 }
