@@ -12,7 +12,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Crafted on the vehicle assembling table (water category), or taken from the creative tab as a crate.
   - Its hull and superstructure are solid like blocks: walk the decks and park vehicles on it, and ramming damages both sides.
   - Slow, heavy handling. The funnel smokes while it is under way.
-  - Four crew seats, all sharing one camera above the aft superstructure looking forward over the whole ship (like the Zumwalt driver); F5 gives the regular third-person view, with a fixed centre crosshair. Each gun mount lays itself onto the point under the crosshair on its own.
+  - Four crew seats, all sharing one camera high above the stern looking forward over the whole ship (like the Zumwalt driver); F5 gives the regular third-person view, with a fixed centre crosshair. Each gun mount lays itself onto the point under the crosshair on its own.
     - Helm: steers and fires the four 46 cm triple turrets as a 12-gun salvo. AP shells, or Type 3 anti-aircraft shells that burst near aircraft. A fourth turret sits aft where the aircraft catapults were.
     - Secondary gunner: the two 15.5 cm triple turrets (AP or HE).
     - Heavy AA gunner: six 12.7 cm twin mounts with proximity-fused shells.
