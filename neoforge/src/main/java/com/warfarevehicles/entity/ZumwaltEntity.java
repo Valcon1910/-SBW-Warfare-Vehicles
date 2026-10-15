@@ -382,11 +382,11 @@ public class ZumwaltEntity extends WarshipEntity {
 
     @Nullable
     public VehicleEntity getAttachedVehicle() {
-        return findVehicle(this.entityData.get(ATTACHED_VEHICLE_UUID));
+        return findVehicle(this.entityData.get(ATTACHED_VEHICLE_UUID), true);
     }
 
     @Nullable
-    private VehicleEntity findVehicle(String uuid) {
+    private VehicleEntity findVehicle(String uuid, boolean aliveOnly) {
         if (uuid == null || uuid.isEmpty()) return null;
         UUID id;
         try {
@@ -395,19 +395,20 @@ public class ZumwaltEntity extends WarshipEntity {
             return null;
         }
         if (this.level() instanceof ServerLevel sl) {
-            return sl.getEntity(id) instanceof VehicleEntity ve && ve.isAlive() ? ve : null;
+            return sl.getEntity(id) instanceof VehicleEntity ve && (ve.isAlive() || !aliveOnly) ? ve : null;
         }
         // client: no UUID index, but the aircraft is always close to the ship
         for (VehicleEntity ve : this.level().getEntitiesOfClass(VehicleEntity.class,
                 this.getBoundingBox().inflate(DOCK_RANGE + 16), e -> e.getUUID().equals(id))) {
-            return ve.isAlive() ? ve : null;
+            return ve.isAlive() || !aliveOnly ? ve : null;
         }
         return null;
     }
 
     public void setAttachedVehicle(@Nullable VehicleEntity v) {
         if (v == null && !this.level().isClientSide()) {    // letting go: it falls and flies normally again
-            VehicleEntity old = getAttachedVehicle();
+            // (destroyed ones too, so a wreck drops instead of hanging where the pad was)
+            VehicleEntity old = findVehicle(this.entityData.get(ATTACHED_VEHICLE_UUID), false);
             if (old != null) old.setNoGravity(false);
         }
         this.entityData.set(ATTACHED_VEHICLE_UUID, v == null ? "" : v.getUUID().toString());
@@ -466,10 +467,36 @@ public class ZumwaltEntity extends WarshipEntity {
         return false;
     }
 
+    /** How close (blocks) to resting on the pad a vehicle has to be for the pad to anchor it. */
+    private static final double PARK_HEIGHT = 0.6;
+
+    /**
+     * A vehicle that lands or drives onto the pad and stops (engine off) is anchored there like a
+     * docked helicopter, so it rides the ship instead of sliding off.
+     */
+    private void anchorParkedVehicle() {
+        if (hasAttachedVehicle() || isDocking() || this.isWreck() || this.tickCount % 10 != 0) return;
+        Vec3 pad = padPosition();
+        AABB area = new AABB(pad.x - DOCK_RADIUS, pad.y - PARK_HEIGHT, pad.z - DOCK_RADIUS,
+                pad.x + DOCK_RADIUS, pad.y + PARK_HEIGHT, pad.z + DOCK_RADIUS);
+        for (VehicleEntity v : this.level().getEntitiesOfClass(VehicleEntity.class, area, v -> v != this
+                && !(v instanceof WarshipEntity) && v.isAlive() && !v.isWreck() && v.getHealth() > 0f
+                && v.getVehicle() == null && v.getEntityData().get(VehicleEntity.POWER) <= 0f)) {
+            double dx = v.getX() - pad.x, dz = v.getZ() - pad.z;
+            if (dx * dx + dz * dz > DOCK_RADIUS * DOCK_RADIUS || Math.abs(v.getY() - pad.y) > PARK_HEIGHT) continue;
+            v.setPos(pad.x, pad.y, pad.z);
+            v.setDeltaMovement(Vec3.ZERO);
+            setAttachedVehicle(v);
+            pushPose(v);
+            return;
+        }
+    }
+
     private void tickAttachedVehicle() {
+        anchorParkedVehicle();
         if (!hasAttachedVehicle()) return;
         VehicleEntity attached = getAttachedVehicle();
-        if (attached == null || attached.isWreck() || this.isWreck()) {   // gone, grabbed or destroyed
+        if (attached == null || attached.isWreck() || attached.getHealth() <= 0f || this.isWreck()) {   // gone, grabbed or destroyed
             setAttachedVehicle(null);
             return;
         }
@@ -529,7 +556,7 @@ public class ZumwaltEntity extends WarshipEntity {
     public void pinToPad() {
         if (!hasAttachedVehicle() || this.isWreck()) return;
         VehicleEntity attached = getAttachedVehicle();
-        if (attached == null || attached.isWreck()) return;   // (take-off: the server lets go, then this stops)
+        if (attached == null || attached.isWreck() || attached.getHealth() <= 0f) return;   // (take-off: the server lets go, then this stops)
         // the pad's previous and current positions, so the aircraft interpolates exactly as the
         // ship does between ticks and renders glued to the deck instead of snapping each tick
         Vec3 pad = padPosition(), padO = padPositionO();
@@ -639,7 +666,7 @@ public class ZumwaltEntity extends WarshipEntity {
             dockPathPos = null;
             return;
         }
-        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
+        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID), true);
         if (heli == null || hasAttachedVehicle()) {
             this.entityData.set(DOCKING_UUID, "");
             dockTicks = 0;
@@ -711,7 +738,7 @@ public class ZumwaltEntity extends WarshipEntity {
      * instead of being corrected by the server.
      */
     public void dockStepClient() {
-        VehicleEntity heli = isDocking() && !hasAttachedVehicle() ? findVehicle(this.entityData.get(DOCKING_UUID)) : null;
+        VehicleEntity heli = isDocking() && !hasAttachedVehicle() ? findVehicle(this.entityData.get(DOCKING_UUID), true) : null;
         // also an empty helicopter (its pilot got out): the client would otherwise run its own
         // physics on it and let it drop, so it follows the same path the server flies it on
         Entity rider = heli == null ? null : heli.getFirstPassenger();
@@ -747,7 +774,7 @@ public class ZumwaltEntity extends WarshipEntity {
     /** Server: a docking helicopter's position from its pilot's client (see dockStepClient). */
     public void acceptDockPosition(Player sender, Vec3 pos, int hold) {
         if (!isDocking() || hasAttachedVehicle() || !Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z)) return;
-        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID));
+        VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID), true);
         if (heli == null || heli.getFirstPassenger() != sender) return;
         Vec3 pad = padPosition();
         // only along a docking path: near the pad, and a few ticks' travel from where it was

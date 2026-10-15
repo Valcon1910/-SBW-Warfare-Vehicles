@@ -638,13 +638,16 @@ def build_tail_gear(Mesh):
 MAIN_DOOR_Z = (2.05, 3.05)
 
 
-def build_main_gear_well(Mesh, side):
+def build_main_gear_well(Mesh, side, front=None):
+    """Box behind a main gear door. ``front``: the door opening's corners (metres; top fore, top aft,
+    foot aft, foot fore) so the rim sits on the hull skin; else a flat opening from HINGE."""
     p = Part(Mesh, "well")
     s, n = bay_frame(side)
-    L = math.dist(HINGE, DOOR_FOOT)
-    a0 = (side * 0.955, 1.26, MAIN_DOOR_Z[0])
-    a1 = (side * 0.955, 1.26, MAIN_DOOR_Z[1])
-    front = [a0, a1, add(a1, mul(s, L)), add(a0, mul(s, L))]
+    if front is None:
+        L = math.dist(HINGE, DOOR_FOOT)
+        a0 = (side * 0.955, 1.26, MAIN_DOOR_Z[0])
+        a1 = (side * 0.955, 1.26, MAIN_DOOR_Z[1])
+        front = [a0, a1, add(a1, mul(s, L)), add(a0, mul(s, L))]
     back = [add(q, mul(n, 0.40)) for q in front]
     centre = mul(add(add(back[0], back[2]), add(front[0], front[2])), 0.25)
     for i in range(4):

@@ -316,6 +316,15 @@ def hull_patch(panels, d0, d1, side):
     return m
 
 
+def main_well_rim(side):
+    """Corners (metres) of the main gear door's opening in the hull skin, for the well's rim."""
+    panel, t0, t1 = MAIN_DOOR_PANELS[0]
+    d0, d1 = pt.MAIN_DOOR_Z
+    pts = [hull_point(d0, panel, t1, side), hull_point(d1, panel, t1, side),
+           hull_point(d1, panel, t0, side), hull_point(d0, panel, t0, side)]
+    return [(x / PX, y / PX, z / PX + pt.ROTOR_STATION) for x, y, z in pts]
+
+
 def door_hinge(panels, d0, d1, side):
     """Metric hinge point on the door's top edge (bone pivot; the hinge axis runs along z)."""
     panel, _, t1 = panels[-1]
@@ -523,8 +532,8 @@ def build():
         bone("body_gunFairing", "body", mesh=pt.build_gun_fairing(M)),
         bone("body_bayWellL", "body", mesh=pt.build_bay_well(M, 1)),
         bone("body_bayWellR", "body", mesh=pt.build_bay_well(M, -1)),
-        bone("body_gearWellL", "body", mesh=pt.build_main_gear_well(M, 1)),
-        bone("body_gearWellR", "body", mesh=pt.build_main_gear_well(M, -1)),
+        bone("body_gearWellL", "body", mesh=pt.build_main_gear_well(M, 1, main_well_rim(1))),
+        bone("body_gearWellR", "body", mesh=pt.build_main_gear_well(M, -1, main_well_rim(-1))),
         bone("body_gearWellT", "body", mesh=pt.build_tail_gear_well(M, keel_at)),
         # Cockpit (stage 4): tub, seats, controls, panels; MFD screens are cubes for the emissive pass
         bone("cockpit", "root", mesh=ck.build_tub(M, shoulder_at)),
