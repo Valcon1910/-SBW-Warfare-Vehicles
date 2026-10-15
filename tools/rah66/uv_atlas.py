@@ -54,7 +54,8 @@ class Chart:
 
 
 class Atlas:
-    def __init__(self, width, height, density, metric=None, painted=None, align=False, level_walls=False):
+    def __init__(self, width, height, density, metric=None, painted=None, align=False, level_walls=False,
+                 pins=None):
         """``metric`` maps a geo-px position to the painter's metre frame (x side, y up, z aft);
         ``painted`` is the set of materials that get their own painted charts; ``align`` puts
         every chart's texels on one world grid, so lines painted across coplanar charts meet
@@ -70,6 +71,9 @@ class Atlas:
         self._meshes = []          # (mesh, [(chart, poly index list)])
         self._cubes = []           # (bone, cube)
         self.screens = {}          # art name -> Chart for MFD screen faces
+        # bone -> [(x, y, w, h)] per painted chart of that bone (in creation order): those charts
+        # keep exactly these cells, the rest are packed around them (see pin_layout)
+        self.pins = pins or {}
 
     # ── charts ────────────────────────────────────────────────────────────────
     def solid_chart(self, mat):
@@ -203,6 +207,52 @@ class Atlas:
         return self.screens[art]
 
     # ── packing ───────────────────────────────────────────────────────────────
+    def pin_layout(self, bones):
+        """The packed cells of the painted charts of ``bones``, for ``pins`` of a later build."""
+        out = {}
+        for c in self.charts:
+            if not c.solid and c.bone in bones:
+                out.setdefault(c.bone, []).append([c.x, c.y, c.w, c.h])
+            elif c.solid and c in self.solid.values():     # shared solid cells (small slivers use them)
+                out["solid:" + c.mat] = [[c.x, c.y, c.w, c.h]]
+        return out
+
+    def _pack_around_pins(self):
+        """Pinned charts keep their cells; every other chart goes to the first free spot
+        (top-down, left-right) of an occupancy grid, largest first."""
+        import numpy as np
+        g = 2                                          # grid cell, texels
+        gw, gh = self.W // g, self.H // g
+        occ = np.zeros((gh, gw), dtype=np.int32)
+        seen = {}
+        free = []
+        for c in self.charts:
+            key = c.bone if not c.solid else ("solid:" + c.mat if c in self.solid.values() else None)
+            cells = self.pins.get(key)
+            if cells is None:
+                free.append(c)
+                continue
+            i = seen.get(key, 0)
+            seen[key] = i + 1
+            if i >= len(cells) or cells[i][2:] != [c.w, c.h]:
+                raise RuntimeError(f"pinned charts of {key} changed shape; re-pin")
+            c.x, c.y = cells[i][0], cells[i][1]
+            occ[c.y // g:-(-(c.y + c.h) // g), c.x // g:-(-(c.x + c.w) // g)] = 1
+        for bone, cells in self.pins.items():
+            if not bone.startswith("solid:") and seen.get(bone, 0) != len(cells):
+                raise RuntimeError(f"pinned charts of {bone} changed count; re-pin")
+        for c in sorted(free, key=lambda c: (-c.h * c.w, -c.h)):
+            cw, ch = -(-c.w // g), -(-c.h // g)
+            ii = np.zeros((gh + 1, gw + 1), dtype=np.int32)
+            ii[1:, 1:] = occ.cumsum(0).cumsum(1)
+            area = ii[ch:, cw:] - ii[:-ch, cw:] - ii[ch:, :-cw] + ii[:-ch, :-cw]
+            spots = np.argwhere(area == 0)
+            if not len(spots):
+                raise RuntimeError("atlas overflow: no room left around the pinned charts")
+            yy, xx = spots[0]
+            c.x, c.y = int(xx) * g, int(yy) * g
+            occ[yy:yy + ch, xx:xx + cw] = 1
+
     def pack(self):
         # cube materials need their cells before packing
         cube_mats = []
@@ -216,17 +266,20 @@ class Atlas:
             else:
                 cube_mats.append((mat, self.solid_chart(mat)))
 
-        order = sorted(self.charts, key=lambda c: (-c.h, -c.w))
-        x = y = shelf = 0
-        for c in order:
-            if x + c.w > self.W:
-                x, y, shelf = 0, y + shelf, 0
-            c.x, c.y = x, y
-            x += c.w
-            shelf = max(shelf, c.h)
-        used_h = y + shelf
-        if used_h > self.H:
-            raise RuntimeError(f"atlas overflow: needs {used_h} of {self.H} rows; lower the texel density")
+        if self.pins:
+            self._pack_around_pins()
+        else:
+            order = sorted(self.charts, key=lambda c: (-c.h, -c.w))
+            x = y = shelf = 0
+            for c in order:
+                if x + c.w > self.W:
+                    x, y, shelf = 0, y + shelf, 0
+                c.x, c.y = x, y
+                x += c.w
+                shelf = max(shelf, c.h)
+            used_h = y + shelf
+            if used_h > self.H:
+                raise RuntimeError(f"atlas overflow: needs {used_h} of {self.H} rows; lower the texel density")
         self.fill = sum(c.w * c.h for c in self.charts) / float(self.W * self.H)
 
         # write mesh UVs (Bedrock poly_mesh v runs bottom-up)

@@ -234,17 +234,17 @@ def inline_lists(text):
 def main():
     data = json.load(open(DATA))
     # hit / interaction boxes over the whole ship, so right-clicking any part boards it
-    tower = []
-    for y0, y1 in ((0.0, z.HANGAR_H), (z.HANGAR_H, z.TOWER_H)):
-        ym = (y0 + y1) / 2
-        d_f = z.DH_FRONT + z.TOWER_FRONT_RAKE * ym / z.TOWER_H
-        d_a = z.TOWER_AFT if y1 <= z.HANGAR_H else z.TOWER_AFT - z.TOWER_AFT_RAKE / 2
-        tower.append(box(d_f, d_a, DECK + y0, DECK + y1, z.dh_half_w(ym, z.DH_FRONT + 20.0)))
+    # deckhouse: the lower tier (with the hangar) and the upper tier, each boxed at mid-height
+    lo_m, up_m = z.BAND_H / 2, (z.BAND_H + z.TOWER_H) / 2
+    tower = [
+        box(z.tower_d_front(lo_m), z.DH_AFT - lo_m * z.HANGAR_AFT, DECK, DECK + z.BAND_H, z.dh_half_w(lo_m)),
+        box(z.tower_d_front(up_m), z.TOWER_AFT - (up_m - z.BAND_H) * z.UPPER_AFT, DECK + z.BAND_H,
+            DECK + z.TOWER_H, z.dh_half_w(up_m)),
+    ]
     data["OBB"] = [
         box(z.STEM_DECK_D, z.LENGTH, -z.DRAFT, DECK, z.BEAM / 2 - 0.4),                  # hull
         box(0.0, z.STEM_DECK_D, -z.DRAFT * 0.8, DECK, 3.5),                             # bow
-        *tower,                                                                          # tower
-        box(z.TOWER_AFT, z.DH_AFT, DECK, DECK + z.HANGAR_H, z.dh_half_w(4.5, z.DH_AFT)), # hangar
+        *tower,                                                                          # deckhouse
         box(z.MAST_D - 3.2, z.MAST_D + 3.2, DECK + z.TOWER_H, DECK + z.TOWER_H + 8.0, 1.5),               # mast
         box(z.AGS_D - 5.0, z.AGS_D + 5.4, DECK, DECK + 4.0, 2.8),                       # gun 1
         box(z.AGS2_D - 5.0, z.AGS2_D + 5.4, DECK, DECK + 4.0, 2.8),                     # gun 2

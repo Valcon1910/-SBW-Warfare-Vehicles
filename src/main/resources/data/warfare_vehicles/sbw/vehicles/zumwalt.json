@@ -12,20 +12,16 @@
       "Position": [0.0, 0.793, 58.333]
     },
     {
-      "Size": [6.672, 3.0, 13.377],
-      "Position": [0.0, 8.867, -8.623]
+      "Size": [6.919, 1.6, 18.645],
+      "Position": [0.0, 7.467, -12.74]
     },
     {
-      "Size": [5.555, 3.333, 10.377],
-      "Position": [0.0, 15.2, -8.956]
-    },
-    {
-      "Size": [6.672, 3.0, 4.833],
-      "Position": [0.0, 8.867, -26.833]
+      "Size": [4.968, 4.733, 9.522],
+      "Position": [0.0, 13.8, -6.755]
     },
     {
       "Size": [1.0, 2.667, 2.133],
-      "Position": [0.0, 21.2, -12.333]
+      "Position": [0.0, 21.2, -9.667]
     },
     {
       "Size": [1.867, 1.333, 3.467],
@@ -114,11 +110,11 @@
     {
       "__comment": "Gunner Back Left - port Mk 46 30 mm mount on the hangar roof",
       "Transform": "Vehicle",
-      "Position": [3.6, 12.0, -29.333],
+      "Position": [3.6, 9.2, -29.333],
       "CameraPos": {
         "Transform": "Vehicle",
         "UseFixedCameraPos": true,
-        "Position": [3.6, 15.2, -31.333]
+        "Position": [3.6, 12.4, -31.333]
       },
       "HidePassenger": true,
       "IsEnclosed": true,
@@ -137,11 +133,11 @@
     {
       "__comment": "Gunner Back Right - starboard Mk 46 30 mm mount on the hangar roof",
       "Transform": "Vehicle",
-      "Position": [-3.6, 12.0, -29.333],
+      "Position": [-3.6, 9.2, -29.333],
       "CameraPos": {
         "Transform": "Vehicle",
         "UseFixedCameraPos": true,
-        "Position": [-3.6, 15.2, -31.333]
+        "Position": [-3.6, 12.4, -31.333]
       },
       "HidePassenger": true,
       "IsEnclosed": true,
@@ -593,7 +589,7 @@
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [
-          [3.6, 13.967, -29.333]
+          [3.6, 11.167, -29.333]
         ],
         "Directions": [
           "Passenger"
@@ -646,7 +642,7 @@
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [
-          [-3.6, 13.967, -29.333]
+          [-3.6, 11.167, -29.333]
         ],
         "Directions": [
           "Passenger"

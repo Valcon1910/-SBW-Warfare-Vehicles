@@ -27,6 +27,10 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 ### Changes
 - The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
 - Right-clicking anywhere on either ship's hull boards it.
+- Zumwalt deckhouse rebuilt to match the real ship: two tiers with every face leaning in (no vertical walls).
+  - A lower block flush with the hull's tumblehome runs aft into the hangar. Above the band line sits a narrower upper block with a raked front, chamfered corners and a flat roof carrying the mast.
+  - The three SPY-3 arrays (forward, port aft, starboard aft) are flat panels set flush into the upper faces.
+  - The hangar is lower, as on the real ship, so the two Mk 46 mounts on its aft corners sit lower too.
 - Silenced the deprecation warning when building VlsMissileEntity.
 
 ## 1.0.1

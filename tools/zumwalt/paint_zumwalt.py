@@ -258,12 +258,12 @@ def deckhouse(g):
     above = y - bz.DECK_H
     # bridge windows: a row of separate framed panes high on the front face that carries on
     # round the corners onto the sides; s runs round the tower from the centreline
-    half = bz.dh_half_w(17.0, bz.tower_d_front(17.0)) + bz.TOWER_LIP      # front face half-width
+    half = bz.dh_half_w(17.0)      # front face half-width
     s_round = None
     if n[2] < -0.3:
         s_round = np.abs(x)
     elif abs(n[0]) > 0.6:
-        lead = z - (bz.DH_FRONT + bz.TOWER_FRONT_RAKE * above / bz.TOWER_H - bz.TOWER_LIP)
+        lead = z - np.where(above <= bz.BAND_H, bz.DH_FRONT + above * bz.LOWER_FRONT, bz.upper_d_front(above))
         s_round = half + np.maximum(lead, 0) + np.where(lead < 0, 99.0, 0.0)
     if s_round is not None:
         col, lines = bridge_windows(g, col, lines, s_round, above, half)
