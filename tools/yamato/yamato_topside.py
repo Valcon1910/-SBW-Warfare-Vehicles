@@ -296,18 +296,50 @@ def deckhouse():
     return m
 
 
+def tower_plan(xf, xa, hw, out=0.0, n=24):
+    """Plan of the tower bridge at one level: a rounded (elliptical) face toward the bow and a
+    squarer back, ``out`` metres larger all round (for platform lips and the bridge house)."""
+    df, da = xd(xf) - out, xd(xa) + out
+    hw += out
+    lf = min(hw, (da - df) * 0.45)                 # depth of the rounded face
+    dc = df + lf
+    pts = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        u, v = math.cos(a), math.sin(a)
+        if u >= 0:                                 # bow half: ellipse
+            pts.append((dc - lf * u, hw * v))
+        else:                                      # back half: squared-off (superellipse)
+            pts.append((dc + (da - dc) * abs(u) ** 0.35, hw * math.copysign(abs(v) ** 0.35, v)))
+    return pts
+
+
 def tower():
-    """Tower bridge: tiers measured on the profile (heights) and plan (widths)."""
+    """Tower bridge (1945): a tall tower tapering upward with a rounded face, from the profile
+    (heights) and plan (widths): open bridges with overhanging platform lips, the wide wing
+    bridge, the enclosed compass bridge, and the director platform on top."""
     m = Mesh()
-    tiers = [  # (fwd x, aft x, h0, h1, half width, corner r)
-        (2124, 1924, 17.0, 18.6, 8.9, 3.0),
-        (2103, 1924, 18.6, 26.4, 6.5, 2.4),
-        (2079, 1924, 26.4, 28.0, 5.6, 2.2),
-        (2049, 1924, 28.0, 34.1, 5.0, 2.0),
-    ]
-    for xf, xa, h0, h1, hw, r in tiers:
-        df, da = xd(xf), xd(xa)
-        prism(m, rrect((df + da) / 2, 0.0, (da - df) / 2, hw, r, 2), h0, h1)
+    d0f, d0a = xd(2124), xd(1924)
+    prism(m, rrect((d0f + d0a) / 2, 0.0, (d0a - d0f) / 2, 8.9, 3.0, 2), 17.0, 18.6)   # base level
+    core = [  # (h, fwd x, aft x, half width): the tower narrows and its face draws back as it rises
+        (18.6, 2103, 1924, 6.5), (23.0, 2094, 1926, 5.9), (26.4, 2084, 1928, 5.3),
+        (31.0, 2062, 1934, 4.6), (34.1, 2052, 1940, 4.2)]
+    rings = [tower_plan(xf, xa, hw) for _, xf, xa, hw in core]
+    for k in range(len(core) - 1):
+        prism(m, rings[k], core[k][0], core[k + 1][0], top=rings[k + 1], caps=(False, False))
+
+    def slab(h0, h1, level, out):
+        _, xf, xa, hw = level
+        prism(m, tower_plan(xf, xa, hw, out), h0, h1, caps=(True, True))
+
+    slab(23.0, 23.3, core[1], 0.7)                         # lower bridge platform (shades its windows)
+    wf, wa = xd(2090), xd(2010)                             # wing bridge: open wings out to the sides
+    prism(m, rrect((wf + wa) / 2, 0.0, (wa - wf) / 2, 8.2, 1.2, 2), 26.1, 26.4, caps=(True, True))
+    bridge = (26.4, 2088, 1930, 5.3)                        # enclosed compass bridge, bulging forward
+    prism(m, tower_plan(2088, 1930, 5.3, 0.5), 26.4, 28.0, caps=(False, False))
+    slab(28.0, 28.3, bridge, 0.8)                           # its roof, overhanging
+    slab(31.0, 31.25, core[3], 0.5)                         # upper platform lip
+    slab(33.8, 34.1, core[4], 1.0)                          # director platform
     return m
 
 

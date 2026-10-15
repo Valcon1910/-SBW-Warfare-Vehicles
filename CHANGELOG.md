@@ -28,6 +28,15 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
 - Right-clicking anywhere on either ship's hull boards it.
 - The Yamato crate now shows a picture of the ship, like the Zumwalt's.
+- Yamato: rebuilt tower bridge (tapering tower with a rounded face, wing bridge, enclosed compass bridge and platform lips).
+- Yamato: the kill feed shows the gun that fired (main, secondary or 25 mm AA).
+- Yamato: no firing sound when no gun can bear or fire clear of the ship.
+- Yamato: the 12.7 cm AA (seat 3) locks 30% slower; the 25 mm AA (seat 4) overheats after about 15 s of continuous fire.
+- Yamato: camera pivot raised above the tower so the crosshair isn't on it.
+- Zumwalt: the bow sonar dome is now a faired, rounded forefoot.
+- Zumwalt: vehicles that stop on the helipad are anchored to it; destroyed ones are released and fall.
+- Zumwalt: Tomahawks pull up gradually instead of snapping upward near their ship.
+- RAH-66: the main gear well no longer pokes through the closed gear doors.
 - Recipes: the Zumwalt now takes 5 large battery packs (instead of 20 medium); the Yamato takes 10 large battery packs (instead of 32 medium) and 8 heavy armament modules (instead of 12).
 - Zumwalt deckhouse rebuilt to match the real ship.
   - The tower is a frustum standing on the deck. Every face (front, back, both sides and a wide chamfer facet at each front corner, reaching out to the hull side at the deck) is one flat plate leaning in all the way from the deck to the roof. The aft corners are square, as on the real ship.
