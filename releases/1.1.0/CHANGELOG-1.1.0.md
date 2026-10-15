@@ -20,29 +20,25 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The anti-aircraft seats lock on like SBW's CIWS: hold the seek key on a target until it locks, and the guns lead it. They use SBW's CIWS crosshair, zoom sight and a HUD with bearing, elevation and range.
   - Guns only fire from mounts that can bear on the target and won't hit the ship; if none can, nothing fires. Barrels recoil and smoke, and the kill feed shows which gun scored the kill.
 
-### Changes
-- Zumwalt: Stealth Mode for the driver (seat 1) on the flare key: 60 s during which seekers and radars can't find the ship and homing missiles lose it, then 400 s to recharge.
-- Zumwalt: right-clicking anywhere on the hull boards it; right-clicking a vehicle parked on the deck boards that vehicle instead.
-- Zumwalt: vehicles that stop on the helipad are anchored to it; destroyed ones are released and fall.
-- Zumwalt: the RAH-66 lowers its gear anywhere within 7 blocks sideways and 8 blocks above the helipad and keeps it down there; an anchored helicopter is let go only once its rotors make enough lift to rise off the pad.
-- Zumwalt: Tomahawks pull up gradually instead of snapping upward near their ship.
-- Zumwalt: recipe now takes 64 steel blocks (instead of 124) and 5 large battery packs (instead of 20 medium).
-- Zumwalt deckhouse rebuilt to match the real ship.
-  - The tower is a frustum standing on the deck. Every face (front, back, both sides and a wide chamfer facet at each front corner, reaching out to the hull side at the deck) is one flat plate leaning in all the way from the deck to the roof. The aft corners are square, as on the real ship.
-  - The roof is flat, with its front corners cut by the chamfers, and carries the mast, antennas and low equipment boxes toward the front.
-  - Behind the tower sits a separate, lower hangar block with its own leaning sides, chamfered aft corners and sloped aft face. The Mk 46 mounts sit on its flat roof.
-  - The forward SPY-3 array is a flat panel set flush into the front face.
-  - The bow sonar dome is now a faired, rounded forefoot.
-- Zumwalt retextured everywhere except the main deck, which is unchanged.
-  - Light haze grey painted steel, with fine grain, a slight tone change from plate to plate and very faint plate seams.
-  - Upward faces and the upper edges of each facet are lighter, and the waterline and corners darker, so the facets read clearly. No doors, rust or dirt.
-  - A row of straight, framed bridge windows runs across the front of the tower.
-  - Red anti-fouling and a black boot-top below the waterline, the "1000" hull number on both bow sides, and bronze propellers.
-- Zumwalt helipad repainted like the real flight deck.
-  - Dark non-skid with a grid of tie-down points, lighter deck-edge strips with red edge lights, and a white border.
-  - A solid centreline, the landing circle with its centre spot toward the hangar end, and two dashed athwartships lines.
-  - Helicopters now dock on the new circle, 7 m further forward than before.
-- Radar scopes (RAH-66 and Zumwalt) redrawn: smooth rings and bearing ticks, a fading sweep, a heading mark, and contacts shown with SBW's vehicle category symbols (helicopter, plane, ship...). The Zumwalt's sweeps twice as fast as the RAH-66's.
-- RAH-66: the main gear well no longer pokes through the closed gear doors.
-- RAH-66: the stub wings now join the fuselage (there was a gap at the root).
-- RAH-66: Hydra rockets leave the pod slowly and accelerate to full speed, so they are seen coming out of the pod.
+### Zumwalt
+- Stealth Mode: the driver (seat 1) presses the flare key to hide the ship for 60 s. Seekers and radars can't find or lock onto it, missiles already chasing it lose track, and it disappears from other ships' and helicopters' radar screens. It recharges for 400 s afterwards; the driver's HUD shows READY, ACTIVE or RELOADING with a countdown.
+- Boarding: right-click anywhere on the hull to board the ship; right-click a vehicle parked on the deck to board that vehicle instead.
+- Helipad:
+  - Any vehicle that stops on the helipad with its engine off is anchored to it and rides along with the ship. Ground vehicles are released when they start their engine; destroyed vehicles are released and fall.
+  - A helicopter's landing gear comes down anywhere within 7 blocks of the pad and up to 8 blocks above it, and stays down there.
+  - An anchored helicopter can spin its rotors up on the pad and is only released once it has enough lift to rise off it.
+- Tomahawks launched from the ship climb away from it smoothly instead of jerking upward.
+- Cheaper to build: 64 steel blocks (instead of 124) and 5 large battery packs (instead of 20 medium).
+- New look:
+  - Rebuilt deckhouse: a leaning, angled tower with a flat roof carrying the mast and antennas, a lower hangar block behind it, and a smoother bow below the waterline.
+  - Retextured in light grey painted steel with subtle plate detail, bridge windows, the "1000" hull number on the bow, a red underside and bronze propellers. The main deck is unchanged.
+  - Repainted helipad with a landing circle, deck lines and edge lights; helicopters now dock on the new circle, a few blocks further forward.
+
+### RAH-66 Comanche
+- Hydra rockets now launch slowly out of the pod and speed up, so you can see them leave it.
+- The stub wings are now attached to the fuselage (there was a visible gap).
+- The landing gear well no longer shows through the closed gear doors.
+
+### Radar
+- Both radar screens (RAH-66 and Zumwalt) are redesigned: a smooth round scope with range rings, bearing ticks, a heading mark and a fading sweep. Contacts show SBW's vehicle category symbols (helicopter, plane, ship...) instead of boxes, glowing red for aircraft and amber for ships.
+- The Zumwalt's radar sweeps twice as fast as the RAH-66's.
