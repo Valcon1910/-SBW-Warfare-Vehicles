@@ -165,8 +165,10 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         }
         if (f.wander() > 0) heading = jitter(heading, f.wander());
         if (crossesParent(this.position().add(heading.scale(Math.max(speed * 4, 8))))) {
-            // about to fly into its own ship: pull straight away from it, up and off the hull
-            heading = dir(new Vec3(heading.x * 0.3, 1.0, heading.z * 0.3));
+            // about to fly into its own ship: pull up and off the hull, at a turn rate rather than
+            // in one snap (a snap straight up, then back on course, looked like a glitch)
+            heading = turnToward(heading, dir(new Vec3(heading.x * 0.3, 1.0, heading.z * 0.3)),
+                    Math.max(f.turnDeg(), TERMINAL_TURN_DEG));
         }
         this.setDeltaMovement(heading.scale(speed));
     }

@@ -190,7 +190,7 @@ public class YamatoEntity extends WarshipEntity {
     }
 
     /** Point above the middle of the ship that every seat's camera orbits (blocks above the origin). */
-    private static final double ORBIT_HEIGHT = 25.0;
+    private static final double ORBIT_HEIGHT = 32.0;   // clear above the tower top (~26), so the crosshair isn't on it
     /** How far the camera stands off that point, along the gunner's line of sight. */
     private static final double ORBIT_DISTANCE = 100.0;
 
@@ -243,6 +243,26 @@ public class YamatoEntity extends WarshipEntity {
     /** Ticks a fired barrel takes to run out again. */
     private static final float RECOIL_TICKS = 20f;
 
+    // ── Kill feed icon (client) ─────────────────────────────────────────────
+
+    private static final ResourceLocation ICON_MAIN = icon("yamato_main");
+    private static final ResourceLocation ICON_SECONDARY = icon("yamato_secondary");
+    private static final ResourceLocation ICON_AA = icon("yamato_aa");
+
+    /** The weapon of the barrel this client last saw fire (the kill feed shows its gun). */
+    private String lastFiredWeapon = "Main";
+
+    private static ResourceLocation icon(String name) {
+        return ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/weapon/" + name + ".png");
+    }
+
+    /** SBW's kill feed shows a vehicle kill with this icon: the gun that last fired. */
+    @Override
+    public ResourceLocation getVehicleIcon() {
+        if (lastFiredWeapon.startsWith("Aa")) return ICON_AA;
+        return lastFiredWeapon.equals("Secondary") ? ICON_SECONDARY : ICON_MAIN;
+    }
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
@@ -254,6 +274,7 @@ public class YamatoEntity extends WarshipEntity {
             int i = (v >> 2) & 0x7F, b = v & 3;
             if (i >= recoil.length || b >= recoil[i].length) return;
             recoil[i][b] = RECOIL_TICKS;
+            lastFiredWeapon = mounts()[i].weapon();
             muzzleSmoke(i, b);
             return;
         }
