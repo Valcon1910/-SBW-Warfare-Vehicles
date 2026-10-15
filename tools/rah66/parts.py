@@ -546,7 +546,11 @@ def build_efams(Mesh, side):
     tip_h = root_h - (EFAMS_TIP_W - root_w) * math.tan(EFAMS_ANHEDRAL)
     rz0, rz1 = 4.85, 5.85
     tz0, tz1 = 5.05, 5.70
-    pts = [(side * root_w, root_h, rz0), (side * root_w, root_h, rz1),
+    # the root runs on into the fuselage (whose shoulder is ~0.64 m out at this height), so the
+    # wing meets the skin with no gap; same anhedral plane, so pylons and rounds don't move
+    in_w = 0.58
+    in_h = root_h + (root_w - in_w) * math.tan(EFAMS_ANHEDRAL)
+    pts = [(side * in_w, in_h, rz0), (side * in_w, in_h, rz1),
            (side * EFAMS_TIP_W, tip_h, tz1), (side * EFAMS_TIP_W, tip_h, tz0)]
     p.plate([add(q, (0, -EFAMS_T / 2, 0)) for q in pts], (0, 1, 0), EFAMS_T)
     # Stinger pylon and launcher rail beam
