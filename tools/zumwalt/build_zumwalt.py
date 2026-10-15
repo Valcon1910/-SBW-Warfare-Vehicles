@@ -297,7 +297,7 @@ TOWER_H = 19.0                    # tower roof above the deck
 BAND_H = 5.2                      # the seam above the deck (front photo: ~27 % of the height)
 HANGAR_H = BAND_H                 # the hangar is the lower section's aft part
 TOWER_AFT = 122.0                 # the upper part's aft face meets the hangar roof here
-BASE_INSET = 0.65                 # deck walkway left outboard of the deckhouse (front photo)
+BASE_INSET = 0.0                  # the deckhouse walls rise straight off the hull sides at the deck edge
 ROOF_HALF_W = 4.0                 # roof half-width (photos: the roof is ~40 % of the base, ~45 % of the seam)
 # slopes from vertical
 LOWER_SIDE = math.tan(math.radians(16.0))    # lower section sides and hangar walls

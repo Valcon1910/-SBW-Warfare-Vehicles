@@ -258,21 +258,27 @@ WIN_PITCH, WIN_W = 1.5, 1.05     # pane spacing / width along the face
 
 
 def bridge_windows(g, col, above):
-    """Separate bridge windows across the upper front face and round its front corner facets,
-    just above the seam: dark glass grading to a sky reflection at the top, a thin dark frame."""
-    x, z = g.x, g.z
-    # distance round the front from the centreline: |x| on the front face, plus the run aft on
-    # the corner facets, so the row carries on round the corners with an even pitch
-    s_round = np.abs(x) + np.maximum(0.0, z - bz.upper_d_front(above)) * 1.414
-    k = np.floor(s_round / WIN_PITCH)
-    off = s_round - k * WIN_PITCH - (WIN_PITCH - WIN_W) / 2
-    pane = (above > WIN_Y0) & (above < WIN_Y1) & (off > 0) & (off < WIN_W)
+    """Separate bridge windows across the upper front face and its front corner facets, just
+    above the seam: straight rectangles laid out on the facet's own texel grid (columns along
+    the level u axis, rows by height), dark glass grading to a sky reflection, a thin frame."""
+    pitch, width = int(round(WIN_PITCH * g.D)), int(round(WIN_W * g.D))
+    s_tex = np.floor(g.s * g.D).astype(np.int64)            # world-aligned texel column
+    col_in = (s_tex % pitch) < width
+    row = (above > WIN_Y0) & (above < WIN_Y1)
+    # whole panes only: drop the ones the facet's edges would cut
+    k = s_tex // pitch
+    whole = np.zeros(k.shape, bool)
+    for kk in np.unique(k[row]):
+        cols = (k == kk) & row & col_in
+        if cols.any() and (cols.sum(axis=1).max() >= width) and (g.edge_distance()[cols].min() > 0.12):
+            whole |= cols
+    pane = whole
     frac = np.clip((above - WIN_Y0) / (WIN_Y1 - WIN_Y0), 0, 1)
     glass = GLASS + (GLASS_SKY - GLASS) * (frac ** 1.8)[..., None]
     col[pane] = glass[pane]
     rim = 1.0 / bz.TEXELS_PER_M
-    inner = pane & (off > rim) & (off < WIN_W - rim) & (above > WIN_Y0 + rim) & (above < WIN_Y1 - rim)
-    col[pane & ~inner] = SHIP_GREY * 0.55
+    edge = (s_tex % pitch == 0) | (s_tex % pitch == width - 1) | (above < WIN_Y0 + rim) | (above > WIN_Y1 - rim)
+    col[pane & edge] = SHIP_GREY * 0.55
     return col
 
 
