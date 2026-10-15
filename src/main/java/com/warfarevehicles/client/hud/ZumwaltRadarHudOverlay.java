@@ -23,7 +23,7 @@ public class ZumwaltRadarHudOverlay {
     private static final float RADAR_RADIUS = 44f;
     private static final float MARGIN = 12f;
     private static final float RADAR_RANGE = 500f;
-    private static final float SWEEP_SPEED = 50f;
+    private static final float SWEEP_SPEED = 140f;     // twice the RAH-66's (70)
     private static final long BLIP_FADE_MS = 5000;
 
     /** Vehicle types the Zumwalt's radar picks up. */

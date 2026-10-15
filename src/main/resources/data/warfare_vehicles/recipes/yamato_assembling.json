@@ -2,7 +2,7 @@
   "type": "superbwarfare:vehicle_assembling",
   "category": "water",
   "inputs": [
-    "192 superbwarfare:steel_block",
+    "128 superbwarfare:steel_block",
     "4 superbwarfare:large_propeller",
     "8 superbwarfare:heavy_armament_module",
     "10 superbwarfare:large_battery_pack",
