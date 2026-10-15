@@ -123,7 +123,7 @@
       "AvailableFireModes": "Auto",
       "Magazine": 38,
       "EmptyReloadTime": 200,
-      "Projectile": "superbwarfare:small_rocket",
+      "Projectile": "warfare_vehicles:hydra_rocket",
       "Spread": 0.2,
       "Name": "weapon.warfare_vehicles.70mm_hydra_rocket",
       "RPM": 420,

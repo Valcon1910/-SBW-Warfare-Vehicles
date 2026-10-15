@@ -83,6 +83,8 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.YAMATO.get(), com.warfarevehicles.client.renderer.YamatoRenderer::new);
             event.registerEntityRenderer(ModEntities.AA_SHELL.get(),
                     com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer::new);
+            event.registerEntityRenderer(ModEntities.HYDRA_ROCKET.get(),
+                    com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer::new);
             // Missiles
             event.registerEntityRenderer(ModEntities.RIM_162.get(), Rim162MissileRenderer::new);
             event.registerEntityRenderer(ModEntities.TOMAHAWK.get(), TomahawkMissileRenderer::new);

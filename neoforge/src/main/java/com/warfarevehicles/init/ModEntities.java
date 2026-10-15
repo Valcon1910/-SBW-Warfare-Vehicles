@@ -6,6 +6,7 @@ import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.YamatoEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import com.warfarevehicles.entity.projectile.AaShellEntity;
+import com.warfarevehicles.entity.projectile.HydraRocketEntity;
 import com.warfarevehicles.entity.projectile.CpsMissileEntity;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
@@ -59,6 +60,15 @@ public class ModEntities {
                             .clientTrackingRange(16)
                             .updateInterval(1)
                             .build("aa_shell"));
+
+    /** RAH-66 Hydra rocket: SBW's small rocket that accelerates out of the pod. */
+    public static final DeferredHolder<EntityType<?>, EntityType<HydraRocketEntity>> HYDRA_ROCKET =
+            ENTITY_TYPES.register("hydra_rocket", () ->
+                    EntityType.Builder.<HydraRocketEntity>of(HydraRocketEntity::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("hydra_rocket"));
 
     // ── Missiles ────────────────────────────────────────────────────────────
 

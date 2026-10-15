@@ -48,6 +48,7 @@
   "entity.warfare_vehicles.yamato": "Yamato-Class Battleship",
   "info.warfare_vehicles.yamato": "IJN Yamato as of April 1945: nine 46 cm guns in three triple turrets, 15.5 cm secondaries and a dense anti-aircraft battery of 12.7 cm and 25 mm guns.",
   "entity.warfare_vehicles.aa_shell": "Anti-Aircraft Shell",
+  "entity.warfare_vehicles.hydra_rocket": "70 mm Hydra Rocket",
   "weapon.warfare_vehicles.type94_46cm": "46cm Type 94 (AP)",
   "weapon.warfare_vehicles.type94_46cm_type3": "46cm Type 94 (Type 3 AA)",
   "weapon.warfare_vehicles.type3_155mm": "15.5cm Type 3 (AP)",
