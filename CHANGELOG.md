@@ -28,13 +28,14 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
 - Right-clicking anywhere on either ship's hull boards it.
 - The Yamato crate now shows a picture of the ship, like the Zumwalt's.
-- Yamato: rebuilt tower bridge (tapering tower with a rounded face, wing bridge, enclosed compass bridge and platform lips).
+- Yamato: rebuilt tower bridge (tapering tower with a rounded face, enclosed compass bridge and platform lips).
 - Yamato: the kill feed shows the gun that fired (main, secondary or 25 mm AA).
 - Yamato: no firing sound when no gun can bear or fire clear of the ship.
 - Yamato: the 12.7 cm AA (seat 3) locks 30% slower; the 25 mm AA (seat 4) overheats after about 15 s of continuous fire.
 - Yamato: camera pivot raised above the tower so the crosshair isn't on it.
 - Zumwalt: the bow sonar dome is now a faired, rounded forefoot.
 - Zumwalt: vehicles that stop on the helipad are anchored to it; destroyed ones are released and fall.
+- Zumwalt: right-clicking a vehicle anchored on the helipad boards that vehicle instead of the ship.
 - Zumwalt: the RAH-66 lowers its gear anywhere within 7 blocks sideways and 8 blocks above the helipad and keeps it down there; an anchored helicopter is let go only once its rotors make enough lift to rise off the pad.
 - Zumwalt: Tomahawks pull up gradually instead of snapping upward near their ship.
 - RAH-66: the main gear well no longer pokes through the closed gear doors.

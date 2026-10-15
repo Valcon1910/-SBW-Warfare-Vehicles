@@ -333,8 +333,6 @@ def tower():
         prism(m, tower_plan(xf, xa, hw, out), h0, h1, caps=(True, True))
 
     slab(23.0, 23.3, core[1], 0.7)                         # lower bridge platform (shades its windows)
-    wf, wa = xd(2090), xd(2010)                             # wing bridge: open wings out to the sides
-    prism(m, rrect((wf + wa) / 2, 0.0, (wa - wf) / 2, 6.6, 1.2, 2), 26.1, 26.4, caps=(True, True))
     bridge = (26.4, 2088, 1930, 5.3)                        # enclosed compass bridge, bulging forward
     prism(m, tower_plan(2088, 1930, 5.3, 0.5), 26.4, 28.0, caps=(True, False))
     slab(28.0, 28.3, bridge, 0.8)                           # its roof, overhanging

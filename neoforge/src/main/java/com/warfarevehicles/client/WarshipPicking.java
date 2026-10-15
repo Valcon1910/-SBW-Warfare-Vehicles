@@ -45,6 +45,11 @@ public final class WarshipPicking {
         if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK) {
             best = Math.min(best, eye.distanceToSqr(((BlockHitResult) mc.hitResult).getLocation()));
         }
+        // something the player is looking at in front of the hull (an aircraft anchored on the
+        // pad, a vehicle on deck) gets the click itself, as usual
+        if (mc.hitResult instanceof EntityHitResult hit) {
+            best = Math.min(best, eye.distanceToSqr(hit.getLocation()));
+        }
         WarshipEntity target = null;
         // (the ship's own bounding box is only its small entity box, so search by distance)
         AABB around = player.getBoundingBox().inflate(reach + WarshipEntity.MAX_HALF_LENGTH);
