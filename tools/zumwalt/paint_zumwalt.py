@@ -256,7 +256,7 @@ def flight_deck(g):
     return col
 
 
-WIN_Y0, WIN_Y1 = bz.BAND_H + 0.3, bz.BAND_H + 1.2   # bridge windows: a row just above the seam
+WIN_Y0, WIN_Y1 = 5.4, 6.3        # bridge windows: a row across the front, ~30 % up (photos)
 WIN_PITCH, WIN_W = 1.5, 1.05     # pane spacing / width along the face
 
 

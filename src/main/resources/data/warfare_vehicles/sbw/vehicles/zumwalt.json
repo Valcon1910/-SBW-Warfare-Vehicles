@@ -12,16 +12,16 @@
       "Position": [0.0, 0.793, 58.333]
     },
     {
-      "Size": [6.895, 1.733, 18.503],
-      "Position": [0.0, 7.6, -12.667]
+      "Size": [5.901, 6.333, 10.241],
+      "Position": [0.0, 12.2, -6.467]
     },
     {
-      "Size": [4.628, 4.6, 9.711],
-      "Position": [0.0, 13.933, -6.615]
+      "Size": [5.006, 2.167, 6.765],
+      "Position": [0.0, 8.033, -24.281]
     },
     {
       "Size": [1.0, 2.667, 2.133],
-      "Position": [0.0, 21.2, -9.667]
+      "Position": [0.0, 21.2, -2.0]
     },
     {
       "Size": [1.867, 1.333, 3.467],
@@ -110,11 +110,11 @@
     {
       "__comment": "Gunner Back Left - port Mk 46 30 mm mount on the hangar roof",
       "Transform": "Vehicle",
-      "Position": [3.6, 9.467, -29.0],
+      "Position": [3.267, 8.733, -28.533],
       "CameraPos": {
         "Transform": "Vehicle",
         "UseFixedCameraPos": true,
-        "Position": [3.6, 12.667, -31.0]
+        "Position": [3.267, 11.933, -30.533]
       },
       "HidePassenger": true,
       "IsEnclosed": true,
@@ -133,11 +133,11 @@
     {
       "__comment": "Gunner Back Right - starboard Mk 46 30 mm mount on the hangar roof",
       "Transform": "Vehicle",
-      "Position": [-3.6, 9.467, -29.0],
+      "Position": [-3.267, 8.733, -28.533],
       "CameraPos": {
         "Transform": "Vehicle",
         "UseFixedCameraPos": true,
-        "Position": [-3.6, 12.667, -31.0]
+        "Position": [-3.267, 11.933, -30.533]
       },
       "HidePassenger": true,
       "IsEnclosed": true,
@@ -589,7 +589,7 @@
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [
-          [3.6, 11.433, -29.0]
+          [3.267, 10.7, -28.533]
         ],
         "Directions": [
           "Passenger"
@@ -642,7 +642,7 @@
       "ShootPos": {
         "Transform": "Vehicle",
         "Positions": [
-          [-3.6, 11.433, -29.0]
+          [-3.267, 10.7, -28.533]
         ],
         "Directions": [
           "Passenger"

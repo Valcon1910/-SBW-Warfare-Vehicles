@@ -110,8 +110,8 @@ public class ZumwaltEntity extends WarshipEntity {
     public static final Mount[] MOUNTS = {
             new Mount("Ags1", SEAT_AGS1, 63.0, 8.5, 0.0, 1.4, 2.0, 9.6, ONE_BARREL, 2.5f, 2f, 0f, 150f, -5f, 70f, 0, 0, -1, "move_agsTurret1", "move_agsBarrel1"),
             new Mount("Ags2", SEAT_AGS2, 80.0, 8.5, 0.0, 1.4, 2.0, 9.6, ONE_BARREL, 2.5f, 2f, 0f, 110f, -5f, 70f, 0, 0, -1, "move_agsTurret2", "move_agsBarrel2"),
-            new Mount("Mk46Left", SEAT_MK46_LEFT, 138.5, 16.1, 5.4, 0.9, 0.75, 3.4, ONE_BARREL, 10f, 8f, 180f, 180f, -20f, 70f, 0, 0, -1, "move_mk46L", "move_mk46BarrelL"),
-            new Mount("Mk46Right", SEAT_MK46_RIGHT, 138.5, 16.1, -5.4, 0.9, 0.75, 3.4, ONE_BARREL, 10f, 8f, 180f, 180f, -20f, 70f, 0, 0, -1, "move_mk46R", "move_mk46BarrelR"),
+            new Mount("Mk46Left", SEAT_MK46_LEFT, 137.8, 15.0, 4.9, 0.9, 0.75, 3.4, ONE_BARREL, 10f, 8f, 180f, 180f, -20f, 70f, 0, 0, -1, "move_mk46L", "move_mk46BarrelL"),
+            new Mount("Mk46Right", SEAT_MK46_RIGHT, 137.8, 15.0, -4.9, 0.9, 0.75, 3.4, ONE_BARREL, 10f, 8f, 180f, 180f, -20f, 70f, 0, 0, -1, "move_mk46R", "move_mk46BarrelR"),
     };
 
 

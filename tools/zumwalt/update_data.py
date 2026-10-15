@@ -234,12 +234,12 @@ def inline_lists(text):
 def main():
     data = json.load(open(DATA))
     # hit / interaction boxes over the whole ship, so right-clicking any part boards it
-    # deckhouse: the lower tier (with the hangar) and the upper tier, each boxed at mid-height
-    lo_m, up_m = z.BAND_H / 2, (z.BAND_H + z.TOWER_H) / 2
+    # deckhouse: the tower and the hangar block, each boxed at mid-height
+    ym = z.TOWER_H / 2
     tower = [
-        box(z.tower_d_front(lo_m), z.DH_AFT - lo_m * z.HANGAR_AFT, DECK, DECK + z.BAND_H, z.dh_half_w(lo_m)),
-        box(z.tower_d_front(up_m), z.TOWER_AFT - (up_m - z.BAND_H) * z.UPPER_AFT, DECK + z.BAND_H,
-            DECK + z.TOWER_H, z.dh_half_w(up_m)),
+        box(z.tower_d_front(ym), z.tower_d_back(ym), DECK, DECK + z.TOWER_H, z.dh_half_w(ym)),
+        box(z.TOWER_AFT, z.DH_AFT - z.HANGAR_H / 2 * z.HANGAR_AFT, DECK, DECK + z.HANGAR_H,
+            z.hangar_half_w(z.HANGAR_H / 2)),
     ]
     data["OBB"] = [
         box(z.STEM_DECK_D, z.LENGTH, -z.DRAFT, DECK, z.BEAM / 2 - 0.4),                  # hull

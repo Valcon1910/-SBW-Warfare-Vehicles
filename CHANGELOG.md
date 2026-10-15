@@ -28,15 +28,15 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
 - Right-clicking anywhere on either ship's hull boards it.
 - Recipes: the Zumwalt now takes 5 large battery packs (instead of 20 medium); the Yamato takes 10 large battery packs (instead of 32 medium) and 8 heavy armament modules (instead of 12).
-- Zumwalt deckhouse rebuilt to match the real ship: one faceted block that widens all the way down on every side, with no vertical walls.
-  - A wide flat roof (~40% of the base) carries the mast.
-  - At a seam about a quarter of the way up, the slope eases and the lower section flares out to the deck edge, its walls continuing the hull sides in one flat plane, with chamfered corners. It runs aft into the hangar.
-  - The three SPY-3 arrays (forward, port aft, starboard aft) are flat panels set flush into the upper faces.
-  - The Mk 46 mounts on the hangar's aft corners sit lower, matching the lower hangar.
+- Zumwalt deckhouse rebuilt to match the real ship.
+  - The tower is a frustum standing on the deck. Every face (front, back, both sides and a chamfer at each of the four corners) is one flat plate leaning in all the way from the deck to the roof.
+  - The roof is a flat octagon with the mast, antennas and low equipment boxes toward the front.
+  - Behind the tower sits a separate, lower hangar block with its own leaning sides, chamfered aft corners and sloped aft face. The Mk 46 mounts sit on its flat roof.
+  - The forward SPY-3 array is a flat panel set flush into the front face.
 - Zumwalt retextured everywhere except the main deck, which is unchanged.
   - Light haze grey painted steel, with fine grain, a slight tone change from plate to plate and very faint plate seams.
   - Upward faces and the upper edges of each facet are lighter, and the waterline and corners darker, so the facets read clearly. No doors, rust or dirt.
-  - A row of straight, framed bridge windows runs just above the deckhouse seam.
+  - A row of straight, framed bridge windows runs across the front of the tower.
   - Red anti-fouling and a black boot-top below the waterline, the "1000" hull number on both bow sides, and bronze propellers.
 - Zumwalt helipad repainted like the real flight deck.
   - Dark non-skid with a grid of tie-down points, lighter deck-edge strips with red edge lights, and a white border.
