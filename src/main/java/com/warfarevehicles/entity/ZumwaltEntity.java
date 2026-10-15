@@ -39,6 +39,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
@@ -442,11 +443,20 @@ public class ZumwaltEntity extends WarshipEntity {
     private static final int PARK_SETTLE_TICKS = 20;
     private int parkSettle;
 
+    /** Zumwalts within docking reach of ``heli``, from the level's warship list (no entity search). */
+    private static List<ZumwaltEntity> shipsNear(Entity heli) {
+        AABB reach = heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70);
+        List<ZumwaltEntity> out = new ArrayList<>(1);
+        for (WarshipEntity w : WarshipCollision.ships(heli.level())) {
+            if (w instanceof ZumwaltEntity ship && !ship.isRemoved() && ship.getBoundingBox().intersects(reach)) out.add(ship);
+        }
+        return out;
+    }
+
     /** Parked on a Zumwalt's pad, or docking and already lined up over it (both sides): gear down. */
     public static boolean isOnShip(Entity heli) {
         String id = heli.getStringUUID();
-        for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
-                heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
+        for (ZumwaltEntity ship : shipsNear(heli)) {
             if (id.equals(ship.entityData.get(ATTACHED_VEHICLE_UUID))) return true;
             if (id.equals(ship.entityData.get(DOCKING_UUID))) {         // lined up over the pad
                 Vec3 pad = ship.padPosition();
@@ -575,8 +585,7 @@ public class ZumwaltEntity extends WarshipEntity {
     @Nullable
     public static ZumwaltEntity findDockableShip(Entity heli) {
         if (!isHelicopter(heli) || heli.getVehicle() != null) return null;
-        for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
-                heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
+        for (ZumwaltEntity ship : shipsNear(heli)) {
             Vec3 pad = ship.padPosition();
             double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
             if (ship.canAcceptDock() && dx * dx + dz * dz < DOCK_RADIUS * DOCK_RADIUS
@@ -590,8 +599,7 @@ public class ZumwaltEntity extends WarshipEntity {
     /** The ship currently docking this helicopter (client and server), or null. */
     @Nullable
     public static ZumwaltEntity findDockingShip(Entity heli) {
-        for (ZumwaltEntity ship : heli.level().getEntitiesOfClass(ZumwaltEntity.class,
-                heli.getBoundingBox().inflate(DOCK_RANGE + 70, 60, DOCK_RANGE + 70))) {
+        for (ZumwaltEntity ship : shipsNear(heli)) {
             if (ship.isDocking(heli)) return ship;
         }
         return null;

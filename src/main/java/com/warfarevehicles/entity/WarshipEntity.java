@@ -184,8 +184,9 @@ public abstract class WarshipEntity extends VehicleEntity {
         WarshipCollision.track(this);
         // each side moves what it controls (see movedHere): on a client, the local player, what
         // they drive, and empty vehicles
-        carryRiders();
-        tickHullCollisions();
+        List<Entity> loose = looseEntitiesAround(2.0, this.level().isClientSide());   // one scan for both
+        carryRiders(loose);
+        tickHullCollisions(loose);
         if (this.level().isClientSide()) {
             clientTick();
             return;
@@ -635,7 +636,7 @@ public abstract class WarshipEntity extends VehicleEntity {
     protected Vec3 shipStep = Vec3.ZERO;
 
     /** Moves and turns everything resting on the decks along with the ship this tick. */
-    private void carryRiders() {
+    private void carryRiders(List<Entity> loose) {
         // from the pose it had at this point last tick: a driven ship is moved by its driver's
         // client between server ticks, which xo (set at the start of the tick) doesn't see
         Vec3 from = carryFrom;
@@ -650,7 +651,7 @@ public abstract class WarshipEntity extends VehicleEntity {
         if (dx * dx + dz * dz > 16) return;                         // teleported: nothing to carry
         double r = Math.toRadians(dyaw), cos = Math.cos(r), sin = Math.sin(r);
         List<OBB> hull = this.getOBBs();
-        for (Entity e : looseEntitiesAround(2.0, this.level().isClientSide())) {
+        for (Entity e : loose) {
             // resting on a deck where the ship was: its feet at a top face, over that box
             AABB b = e.getBoundingBox();
             AABB feet = new AABB(b.minX, b.minY - 0.2, b.minZ, b.maxX, b.minY + 0.05, b.maxZ).move(dx, dy, dz);
@@ -724,10 +725,9 @@ public abstract class WarshipEntity extends VehicleEntity {
      * The ship moving or turning into something (the hull only stops things moving into it): push
      * it back out. Each side handles what it moves (see movedHere).
      */
-    private void tickHullCollisions() {
-        boolean client = this.level().isClientSide();
+    private void tickHullCollisions(List<Entity> loose) {
         Vec3 shipVel = shipStep;
-        for (Entity other : looseEntitiesAround(2.0, client)) {
+        for (Entity other : loose) {
             AABB box = other.getBoundingBox();
             Vec3 moved = new Vec3(other.getX() - other.xo, other.getY() - other.yo, other.getZ() - other.zo);
             Vec3 rel = moved.subtract(shipVel);

@@ -42,6 +42,12 @@ public final class WarshipCollision {
         if (ships != null) ships.remove(ship);
     }
 
+    /** The live warships of ``level`` (each one registers itself as it ticks). */
+    public static Iterable<WarshipEntity> ships(Level level) {
+        Set<WarshipEntity> ships = SHIPS.get(level);
+        return ships == null ? List.of() : ships;
+    }
+
     /** ``shapes`` (the level's own entity collisions in ``box``) plus any warship hull in it. */
     public static List<VoxelShape> withHulls(Level level, @Nullable Entity entity, AABB box, List<VoxelShape> shapes) {
         Set<WarshipEntity> ships = SHIPS.get(level);

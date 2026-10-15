@@ -35,6 +35,7 @@ public class ZumwaltRadarHudOverlay {
     private static long lastFrameNanos = System.nanoTime();
     private static final Map<Integer, Long> blipTimes = new HashMap<>();
     private static float radarAlpha = 0f;
+    private static final RadarDrawing.ContactCache CONTACTS = new RadarDrawing.ContactCache();
 
     public static final LayeredDraw.Layer RADAR = (graphics, deltaTracker) -> {
         float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
@@ -82,26 +83,27 @@ public class ZumwaltRadarHudOverlay {
         double px = mc.player.getX();
         double pz = mc.player.getZ();
         double yawRad = Math.toRadians(vehicle.getYRot());
+        double cos = Math.cos(yawRad), sin = Math.sin(yawRad);
         float scale = RADAR_RADIUS / RADAR_RANGE;
         long nowMs = System.currentTimeMillis();
         // Keep the 9×7 icon fully inside the ring: max distance from centre to icon edge.
         int maxIconDist = RADAR_RADIUS - 6;
 
         var passengers = vehicle.getPassengers();
-        var entities = mc.level.getEntities(mc.player,
+        var entities = CONTACTS.get(mc.level, () -> mc.level.getEntities(mc.player,
                 mc.player.getBoundingBox().inflate(RADAR_RANGE),
                 e -> e instanceof VehicleEntity ve
                         && DETECTED.contains(ve.getVehicleType())
                         && !(e instanceof RAH66Entity rah && rah.isStealthActive())
-                        && e != vehicle && !passengers.contains(e));
+                        && e != vehicle && !passengers.contains(e)));
 
         for (Entity entity : entities) {
             double dx = entity.getX() - px;
             double dz = entity.getZ() - pz;
             if (dx * dx + dz * dz > RADAR_RANGE * RADAR_RANGE) continue;
 
-            float radarX = (float) (dx * Math.cos(yawRad) + dz * Math.sin(yawRad));
-            float radarZ = (float) (-dx * Math.sin(yawRad) + dz * Math.cos(yawRad));
+            float radarX = (float) (dx * cos + dz * sin);
+            float radarZ = (float) (-dx * sin + dz * cos);
 
             float entityAngle = (float) Math.toDegrees(Math.atan2(radarX, radarZ));
             if (entityAngle < 0) entityAngle += 360f;

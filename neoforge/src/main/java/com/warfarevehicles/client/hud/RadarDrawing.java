@@ -1,5 +1,11 @@
 package com.warfarevehicles.client.hud;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.Entity;
+import java.util.function.Supplier;
+import java.util.List;
+
 import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -146,5 +152,23 @@ final class RadarDrawing {
     public static int applyAlpha(int color, float alpha) {
         int a = (int) (((color >>> 24) & 0xFF) * alpha);
         return (a << 24) | (color & 0x00FFFFFF);
+    }
+
+    /** A radar's contact list, searched once per game tick and reused by every frame drawn in it. */
+    public static final class ContactCache {
+        private List<Entity> contacts = List.of();
+        private long tick = Long.MIN_VALUE;
+        @Nullable
+        private Level level;
+
+        public List<Entity> get(Level level, Supplier<List<Entity>> search) {
+            long now = level.getGameTime();
+            if (now != tick || level != this.level) {
+                contacts = search.get();
+                tick = now;
+                this.level = level;
+            }
+            return contacts;
+        }
     }
 }
