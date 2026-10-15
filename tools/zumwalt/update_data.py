@@ -48,7 +48,7 @@ DECK = z.DECK_H
 # stations would really look out from.
 BRIDGE_D, CREW_FLOOR = 100.0, DECK + 2.0
 CAM_BRIDGE = v(92.0, DECK + 17.0)                    # just outside the bridge windows
-PAD_D = 162.0                                        # landing circle centre
+PAD_D = z.PAD_D                                       # landing circle centre
 AGS_D0, AGS_H = z.AGS_TRUNNION
 
 

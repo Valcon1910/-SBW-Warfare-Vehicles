@@ -284,83 +284,94 @@ def box(m, d0, d1, h0, h1, w0, w1):
 
 
 # ── Deckhouse ─────────────────────────────────────────────────────────────────
-# Two tiers, every face leaning in (photos): a lower block flush with the hull sides (it carries
-# the hull's tumblehome straight on up) running from the front of the deckhouse aft to the
-# hangar face, and above its top edge (the band line on the photos) a narrower upper block,
-# stepped in, with steeper faces, a raked front and a flat roof carrying the mast. Each tier
-# is an octagon in plan: front face, a chamfer facet at each corner, the sides, an aft face.
+# One faceted solid that widens all the way down on every side (front photo, 3/4 photo): from a
+# wide flat roof the faces run down and out to a horizontal seam about a quarter of the way up,
+# where their slope eases a little, and the lower section keeps flaring out to the deck, where
+# it stands just inboard of the deck edge. The lower section runs on aft as the hangar block;
+# the upper part's aft face slopes down onto the hangar roof. In plan both parts are octagons:
+# front face, a chamfer facet at each corner, the sides, an aft face. There is no ledge at the
+# seam: the faces above and below it share their edges.
 DH_FRONT = 0.45 * LENGTH          # 85.5 m: deckhouse starts (approved)
 DH_AFT = 0.75 * LENGTH            # 142.5 m: hangar face, flight deck behind it (approved)
-BAND_H = 4.8                      # top of the lower tier above the deck (the band line, ~1/4 up)
-HANGAR_H = BAND_H                 # the hangar is the lower tier's aft part
-TOWER_H = 19.0                    # tower roof above the deck (photos)
-TOWER_AFT = 122.0                 # the upper tier's aft face meets the hangar roof here (~20 m hangar)
-LEDGE = 0.6                       # the upper tier stands this far in from the lower tier's edges
+TOWER_H = 19.0                    # tower roof above the deck
+BAND_H = 5.2                      # the seam above the deck (front photo: ~27 % of the height)
+HANGAR_H = BAND_H                 # the hangar is the lower section's aft part
+TOWER_AFT = 122.0                 # the upper part's aft face meets the hangar roof here
+BASE_INSET = 0.65                 # deck walkway left outboard of the deckhouse (front photo)
+ROOF_HALF_W = 4.0                 # roof half-width (photos: the roof is ~40 % of the base, ~45 % of the seam)
 # slopes from vertical
-TUMBLE = math.tan(math.radians(10.0))        # lower sides and hangar walls: the hull's tumblehome
-LOWER_FRONT = math.tan(math.radians(15.0))   # lower tier front face, raked aft
-HANGAR_AFT = math.tan(math.radians(10.0))    # hangar aft face, leaning forward
-UPPER_FRONT = math.tan(math.radians(26.0))   # upper tier front face, raked aft
-UPPER_SIDE = math.tan(math.radians(15.0))    # upper tier sides
-UPPER_AFT = math.tan(math.radians(20.0))     # upper tier aft face, leaning forward
-# corner chamfers: facet width (taken off along d and along w) at the bottom / top of the tier
-LOWER_CF, LOWER_CA = (3.6, 3.2), (2.2, 2.0)  # lower front corners, hangar aft corners
-UPPER_CF, UPPER_CA = (3.0, 1.5), (2.0, 1.2)  # upper front / aft corners
+LOWER_SIDE = math.tan(math.radians(16.0))    # lower section sides and hangar walls
+LOWER_FRONT = math.tan(math.radians(16.0))   # lower front face, raked aft
+HANGAR_AFT = math.tan(math.radians(16.0))    # hangar aft face, leaning forward
+UPPER_FRONT = math.tan(math.radians(26.0))   # upper front face, raked aft
+UPPER_AFT = math.tan(math.radians(20.0))     # upper aft face, leaning forward
+# corner chamfers: facet width (taken off along d and along w) at the bottom / top of each part;
+# the front ones run on through the seam and taper almost to nothing at the roof (front photo)
+LOWER_CF, LOWER_CA = (3.6, 2.4), (2.2, 2.0)  # lower front corners, hangar aft corners
+UPPER_CF, UPPER_CA = (2.4, 0.4), (2.0, 0.4)  # upper front / aft corners
 # kept for the data generator: how far aft the roof's front edge is from the deck's
-TOWER_FRONT_RAKE = BAND_H * LOWER_FRONT + LEDGE + (TOWER_H - BAND_H) * UPPER_FRONT
+TOWER_FRONT_RAKE = BAND_H * LOWER_FRONT + (TOWER_H - BAND_H) * UPPER_FRONT
 TOWER_AFT_RAKE = (TOWER_H - BAND_H) * UPPER_AFT
 
 
 SHOULDER_H = 2.4                 # aft corner shoulder blocks on the hangar roof (Mk 46 mounts)
-SHOULDER_D0 = 133.0              # their forward end
+SHOULDER_D0 = 132.5              # their forward end
 SHOULDER_W_IN = 3.7              # their inboard side
 SHOULDER_IN = 0.3                # stand-off from the hangar roof's edges (no shared edges)
 SHOULDER_TOP_IN = 0.7            # their faces lean in by this much over their height
 
 
-def _deck_w():
-    return deck_edge(110.0)      # the deck edge is straight all along the deckhouse
+def _base_w():
+    return deck_edge(110.0) - BASE_INSET     # the deck edge is straight all along the deckhouse
 
 
 def dh_half_w(y, d=None):
     """Deckhouse side half-width at height y above the deck (the sides are straight fore and
-    aft, so ``d`` is not needed): the lower tier's sides are the hull sides carried on up, the
-    upper tier's stand LEDGE in from them and lean in more steeply."""
+    aft, so ``d`` is not needed): flaring out all the way down, a little less steeply below
+    the seam."""
     if y <= BAND_H:
-        return _deck_w() - y * TUMBLE
+        return _base_w() - y * LOWER_SIDE
     return upper_half_w(y)
 
 
 def upper_half_w(y):
-    """Upper tier side half-width at height y (BAND_H..TOWER_H) above the deck."""
-    return _deck_w() - BAND_H * TUMBLE - LEDGE - (y - BAND_H) * UPPER_SIDE
+    """Upper part side half-width at height y (BAND_H..TOWER_H) above the deck."""
+    w_band = _base_w() - BAND_H * LOWER_SIDE
+    return w_band + (ROOF_HALF_W - w_band) * (y - BAND_H) / (TOWER_H - BAND_H)
+
+
+UPPER_SIDE = (_base_w() - BAND_H * LOWER_SIDE - ROOF_HALF_W) / (TOWER_H - BAND_H)   # ~18.7 deg
 
 
 def _lerp(pair, t):
     return pair[0] + (pair[1] - pair[0]) * t
 
 
-def _octagon(d_f, d_a, w, cf, ca, h):
+def _octagon(d_f, d_a, w, cf, ca, h, split=None):
     """Plan ring (ship metres): front face, front chamfer, side, aft chamfer, aft face ...
-    starting at the port end of the front face and running round through port."""
-    return [(d_f, h, w - cf), (d_f + cf, h, w), (d_a - ca, h, w), (d_a, h, w - ca),
-            (d_a, h, -(w - ca)), (d_a - ca, h, -w), (d_f + cf, h, -w), (d_f, h, -(w - cf))]
+    starting at the port end of the front face and running round through port. ``split``
+    adds a point on each side at that station (where the upper part's aft chamfer meets the
+    hangar roof edge, so no vertex lies on another face's edge)."""
+    port = [(d_f, h, w - cf), (d_f + cf, h, w)] + ([(split, h, w)] if split else []) \
+        + [(d_a - ca, h, w), (d_a, h, w - ca)]
+    return port + [(d, hh, -ww) for d, hh, ww in reversed(port)]
 
 
 def lower_ring_m(y):
-    """Lower tier (and hangar) at height y (0..BAND_H) above the deck."""
+    """Lower section (and hangar) at height y (0..BAND_H) above the deck."""
     t = y / BAND_H
     return _octagon(DH_FRONT + y * LOWER_FRONT, DH_AFT - y * HANGAR_AFT, dh_half_w(y),
-                    _lerp(LOWER_CF, t), _lerp(LOWER_CA, t), DECK_H + y)
+                    _lerp(LOWER_CF, t), _lerp(LOWER_CA, t), DECK_H + y,
+                    split=TOWER_AFT - UPPER_CA[0])
 
 
 def upper_d_front(y):
-    """Station of the upper tier's front face at height y (BAND_H..TOWER_H) above the deck."""
-    return DH_FRONT + BAND_H * LOWER_FRONT + LEDGE + (y - BAND_H) * UPPER_FRONT
+    """Station of the upper part's front face at height y (BAND_H..TOWER_H) above the deck."""
+    return DH_FRONT + BAND_H * LOWER_FRONT + (y - BAND_H) * UPPER_FRONT
 
 
 def upper_ring_m(y):
-    """Upper tier at height y (BAND_H..TOWER_H) above the deck."""
+    """Upper part at height y (BAND_H..TOWER_H) above the deck."""
     t = (y - BAND_H) / (TOWER_H - BAND_H)
     return _octagon(upper_d_front(y), TOWER_AFT - (y - BAND_H) * UPPER_AFT, upper_half_w(y),
                     _lerp(UPPER_CF, t), _lerp(UPPER_CA, t), DECK_H + y)
@@ -406,26 +417,35 @@ def face_with_panel(frame_mesh, panel_mesh, quad, u0, u1, v0, v1, out):
 
 
 def build_deckhouse():
-    """Lower tier with the hangar, upper tier (static), the SPY-3 arrays."""
+    """The deckhouse (static) and the SPY-3 arrays."""
     m = Mesh()
     arrays = Mesh()
-    # lower tier: one solid from the front of the deckhouse to the hangar face; its top is the
-    # hangar roof aft and the band-line ledge round the upper tier
-    lower = [[P(*q) for q in lower_ring_m(y)] for y in (0.0, BAND_H)]
-    loft_rings(m, lower, cap_top=True)
-    # upper tier, standing on the lower tier's top
-    bot = [P(*q) for q in upper_ring_m(BAND_H)]
-    top = [P(*q) for q in upper_ring_m(TOWER_H)]
-    ref = centroid(bot + top)
+    lo0 = [P(*q) for q in lower_ring_m(0.0)]
+    lo1 = [P(*q) for q in lower_ring_m(BAND_H)]
+    up0 = [P(*q) for q in upper_ring_m(BAND_H)]
+    up1 = [P(*q) for q in upper_ring_m(TOWER_H)]
+    inside = centroid(up0 + up1)
+
+    def wall(quad, ref):
+        m.face(*quad, out=Mesh._normal(outward(quad, ref)))
+    # lower section walls (10-point rings: the sides carry the split point)
+    for j in range(len(lo0)):
+        k = (j + 1) % len(lo0)
+        wall([lo0[j], lo0[k], lo1[k], lo1[j]], centroid(lo0 + lo1))
+    # upper part walls, standing on the seam (its front ring points are the lower ring's)
     for j in range(8):
         k = (j + 1) % 8
-        quad = [bot[j], bot[k], top[k], top[j]]
-        out = Mesh._normal(outward(quad, ref))
+        quad = [up0[j], up0[k], up1[k], up1[j]]
         if j in SPY_ARRAYS:
-            face_with_panel(m, arrays, quad, *SPY_ARRAYS[j], out=out)
+            face_with_panel(m, arrays, quad, *SPY_ARRAYS[j], out=Mesh._normal(outward(quad, inside)))
         else:
-            m.face(*quad, out=out)
-    m.face_from(ref, *top)                               # roof
+            wall(quad, inside)
+    m.face_from([inside[0], inside[1] - 1e4, inside[2]], *up1)            # roof
+    # hangar roof: the lower section's top behind the upper part's aft chamfers and aft face
+    # (port side point 2 is the split point = the upper aft chamfer's foot)
+    n = len(lo1) // 2
+    roof = lo1[2:n] + lo1[n:len(lo1) - 2] + [up0[4], up0[3]]     # aft of the upper part only
+    m.face_from([inside[0], inside[1] - 1e4, inside[2]], *roof)
     # raked shoulder blocks on the aft corners of the hangar roof, carrying the Mk 46 mounts:
     # sides leaning in, the outboard aft corner chamfered like the hangar's
     d_roof_aft = DH_AFT - BAND_H * HANGAR_AFT
@@ -777,7 +797,11 @@ def build_tlam_hatch(d, w):
 
 
 # Mk 46 30 mm guns in stealth housings on the aft corners of the hangar roof
-MK46_D = 139.0
+# Flight deck landing circle (centre station), toward the hangar end like the real deck's; the
+# helicopter docking spot (ZumwaltEntity.HELIPAD_Z) is printed by update_data.py
+PAD_D = 155.0
+
+MK46_D = 138.5
 MK46_W = 5.4
 MK46_ROOF = DECK_H + HANGAR_H + SHOULDER_H   # on top of the shoulder blocks
 

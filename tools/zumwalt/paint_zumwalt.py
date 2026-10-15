@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
-from paint import Grid, crisp, straight, stamp, vnoise  # noqa: E402
+from paint import Grid, _hash, crisp, straight, stamp, vnoise  # noqa: E402
 from uv_atlas import SOLID  # noqa: E402
 import build_zumwalt as bz  # noqa: E402
 
@@ -54,44 +54,68 @@ NUMBER_BITMAP = text_bitmap("1000", int(round(3.6 * bz.TEXELS_PER_M)))
 
 
 # ── shaders ───────────────────────────────────────────────────────────────────
-# Everything but the deck: the Zumwalt's haze grey kept clean and seamless (a stealth ship has
-# no visible plating, doors or fittings on its faces). Each flat facet gets its own tone from
-# its angle to one fixed sun, so neighbouring facets read apart in game, while within a facet
-# there is only a faint large-scale tone drift and some rain streaking.
-SHIP_GREY = np.array([108, 114, 119], float)       # haze grey, hull and deckhouse
-ROOF_GREY = np.array([102, 107, 112], float)       # walkable roofs (non-skid, a touch darker)
+# Everything but the deck: the Zumwalt's light haze grey as painted steel plating. Fine texel
+# noise and a slight tone change from plate to plate, very faint plate seams, upward faces and
+# the upper edges of each facet a little lighter, the waterline and the corners a little
+# darker, so the facets read apart in game. Clean: no rust, dirt or painted doors.
+SHIP_GREY = np.array([138, 144, 149], float)       # light haze grey, hull and deckhouse
+ROOF_GREY = np.array([124, 129, 134], float)       # walkable roofs (non-skid, a touch darker)
 RED_BELOW = np.array([92, 36, 33], float)          # anti-fouling below the waterline
 BOOT_TOP = np.array([36, 38, 40], float)           # black boot-top band at the waterline
 GLASS = np.array([24, 30, 37], float)              # bridge window glass
 GLASS_SKY = np.array([84, 100, 114], float)        # sky reflected at the top of the panes
-MAST_GREY = np.array([92, 97, 102], float)
-PLATE_GREY = np.array([70, 75, 80], float)         # rotating radar plate
+MAST_GREY = np.array([112, 118, 123], float)
+PLATE_GREY = np.array([78, 83, 88], float)         # rotating radar plate
 BRONZE = np.array([150, 112, 64], float)
 SUN = np.array([0.42, 0.80, -0.43]) / np.linalg.norm([0.42, 0.80, -0.43])   # up, port, forward
+PLATE_H, PLATE_L = 2.0, 3.0                        # plate height / length (m)
 
 
-def stealth(g, base, drift=1.0, facets=1.0):
-    """Clean haze finish: facet tone from the sun, faint drift and grain, no lines."""
-    P = g.P
-    n = np.asarray(g.n, float)
-    tone = 1 + facets * 0.075 * float(n @ SUN) - 0.02
-    tone = tone + drift * (0.018 * (vnoise(P, (11.0, 7.0, 17.0), 21) - 0.5) * 2
-                           + 0.006 * (vnoise(P, 0.45, 22) - 0.5) * 2)
+def grid_lines(field, step, offset=0.0):
+    """One-texel lines where ``field`` crosses a multiple of ``step``: plate seams that stay
+    straight and unbroken, since the charts lie on the world texel grid."""
+    k = np.floor((field - offset) / step)
+    m = np.zeros(k.shape, bool)
+    m[:-1, :] |= k[:-1, :] != k[1:, :]
+    m[:, :-1] |= k[:, :-1] != k[:, 1:]
+    return m
+
+
+def _along(g):
+    """The horizontal coordinate running along a wall: station on sides, half-breadth on
+    the front and aft faces."""
+    return g.z if abs(g.n[0]) >= abs(g.n[2]) else g.x
+
+
+def steel(g, base, plates=True, seams=0.035, facets=1.0):
+    """Painted steel: facet tone, plate-to-plate tone, texel grain, faint seams, lighter upper
+    edges, darker corners."""
+    P, n = g.P, np.asarray(g.n, float)
+    tone = 1 - 0.03 + facets * (0.06 * float(n @ SUN) + 0.05 * max(0.0, float(n[1])))
+    tone = tone + 0.012 * (vnoise(P, (13.0, 9.0, 19.0), 31) - 0.5) * 2          # broad drift
+    q = np.round(P * g.D).astype(np.int64)                                       # texel grain
+    tone = tone + 0.022 * (_hash(q[..., 0], q[..., 1], q[..., 2], 32) - 0.5) * 2
+    wall = abs(n[1]) < 0.85
+    if plates:
+        u = _along(g) if wall else g.z
+        v = g.y if wall else g.x
+        tone = tone + 0.014 * (_hash(np.floor(u / PLATE_L).astype(np.int64),
+                                     np.floor(v / PLATE_H).astype(np.int64), 0, 33) - 0.5) * 2
+        seam = grid_lines(u, PLATE_L) | grid_lines(v, PLATE_H)
+        tone = np.where(seam, tone * (1 - seams), tone)
+    if wall:
+        ed = g.edge_distance()
+        top, bot = float(g.y.max()), float(g.y.min())
+        tone = np.where((ed < 0.14) & (g.y > top - 0.14), tone * 1.06, tone)          # upper edge
+        corner = np.clip(1 - np.minimum(ed, g.y - bot) / 0.4, 0, 1) * (g.y < bot + 0.4)
+        tone = tone * (1 - 0.05 * corner)                                            # corners
     return np.broadcast_to(base, P.shape) * tone[..., None]
-
-
-def weather(g, col, above):
-    """Faint rain streaks running down the walls, a little grime low down."""
-    if abs(g.n[1]) < 0.85:
-        streak = vnoise(g.P, (0.5, 7.0, 0.5), 23)
-        col *= (1 - 0.025 * np.clip((streak - 0.6) / 0.4, 0, 1))[..., None]
-        col *= (1 - 0.035 * np.clip(1 - above / 1.5, 0, 1))[..., None]
-    return col
 
 
 def hull(g):
     x, y, z = g.x, g.y, g.z
-    col = weather(g, stealth(g, SHIP_GREY), y)
+    col = steel(g, SHIP_GREY)
+    col *= (1 - 0.06 * np.clip(1 - y / 2.5, 0, 1))[..., None]          # darker toward the waterline
     col[y < 0.35] = BOOT_TOP                             # boot top just above the waterline
     for side in (1, -1):                                 # "1000" on both bow sides
         d, h = 30.0, 4.6
@@ -102,7 +126,7 @@ def hull(g):
 
 
 def underwater(g):
-    col = stealth(g, RED_BELOW, 0.6, 0.5)
+    col = steel(g, RED_BELOW, plates=False, facets=0.5)
     col[g.y > -0.6] = BOOT_TOP
     return col
 
@@ -173,11 +197,12 @@ def deck(g):
     return col
 
 
-PAD_D = 162.0                                          # landing circle centre station
-PAD_R0, PAD_R1 = 4.0, 4.4                              # landing circle ring radii
+PAD_R0, PAD_R1 = 5.0, 5.3                              # landing circle ring radii
+LIGHT_RED = np.array([196, 40, 34], float)              # deck-edge lights
+EDGE_STRIP = 0.9                                        # lighter deck-edge strip outside the border
 
 
-def thick(g, field, value, keep, texels=2):
+def thick(g, field, value, keep, texels=3):
     """A straight line ``texels`` wide (adjacent texel rows/columns). straight() spans the
     whole extent of ``keep``, so gaps in it (dashes, the circle) are cut out again here."""
     m = np.zeros(g.x.shape, bool)
@@ -187,33 +212,54 @@ def thick(g, field, value, keep, texels=2):
 
 
 def flight_deck(g):
+    """Helipad, laid out like the real flight deck: dark non-skid inside a white border inset
+    from the deck edges and across both ends, lighter strips along the deck edges with red
+    edge lights, a solid centreline, the landing circle (with its centre spot) toward the
+    hangar end, a dashed athwartships line through it and another a third of the way from the
+    stern, and a grid of tie-down points."""
     x, z = g.x, g.z
     col = finish(g, FLIGHT, 0.5)
     col *= (1 + 0.05 * (vnoise(g.P, 0.1, 6) - 0.5))[..., None]
+    q = np.round(g.P * g.D).astype(np.int64)                                      # non-skid grain
+    col *= (1 + 0.035 * (_hash(q[..., 0], q[..., 1], q[..., 2], 41) - 0.5) * 2)[..., None]
+    edge = deck_edge_v(z)
+    strip = np.abs(x) > edge - EDGE_STRIP
+    col[strip] = col[strip] * 1.5
+    z0, z1 = bz.DH_AFT + 2.5, bz.LENGTH - 1.6                                     # end lines
+    e = bz.deck_edge(z1) - EDGE_STRIP - 0.15                                      # side lines
+    inside = (z > z0) & (z < z1) & (np.abs(x) < e)
+    # tie-down points on a 1.5 m grid (under the markings)
+    tx = np.abs(((x + 0.75) % 1.5) - 0.75)
+    tz = np.abs(((z - z0 + 0.75) % 1.5) - 0.75)
+    col[(np.hypot(tx, tz) < 0.1) & inside] *= 0.6
     mark = np.zeros(x.shape, bool)
-    d0, d1 = bz.DH_AFT + 1.0, bz.LENGTH - 1.5
-    run = (z > d0) & (z < d1)
-    edge = bz.deck_edge(bz.LENGTH - 1.5) - 0.9
-    for s in (1, -1):                                    # deck-edge safety lines
-        mark |= thick(g, x, s * edge, run)
-    r = np.hypot(z - PAD_D, x)
-    clear = r > PAD_R1 + 0.6                             # lines stop short of the circle
-    dash = ((z - d0) % 5.0) < 3.0
-    mark |= thick(g, x, 0.0, run & dash & clear)         # dashed centreline
-    mark |= (r > PAD_R0) & (r < PAD_R1)                  # landing circle: one closed ring
-    mark |= thick(g, z, bz.DH_AFT + 3.0, abs(x) < 7.0)  # hangar foul line
-    mark |= thick(g, z, bz.LENGTH - 1.5, abs(x) < edge)  # stern edge line
+    run = (z > z0 - 0.15) & (z < z1 + 0.15)
+    for side in (1, -1):
+        mark |= thick(g, x, side * e, run)
+    across = np.abs(x) < e + 0.15
+    mark |= thick(g, z, z0, across) | thick(g, z, z1, across)
+    mark |= thick(g, x, 0.0, (z > z0) & (z < z1))                                 # centreline
+    r = np.hypot(z - bz.PAD_D, x)
+    mark |= (r > PAD_R0) & (r < PAD_R1)                                           # landing circle
+    mark |= r < 0.35                                                              # centre spot
+    for zd in (bz.PAD_D, z1 - (z1 - z0) / 3.0):                                   # dashed lines
+        dash = ((x + e) % 2.0) < 1.2
+        mark |= thick(g, z, zd, (np.abs(x) < e) & dash)
     col[mark] = MARK
+    for side in (1, -1):                                                          # edge lights
+        for zl in np.arange(z0 + 1.0, z1, 6.0):
+            light = (np.abs(z - zl) < 0.18) & (np.abs(x - side * (bz.deck_edge(zl) - EDGE_STRIP / 2)) < 0.18)
+            col[light] = LIGHT_RED
     return col
 
 
-WIN_Y0, WIN_Y1 = 14.3, 15.6      # bridge window row (height above the deck), high on the front
+WIN_Y0, WIN_Y1 = bz.BAND_H + 0.3, bz.BAND_H + 1.2   # bridge windows: a row just above the seam
 WIN_PITCH, WIN_W = 1.5, 1.05     # pane spacing / width along the face
 
 
 def bridge_windows(g, col, above):
-    """Separate bridge windows across the upper tier's front face and round its front corner
-    facets: dark glass grading to a sky reflection at the top, a thin dark frame round each."""
+    """Separate bridge windows across the upper front face and round its front corner facets,
+    just above the seam: dark glass grading to a sky reflection at the top, a thin dark frame."""
     x, z = g.x, g.z
     # distance round the front from the centreline: |x| on the front face, plus the run aft on
     # the corner facets, so the row carries on round the corners with an even pitch
@@ -226,46 +272,47 @@ def bridge_windows(g, col, above):
     col[pane] = glass[pane]
     rim = 1.0 / bz.TEXELS_PER_M
     inner = pane & (off > rim) & (off < WIN_W - rim) & (above > WIN_Y0 + rim) & (above < WIN_Y1 - rim)
-    col[pane & ~inner] = SHIP_GREY * 0.62
+    col[pane & ~inner] = SHIP_GREY * 0.55
     return col
 
 
 def deckhouse(g):
-    """Both tiers and the hangar block: clean faceted haze grey, the bridge windows on the upper
-    tier's front, slightly darker non-skid roofs."""
+    """The deckhouse and hangar block: light haze steel plating, the bridge windows above the
+    seam on the front, slightly darker non-skid roofs."""
     n = g.n
     above = g.y - bz.DECK_H
     if n[1] > 0.9:                                       # roofs
-        col = stealth(g, ROOF_GREY, 1.4)
+        col = steel(g, ROOF_GREY)
         col *= (1 + 0.03 * (vnoise(g.P, 0.12, 24) - 0.5))[..., None]     # non-skid
         return col
-    col = weather(g, stealth(g, SHIP_GREY), above)
-    if n[2] < -0.3 and float(above.mean()) > bz.BAND_H:  # upper tier front face and corner facets
+    col = steel(g, SHIP_GREY)
+    front = float(g.z.mean()) < bz.upper_d_front(bz.TOWER_H) + 4.0      # not the roof blocks aft
+    if n[2] < -0.3 and float(above.mean()) > bz.BAND_H and front:  # upper front face, corner facets
         col = bridge_windows(g, col, above)
     return col
 
 
 def spy_arrays(g):
     """SPY-3 arrays: flush in the faces and painted over like them, only a shade darker."""
-    return stealth(g, SHIP_GREY * 0.955, 0.5)
+    return steel(g, SHIP_GREY * 0.955, plates=False)
 
 
 def mast(g):
-    return stealth(g, MAST_GREY, 0.6)
+    return steel(g, MAST_GREY, plates=False)
 
 
 def radar_plate(g):
-    return stealth(g, PLATE_GREY, 0.4)
+    return steel(g, PLATE_GREY, plates=False)
 
 
 def gun(g):
-    """AGS shields, their bases and the Mk 46 houses: the same clean faceted grey."""
-    return weather(g, stealth(g, SHIP_GREY), g.y - bz.DECK_H)
+    """AGS shields, their bases and the Mk 46 houses: the same painted steel, smaller plates."""
+    return steel(g, SHIP_GREY, seams=0.025)
 
 
 def bronze(g):
     """Propeller hubs and blades: polished bronze with a soft sheen."""
-    col = stealth(g, BRONZE, 0.8, 1.6)
+    col = steel(g, BRONZE, plates=False, facets=1.6)
     col *= (1 + 0.06 * (vnoise(g.P, (0.3, 0.3, 0.3), 25) - 0.5))[..., None]
     return col
 
@@ -285,14 +332,14 @@ def well_group(g):
 
 def hatch(g):
     """Launcher hatches on the foredeck: deck-toned plates with a thin seam round the edge."""
-    col = stealth(g, DECK, 0.6, 0.5)
+    col = steel(g, DECK, plates=False, facets=0.5)
     if g.n[1] > 0.9:
         col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.82
     return col
 
 
 def plain(g):
-    return stealth(g, SHIP_GREY)
+    return steel(g, SHIP_GREY)
 
 
 def shader_for(bone):

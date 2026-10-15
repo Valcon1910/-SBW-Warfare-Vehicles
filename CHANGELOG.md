@@ -27,16 +27,21 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 ### Changes
 - The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
 - Right-clicking anywhere on either ship's hull boards it.
-- Zumwalt deckhouse rebuilt to match the real ship: two tiers with every face leaning in (no vertical walls).
-  - A lower block flush with the hull's tumblehome runs aft into the hangar. Above the band line sits a narrower upper block with a raked front, chamfered corners and a flat roof carrying the mast.
+- Zumwalt deckhouse rebuilt to match the real ship: one faceted block that widens all the way down on every side, with no vertical walls.
+  - A wide flat roof (~40% of the base) carries the mast.
+  - At a seam about a quarter of the way up, the slope eases and the lower section flares out to just inboard of the deck edge, with chamfered corners. It runs aft into the hangar.
   - The three SPY-3 arrays (forward, port aft, starboard aft) are flat panels set flush into the upper faces.
-  - The hangar is lower, as on the real ship, so the two Mk 46 mounts on its aft corners sit lower too.
-- Zumwalt retextured everywhere except the deck, which is unchanged.
-  - Clean, seamless haze grey with no painted doors, hatches, grilles or panel lines.
-  - Each facet is shaded slightly differently so the stealth angles read clearly in game.
-  - A row of framed bridge windows wraps round the front of the upper deckhouse.
+  - The Mk 46 mounts on the hangar's aft corners sit lower, matching the lower hangar.
+- Zumwalt retextured everywhere except the main deck, which is unchanged.
+  - Light haze grey painted steel, with fine grain, a slight tone change from plate to plate and very faint plate seams.
+  - Upward faces and the upper edges of each facet are lighter, and the waterline and corners darker, so the facets read clearly. No doors, rust or dirt.
+  - A row of framed bridge windows runs just above the deckhouse seam.
   - Red anti-fouling and a black boot-top below the waterline, the "1000" hull number on both bow sides, and bronze propellers.
-- Silenced the deprecation warning when building VlsMissileEntity.
+- Zumwalt helipad repainted like the real flight deck.
+  - Dark non-skid with a grid of tie-down points, lighter deck-edge strips with red edge lights, and a white border.
+  - A solid centreline, the landing circle with its centre spot toward the hangar end, and two dashed athwartships lines.
+  - Helicopters now dock on the new circle, 7 m further forward than before.
+
 
 ## 1.0.1
 
