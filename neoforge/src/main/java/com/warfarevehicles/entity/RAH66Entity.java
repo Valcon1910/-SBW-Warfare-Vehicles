@@ -300,6 +300,7 @@ public class RAH66Entity extends VehicleEntity {
     public static final double GEAR_UP_HEIGHT = 6.0;
     public static final double GEAR_DOWN_HEIGHT = 4.5;
     private boolean gearUp;
+    private boolean padGear;
     private double heightAboveGround;
 
     /** Same on server and every client: derived from the helicopter's position each tick. */
@@ -309,7 +310,10 @@ public class RAH66Entity extends VehicleEntity {
         var hit = level().clip(new net.minecraft.world.level.ClipContext(from, to,
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, this));
         heightAboveGround = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? GEAR_UP_HEIGHT + 1 : from.y - hit.getLocation().y;
-        if (heightAboveGround < GEAR_DOWN_HEIGHT || ZumwaltEntity.isOnShip(this)) gearUp = false;   // pad: gear down
+        // over a Zumwalt's pad the gear comes down and stays down for as long as it is there
+        // (it has to get a block clear of the zone before it retracts, so it can't flicker)
+        padGear = ZumwaltEntity.overPad(this, padGear ? 1.0 : 0.0);
+        if (heightAboveGround < GEAR_DOWN_HEIGHT || padGear) gearUp = false;
         else if (heightAboveGround > GEAR_UP_HEIGHT) gearUp = true;
     }
 

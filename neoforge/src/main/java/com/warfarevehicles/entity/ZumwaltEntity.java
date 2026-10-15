@@ -467,6 +467,24 @@ public class ZumwaltEntity extends WarshipEntity {
         return false;
     }
 
+    /** Height (blocks) a spinning-up helicopter's own lift must raise it off the pad to be let go. */
+    private static final double LIFTOFF_CLEARANCE = 0.3;
+
+    /** Size (blocks) of the space over the pad where a helicopter's gear comes down. */
+    private static final double GEAR_ZONE_HALF_WIDTH = 7.0;
+    private static final double GEAR_ZONE_HEIGHT = 8.0;
+
+    /** Within GEAR_ZONE_HALF_WIDTH (+ ``margin``) of a Zumwalt's pad centre and up to GEAR_ZONE_HEIGHT above it. */
+    public static boolean overPad(Entity heli, double margin) {
+        for (ZumwaltEntity ship : shipsNear(heli)) {
+            Vec3 pad = ship.padPosition();
+            double dy = heli.getY() - pad.y, w = GEAR_ZONE_HALF_WIDTH + margin;
+            if (Math.abs(heli.getX() - pad.x) <= w && Math.abs(heli.getZ() - pad.z) <= w
+                    && dy >= -1.0 - margin && dy <= GEAR_ZONE_HEIGHT + margin) return true;
+        }
+        return false;
+    }
+
     /** How close (blocks) to resting on the pad a vehicle has to be for the pad to anchor it. */
     private static final double PARK_HEIGHT = 0.6;
 
@@ -501,22 +519,32 @@ public class ZumwaltEntity extends WarshipEntity {
             return;
         }
         float power = attached.getEntityData().get(VehicleEntity.POWER);
+        Vec3 pad = padPosition();
+        boolean spinning = false;
         if (parkSettle > 0) {                              // just anchored: rotors spin down
             parkSettle--;
             attached.getEntityData().set(VehicleEntity.POWER, parkSettle == 0 ? 0f : power * 0.8f);
-        } else if (power > 0f) {                           // take-off: unanchor
-            attached.setDeltaMovement(attached.getDeltaMovement().add(0, 0.15, 0));
-            setAttachedVehicle(null);
-            return;
+        } else if (power > 0f) {
+            if (!isHelicopter(attached)) {                 // a ground vehicle drives off
+                setAttachedVehicle(null);
+                return;
+            }
+            // rotors turning: it keeps its own weight and lift, held only sideways and from
+            // below; once the lift carries it clear of the pad it is let go
+            if (attached.getY() > pad.y + LIFTOFF_CLEARANCE) {
+                setAttachedVehicle(null);
+                return;
+            }
+            spinning = true;
         }
         chargeFromShip(attached, Math.max(1, attached.getMaxEnergy() / 200));   // tops up in ~10 s
         // glued: no gravity or drift of its own while parked, so its own tick can't pull it off
         // the pad between the ship's ticks
-        attached.setNoGravity(true);
+        attached.setNoGravity(!spinning);
         if (!(attached.getFirstPassenger() instanceof Player)) {   // a pilot's client pins it itself
-            Vec3 pad = padPosition();
-            attached.setPos(pad.x, pad.y, pad.z);
-            attached.setDeltaMovement(Vec3.ZERO);
+            attached.setPos(pad.x, spinning ? Math.max(pad.y, attached.getY()) : pad.y, pad.z);
+            Vec3 v = attached.getDeltaMovement();
+            attached.setDeltaMovement(0, spinning ? Math.max(0, v.y) : 0, 0);
             attached.setYRot(this.getYRot());
         }
         // (clients pin it to their own copy of the pad: see pinToPad)
@@ -560,6 +588,17 @@ public class ZumwaltEntity extends WarshipEntity {
         // the pad's previous and current positions, so the aircraft interpolates exactly as the
         // ship does between ticks and renders glued to the deck instead of snapping each tick
         Vec3 pad = padPosition(), padO = padPositionO();
+        if (attached.getEntityData().get(VehicleEntity.POWER) > 0f && isHelicopter(attached)
+                && attached.getY() > pad.y) {
+            // rotors turning and its lift raising it: held sideways only, so it can lift off
+            // (the server lets go once it is clear of the pad)
+            attached.setPos(pad.x, attached.getY(), pad.z);
+            attached.xo = attached.xOld = padO.x;
+            attached.zo = attached.zOld = padO.z;
+            attached.setYRot(this.getYRot());
+            attached.yRotO = this.yRotO;
+            return;
+        }
         attached.setPos(pad.x, pad.y, pad.z);
         attached.setDeltaMovement(Vec3.ZERO);
         attached.setYRot(this.getYRot());

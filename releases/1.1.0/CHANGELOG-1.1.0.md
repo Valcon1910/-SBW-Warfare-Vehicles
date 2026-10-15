@@ -35,6 +35,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Yamato: camera pivot raised above the tower so the crosshair isn't on it.
 - Zumwalt: the bow sonar dome is now a faired, rounded forefoot.
 - Zumwalt: vehicles that stop on the helipad are anchored to it; destroyed ones are released and fall.
+- Zumwalt: the RAH-66 lowers its gear anywhere within 7 blocks sideways and 8 blocks above the helipad and keeps it down there; an anchored helicopter is let go only once its rotors make enough lift to rise off the pad.
 - Zumwalt: Tomahawks pull up gradually instead of snapping upward near their ship.
 - RAH-66: the main gear well no longer pokes through the closed gear doors.
 - RAH-66: the stub wings now join the fuselage (there was a gap at the root).
