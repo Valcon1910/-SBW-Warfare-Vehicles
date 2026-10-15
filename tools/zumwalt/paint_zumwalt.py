@@ -87,7 +87,7 @@ def _along(g):
     return g.z if abs(g.n[0]) >= abs(g.n[2]) else g.x
 
 
-def steel(g, base, plates=True, seams=0.035, facets=1.0):
+def steel(g, base, plates=True, seams=0.035, facets=1.0, edges=True):
     """Painted steel: facet tone, plate-to-plate tone, texel grain, faint seams, lighter upper
     edges, darker corners."""
     P, n = g.P, np.asarray(g.n, float)
@@ -103,7 +103,7 @@ def steel(g, base, plates=True, seams=0.035, facets=1.0):
                                      np.floor(v / PLATE_H).astype(np.int64), 0, 33) - 0.5) * 2
         seam = grid_lines(u, PLATE_L) | grid_lines(v, PLATE_H)
         tone = np.where(seam, tone * (1 - seams), tone)
-    if wall:
+    if wall and edges:
         ed = g.edge_distance()
         top, bot = float(g.y.max()), float(g.y.min())
         tone = np.where((ed < 0.14) & (g.y > top - 0.14), tone * 1.06, tone)          # upper edge
@@ -114,7 +114,10 @@ def steel(g, base, plates=True, seams=0.035, facets=1.0):
 
 def hull(g):
     x, y, z = g.x, g.y, g.z
-    col = steel(g, SHIP_GREY)
+    # along the deckhouse the hull side carries straight on up into its walls: no edge shading
+    # there, so the two read as one face
+    joined = float(z.min()) > bz.DH_FRONT - 0.5 and float(z.max()) < bz.DH_AFT + 0.5
+    col = steel(g, SHIP_GREY, edges=not joined)
     col *= (1 - 0.06 * np.clip(1 - y / 2.5, 0, 1))[..., None]          # darker toward the waterline
     col[y < 0.35] = BOOT_TOP                             # boot top just above the waterline
     for side in (1, -1):                                 # "1000" on both bow sides
@@ -291,7 +294,7 @@ def deckhouse(g):
         col = steel(g, ROOF_GREY)
         col *= (1 + 0.03 * (vnoise(g.P, 0.12, 24) - 0.5))[..., None]     # non-skid
         return col
-    col = steel(g, SHIP_GREY)
+    col = steel(g, SHIP_GREY, edges=False)              # one plate per face, deck to roof
     front = float(g.z.mean()) < bz.upper_d_front(bz.TOWER_H) + 4.0      # not the roof blocks aft
     if n[2] < -0.3 and float(above.mean()) > bz.BAND_H and front:  # upper front face, corner facets
         col = bridge_windows(g, col, above)
