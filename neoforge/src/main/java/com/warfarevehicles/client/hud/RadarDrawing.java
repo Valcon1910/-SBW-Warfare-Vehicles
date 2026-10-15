@@ -141,4 +141,10 @@ final class RadarDrawing {
             }
         }
     }
+
+    /** ``color`` with its alpha scaled by ``alpha``. */
+    public static int applyAlpha(int color, float alpha) {
+        int a = (int) (((color >>> 24) & 0xFF) * alpha);
+        return (a << 24) | (color & 0x00FFFFFF);
+    }
 }

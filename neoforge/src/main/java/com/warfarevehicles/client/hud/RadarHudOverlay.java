@@ -3,6 +3,7 @@ package com.warfarevehicles.client.hud;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.entity.RAH66Entity;
+import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.Entity;
@@ -55,11 +56,7 @@ public class RadarHudOverlay {
         // Fade in/out based on engine power
         float power = rah66.getEntityData().get(VehicleEntity.POWER);
         boolean powered = power > 0f;
-        if (powered) {
-            radarAlpha = Math.min(1f, radarAlpha + deltaSec * 3f);
-        } else {
-            radarAlpha = Math.max(0f, radarAlpha - deltaSec * 2f);
-        }
+        radarAlpha = Mth.clamp(radarAlpha + deltaSec * (powered ? 3f : -2f), 0f, 1f);
         if (radarAlpha <= 0f) return;
 
         // malfunction: 0 when healthy, 1 near destruction
@@ -99,22 +96,22 @@ public class RadarHudOverlay {
 
         // Background disc and rings share the same row-span geometry so the
         // outline sits exactly on the disc's edge with no gaps or overhang.
-        RadarDrawing.drawDisc(graphics, centerX, centerY, RADAR_RADIUS, applyAlpha(0xAA000E00));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS / 2, applyAlpha(0x3300FF55));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS, applyAlpha(0xFF00FF55));
+        RadarDrawing.drawDisc(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xAA000E00, radarAlpha));
+        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS / 2, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
+        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xFF00FF55, radarAlpha));
 
         // Crosshairs, kept inside the outer ring (they turn with the display when it's faulty)
         if (faulty) {
             for (int k = 0; k < 4; k++) {
-                RadarDrawing.drawRadarLine(graphics, centerX, centerY, faultDrift + k * 90f, RADAR_RADIUS - 1, applyAlpha(0x3300FF55));
+                RadarDrawing.drawRadarLine(graphics, centerX, centerY, faultDrift + k * 90f, RADAR_RADIUS - 1, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
             }
         } else {
-            graphics.fill(centerX - RADAR_RADIUS + 1, centerY, centerX + RADAR_RADIUS, centerY + 1, applyAlpha(0x3300FF55));
-            graphics.fill(centerX, centerY - RADAR_RADIUS + 1, centerX + 1, centerY + RADAR_RADIUS, applyAlpha(0x3300FF55));
+            graphics.fill(centerX - RADAR_RADIUS + 1, centerY, centerX + RADAR_RADIUS, centerY + 1, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
+            graphics.fill(centerX, centerY - RADAR_RADIUS + 1, centerX + 1, centerY + RADAR_RADIUS, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
         }
 
         // Self dot
-        graphics.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, applyAlpha(0xFFFFFFFF));
+        graphics.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, RadarDrawing.applyAlpha(0xFFFFFFFF, radarAlpha));
 
         // Sweep trail
         int lineLength = RADAR_RADIUS - 1;
@@ -123,7 +120,7 @@ public class RadarHudOverlay {
             int trailA = (int) (160 * (1f - (float) i / 24) * radarAlpha);
             RadarDrawing.drawRadarLine(graphics, centerX, centerY, trailAngle, lineLength, (trailA << 24) | 0x00FF44);
         }
-        RadarDrawing.drawRadarLine(graphics, centerX, centerY, sweepAngle, lineLength, applyAlpha(0xCC00FF44));
+        RadarDrawing.drawRadarLine(graphics, centerX, centerY, sweepAngle, lineLength, RadarDrawing.applyAlpha(0xCC00FF44, radarAlpha));
 
         // Contacts
         double px = mc.player.getX();
@@ -190,19 +187,19 @@ public class RadarHudOverlay {
             for (int i = 0; i < specks; i++) {
                 double r = Math.sqrt(RNG.nextFloat()) * (RADAR_RADIUS - 2), t = RNG.nextFloat() * Math.PI * 2;
                 int x = centerX + (int) (r * Math.cos(t)), y = centerY + (int) (r * Math.sin(t));
-                graphics.fill(x, y, x + 1, y + 1, applyAlpha((40 + RNG.nextInt(120)) << 24 | 0x00FF66));
+                graphics.fill(x, y, x + 1, y + 1, RadarDrawing.applyAlpha((40 + RNG.nextInt(120)) << 24 | 0x00FF66, radarAlpha));
             }
             // horizontal tear lines
             if (RNG.nextFloat() < 0.25f * fault) {
                 int y = centerY + RNG.nextInt(RADAR_RADIUS * 2 - 4) - RADAR_RADIUS + 2;
                 int half = (int) Math.sqrt(Math.max(0, RADAR_RADIUS * RADAR_RADIUS - (y - centerY) * (y - centerY))) - 1;
-                graphics.fill(centerX - half, y, centerX + half, y + 1, applyAlpha(0x6600FF55));
+                graphics.fill(centerX - half, y, centerX + half, y + 1, RadarDrawing.applyAlpha(0x6600FF55, radarAlpha));
             }
             // ghost contacts that aren't there
             if (RNG.nextFloat() < 1.5f * fault * deltaSec * 10f) {
                 double r = Math.sqrt(RNG.nextFloat()) * (RADAR_RADIUS - 6), t = RNG.nextFloat() * Math.PI * 2;
                 drawBox(graphics, centerX + (int) (r * Math.cos(t)), centerY + (int) (r * Math.sin(t)),
-                        applyAlpha(0x99FF2222));
+                        RadarDrawing.applyAlpha(0x99FF2222, radarAlpha));
             }
         }
 
@@ -214,13 +211,13 @@ public class RadarHudOverlay {
             boolean blink = (System.currentTimeMillis() / 300) % 2 == 0;
             String warn = "RADAR MALFUNCTIONING";               // right-aligned: wider than the scope
             graphics.drawString(mc.font, warn, centerX + RADAR_RADIUS - mc.font.width(warn), labelY,
-                    applyAlpha(blink ? 0xFFFF4040 : 0x88FF4040), false);
+                    RadarDrawing.applyAlpha(blink ? 0xFFFF4040 : 0x88FF4040, radarAlpha), false);
         } else {
-            graphics.drawString(mc.font, "RADAR", centerX - RADAR_RADIUS, labelY, applyAlpha(0xFF00FF55), false);
+            graphics.drawString(mc.font, "RADAR", centerX - RADAR_RADIUS, labelY, RadarDrawing.applyAlpha(0xFF00FF55, radarAlpha), false);
         }
         graphics.drawString(mc.font, rangeLabel,
                 centerX + RADAR_RADIUS - mc.font.width(rangeLabel), faulty ? labelY + 10 : labelY,
-                applyAlpha(0x8800FF55), false);                   // own line under the warning
+                RadarDrawing.applyAlpha(0x8800FF55, radarAlpha), false);                   // own line under the warning
     };
 
     /** Contact box, as on the Zumwalt's radar: red for aircraft, yellow for surface ships. */
@@ -233,9 +230,5 @@ public class RadarHudOverlay {
     }
 
     /** Multiplies the alpha channel of an ARGB color by the current radarAlpha. */
-    private static int applyAlpha(int color) {
-        int a = (int) (((color >>> 24) & 0xFF) * radarAlpha);
-        return (a << 24) | (color & 0x00FFFFFF);
-    }
 
 }

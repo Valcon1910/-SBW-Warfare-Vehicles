@@ -77,22 +77,19 @@ public class YamatoRenderer extends BasicVehicleRenderer {
         }
     }
 
+    private static final String[] TUBE_TAGS = {"L", "C", "R"};
+
     private static void recoil(VehicleModelInstance instance, YamatoEntity ship, int i, WarshipEntity.Mount m,
                                double r, float pt) {
-        float dist;
-        String prefix;
-        if (m.weapon().equals("Main")) {
-            dist = RECOIL_MAIN;
-            prefix = m.yawBone().substring("move_".length()) + "Tube";        // turret1Tube
-        } else if (m.weapon().equals("Secondary")) {
-            dist = RECOIL_SECONDARY;
-            prefix = m.yawBone().substring("move_".length()) + "Tube";        // sec1Tube
-        } else {
-            return;
-        }
-        String[] tags = {"L", "C", "R"};
-        for (int b = 0; b < m.barrels().length && b < tags.length; b++) {
-            BoneState tube = instance.getBone(prefix + tags[b]);
+        float dist = switch (m.weapon()) {
+            case "Main" -> RECOIL_MAIN;
+            case "Secondary" -> RECOIL_SECONDARY;
+            default -> 0f;
+        };
+        if (dist == 0f) return;
+        String prefix = m.yawBone().substring("move_".length()) + "Tube";    // turret1Tube, sec1Tube
+        for (int b = 0; b < m.barrels().length && b < TUBE_TAGS.length; b++) {
+            BoneState tube = instance.getBone(prefix + TUBE_TAGS[b]);
             if (tube == null) continue;
             float k = ship.getRecoil(i, b, pt) * dist * PX;
             // back along the barrel (the barrels point along the rest facing in the model)

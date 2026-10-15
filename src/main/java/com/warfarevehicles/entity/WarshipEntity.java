@@ -223,11 +223,11 @@ public abstract class WarshipEntity extends VehicleEntity {
         // throttle: W/S push it, released it settles back to stop
         if (ahead && !astern) throttle = Math.min(1f, throttle + h.throttleRate());
         else if (astern && !ahead) throttle = Math.max(-1f, throttle - h.throttleRate());
-        else throttle = approach(throttle, 0f, h.throttleRate() * 0.5f);
+        else throttle = Mth.approach(throttle, 0f, h.throttleRate() * 0.5f);
         // rudder: A/D put it over, released it returns amidships
         if (starboard && !port) rudder = Math.min(1f, rudder + h.rudderRate());
         else if (port && !starboard) rudder = Math.max(-1f, rudder - h.rudderRate());
-        else rudder = approach(rudder, 0f, h.rudderRate());
+        else rudder = Mth.approach(rudder, 0f, h.rudderRate());
 
         boolean afloat = this.isInFluidType();
         double target = throttle >= 0 ? throttle * h.maxAhead() : throttle * h.maxAstern();
@@ -306,11 +306,11 @@ public abstract class WarshipEntity extends VehicleEntity {
     /** The ship never pitches or rolls, whatever SBW's engine or terrain checks do (until it is a wreck). */
     private void keepLevel() {
         if (this.isWreck()) {                            // a sinking wreck settles bow-down, listing
-            float pitch = approach(this.getXRot(), WRECK_TRIM, 0.05f);
+            float pitch = Mth.approach(this.getXRot(), WRECK_TRIM, 0.05f);
             this.xRotO = this.getXRot();
             this.setXRot(pitch);
             this.setPrevRoll(this.getRoll());
-            this.setZRot(approach(this.getRoll(), WRECK_LIST, 0.04f));
+            this.setZRot(Mth.approach(this.getRoll(), WRECK_LIST, 0.04f));
             return;
         }
         this.setXRot(0f);
@@ -334,9 +334,6 @@ public abstract class WarshipEntity extends VehicleEntity {
         this.setDeltaMovement(v.x, 0, v.z);
     }
 
-    protected static float approach(float v, float target, float step) {
-        return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
-    }
 
     // ── Bounding box ────────────────────────────────────────────────────────
     // SBW finds vehicles for look-at info, lock-on and projectile hits by their bounding box and

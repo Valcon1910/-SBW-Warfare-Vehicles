@@ -4,6 +4,7 @@ import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.ZumwaltEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
@@ -47,11 +48,7 @@ public class ZumwaltRadarHudOverlay {
         lastFrameNanos = nowNanos;
 
         boolean powered = ship.isRadarActive();       // helm manned and power left, moving or not
-        if (powered) {
-            radarAlpha = Math.min(1f, radarAlpha + deltaSec * 3f);
-        } else {
-            radarAlpha = Math.max(0f, radarAlpha - deltaSec * 2f);
-        }
+        radarAlpha = Mth.clamp(radarAlpha + deltaSec * (powered ? 3f : -2f), 0f, 1f);
         if (radarAlpha <= 0f) return;
 
         float prevSweep = sweepAngle;
@@ -60,16 +57,16 @@ public class ZumwaltRadarHudOverlay {
         int centerX = screenWidth - MARGIN - RADAR_RADIUS;
         int centerY = MARGIN + RADAR_RADIUS;
 
-        RadarDrawing.drawDisc(graphics, centerX, centerY, RADAR_RADIUS, applyAlpha(0xAA000A14));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS / 2, applyAlpha(0x3300AAFF));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS, applyAlpha(0xFF00AAFF));
+        RadarDrawing.drawDisc(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xAA000A14, radarAlpha));
+        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS / 2, RadarDrawing.applyAlpha(0x3300AAFF, radarAlpha));
+        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xFF00AAFF, radarAlpha));
 
         // Crosshairs, kept inside the outer ring
-        graphics.fill(centerX - RADAR_RADIUS + 1, centerY, centerX + RADAR_RADIUS, centerY + 1, applyAlpha(0x3300AAFF));
-        graphics.fill(centerX, centerY - RADAR_RADIUS + 1, centerX + 1, centerY + RADAR_RADIUS, applyAlpha(0x3300AAFF));
+        graphics.fill(centerX - RADAR_RADIUS + 1, centerY, centerX + RADAR_RADIUS, centerY + 1, RadarDrawing.applyAlpha(0x3300AAFF, radarAlpha));
+        graphics.fill(centerX, centerY - RADAR_RADIUS + 1, centerX + 1, centerY + RADAR_RADIUS, RadarDrawing.applyAlpha(0x3300AAFF, radarAlpha));
 
         // Self dot
-        graphics.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, applyAlpha(0xFFFFFFFF));
+        graphics.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, RadarDrawing.applyAlpha(0xFFFFFFFF, radarAlpha));
 
         // Sweep trail
         int lineLength = RADAR_RADIUS - 1;
@@ -78,7 +75,7 @@ public class ZumwaltRadarHudOverlay {
             int trailA = (int) (160 * (1f - (float) i / 24) * radarAlpha);
             RadarDrawing.drawRadarLine(graphics, centerX, centerY, trailAngle, lineLength, (trailA << 24) | 0x0088FF);
         }
-        RadarDrawing.drawRadarLine(graphics, centerX, centerY, sweepAngle, lineLength, applyAlpha(0xCC0088FF));
+        RadarDrawing.drawRadarLine(graphics, centerX, centerY, sweepAngle, lineLength, RadarDrawing.applyAlpha(0xCC0088FF, radarAlpha));
 
         double px = mc.player.getX();
         double pz = mc.player.getZ();
@@ -141,14 +138,10 @@ public class ZumwaltRadarHudOverlay {
         String rangeLabel = ((int) RADAR_RANGE) + "m";
         // "NAVAL RADAR" and the range don't fit side by side, so stack them.
         graphics.drawString(mc.font, "NAVAL RADAR", centerX - mc.font.width("NAVAL RADAR") / 2,
-                labelY, applyAlpha(0xFF00AAFF), false);
+                labelY, RadarDrawing.applyAlpha(0xFF00AAFF, radarAlpha), false);
         graphics.drawString(mc.font, rangeLabel, centerX - mc.font.width(rangeLabel) / 2,
-                labelY + mc.font.lineHeight + 1, applyAlpha(0x8800AAFF), false);
+                labelY + mc.font.lineHeight + 1, RadarDrawing.applyAlpha(0x8800AAFF, radarAlpha), false);
     };
 
     /** Multiplies the alpha channel of an ARGB color by the current radarAlpha. */
-    private static int applyAlpha(int color) {
-        int a = (int) (((color >>> 24) & 0xFF) * radarAlpha);
-        return (a << 24) | (color & 0x00FFFFFF);
-    }
 }

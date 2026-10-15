@@ -14,14 +14,6 @@ import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.VlsMissileEntity;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
-import com.atsuishio.superbwarfare.tools.OBB;
-import com.atsuishio.superbwarfare.init.ModSounds;
-import com.atsuishio.superbwarfare.init.ModDamageTypes;
-import net.minecraft.core.Direction;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.AABB;
-import org.joml.Vector3d;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -51,10 +43,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4d;
 import org.joml.Vector4d;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -78,13 +67,11 @@ import java.util.UUID;
  */
 public class ZumwaltEntity extends WarshipEntity {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("ZumwaltPDS");
 
     // ── Layout (from tools/zumwalt/update_data.py; local frame in blocks, origin on the waterline,
     //    +z forward, +x port) ──────────────────────────────────────────────────────────────────
     public static final double HELIPAD_Z = -40.0;
     public static final double HELIPAD_Y = 5.867;
-    public static final double DECK_Y = 5.867;
 
     /** Seat indices (data Seats order). */
     /** Half the hull length in blocks (bow / stern from the entity origin), for searches. */
@@ -232,8 +219,8 @@ public class ZumwaltEntity extends WarshipEntity {
     @Override
     protected void clientTick() {
         sternDoorO = sternDoor;
-        sternDoor = approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
-        radarSpin = approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
+        sternDoor = Mth.approach(sternDoor, this.entityData.get(STERN_OPEN) ? 1f : 0f, 1f / STERN_DOOR_TICKS);
+        radarSpin = Mth.approach(radarSpin, isRadarActive() ? RADAR_RPM_DEG_PER_TICK : 0f, 0.15f);
         radarAngleO = radarAngle;
         radarAngle += radarSpin;
         if (radarAngle > 360f) {
@@ -428,9 +415,12 @@ public class ZumwaltEntity extends WarshipEntity {
 
     /** World position of the landing circle. */
     public Vec3 padPosition() {
-        double yawRad = Math.toRadians(this.getYRot());
-        return new Vec3(this.getX() - HELIPAD_Z * Math.sin(yawRad), this.getY() + HELIPAD_Y,
-                this.getZ() + HELIPAD_Z * Math.cos(yawRad));
+        return padAt(this.getX(), this.getY(), this.getZ(), this.getYRot());
+    }
+
+    private static Vec3 padAt(double x, double y, double z, float yawDeg) {
+        double yawRad = Math.toRadians(yawDeg);
+        return new Vec3(x - HELIPAD_Z * Math.sin(yawRad), y + HELIPAD_Y, z + HELIPAD_Z * Math.cos(yawRad));
     }
 
     /** Moves up to ``max`` energy from the ship's battery into ``v``'s (as much as it can take). */
@@ -444,9 +434,7 @@ public class ZumwaltEntity extends WarshipEntity {
 
     /** Where the landing circle was at the end of the previous tick (for interpolation). */
     public Vec3 padPositionO() {
-        double yawRad = Math.toRadians(this.yRotO);
-        return new Vec3(this.xo - HELIPAD_Z * Math.sin(yawRad), this.yo + HELIPAD_Y,
-                this.zo + HELIPAD_Z * Math.cos(yawRad));
+        return padAt(this.xo, this.yo, this.zo, this.yRotO);
     }
 
     /** A parked aircraft stays pinned to the pad until its pilot spins the engine up. */
@@ -952,7 +940,6 @@ public class ZumwaltEntity extends WarshipEntity {
             Integer prev = seatedAt.get(r.getUUID());
             if (prev == null || prev != seatIdx) {
                 seatedAt.put(r.getUUID(), seatIdx);
-                LOGGER.info("[ZumwaltSeat] {} boarded seat {}", sp.getGameProfile().getName(), seatIdx);
                 if (seatIdx == SEAT_SPAWNER) openHelipadMenu(sp);
                 else if (seatIdx == SEAT_AUTOMOUNT) tryAutoMountAttachedVehicle(sp);
             }
@@ -970,7 +957,6 @@ public class ZumwaltEntity extends WarshipEntity {
             if (!canIntercept(threat)) continue;
             if (!launchEssm(threat)) break;
             interceptedMissiles.add(threat.getUUID());
-            LOGGER.info("[ZumwaltPDS] ESSM launched at missile {}", threat.getId());
         }
         if (level instanceof ServerLevel serverLevel) {
             interceptedMissiles.removeIf(uuid -> {
