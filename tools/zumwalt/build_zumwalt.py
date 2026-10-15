@@ -594,18 +594,34 @@ def build_rudder(side):
 
 
 def build_sonar_bulge():
-    """Subtle bow sonar bulge: a smooth low swelling of the forefoot, fully below the waterline."""
+    """Bow sonar dome (SQS-60) as on the real ship in dock: a smooth teardrop forefoot, its bottom
+    on the keel line, rounding off ahead of the forefoot and faring back into the keel aft."""
     m = Mesh()
+    n = 14
+    # (station, half-width, top, bottom): bottom runs along the keel; the round nose sits forward
+    # and the dome shrinks into the flat keel aft, where the hull covers its end
+    # the dome's top runs just inside the raked forefoot, so stem and dome read as one profile
+    def roof(d):
+        return -depth(d) + 0.5
+    def keel(d):                                           # fuller, rounded forefoot below
+        return -min(DRAFT, depth(d) + 3.4 * min(1.0, d / 7.0) ** 0.5)
+    profile = [(0.4, 0.0, roof(0.4), roof(0.4))]
+    profile += [(d, 1.75, roof(d), keel(d)) for d in (0.8, 1.5, 2.5, 4.0, 6.0, 8.5, 11.5)]
+    profile += [(14.0, 1.7, -7.4, -8.4), (19.0, 1.5, -7.6, -8.4), (24.0, 1.2, -7.8, -8.4), (28.0, 0.9, -8.0, -8.4)]
     rings = []
-    for d, r in ((6.0, 0.0), (6.4, 0.7), (7.2, 1.05), (8.5, 1.25), (11.0, 1.3), (16.0, 1.3)):
-        n = 10
-        rings.append([P(d, -6.6 + r * 0.85 * math.sin(2 * math.pi * (i + 0.5) / n),
-                        r * math.cos(2 * math.pi * (i + 0.5) / n)) for i in range(n)])
-    loft_rings(m, rings[1:], cap_top=False, cap_bottom=False)
-    tip = P(6.0, -6.6)
-    inside = P(10.0, -6.6)
-    for i in range(10):
-        m.face_from(inside, tip, rings[1][i], rings[1][(i + 1) % 10])
+    for d, hw, top, bot in profile[1:]:
+        hw = min(hw, 0.4 + 0.8 * waterplane(d))          # no wider than the fine forefoot it swells
+        hc, hr = (top + bot) / 2, (top - bot) / 2
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5) / n
+            ring.append(P(d, hc + hr * math.sin(a), hw * math.cos(a)))
+        rings.append(ring)
+    loft_rings(m, rings, cap_top=False, cap_bottom=False)
+    d0, _, h0, _ = profile[0]
+    tip, inside = P(d0, h0), P(d0 + 6.0, h0 - 0.4)
+    for i in range(n):
+        m.face_from(inside, tip, rings[0][i], rings[0][(i + 1) % n])
     return m
 
 
