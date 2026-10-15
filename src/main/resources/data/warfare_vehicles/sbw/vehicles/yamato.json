@@ -839,7 +839,7 @@
         "SeekDirection": "ClientCamera",
         "SeekRange": 512,
         "SeekAngle": 20,
-        "SeekTime": 10,
+        "SeekTime": 13,
         "MinTargetSize": 0.1,
         "OnlyLockEntity": true,
         "CalculateTrajectory": true
@@ -886,7 +886,7 @@
       "ExplosionRadius": 1.2,
       "ProjectileLife": 30,
       "Spread": 1.6,
-      "HeatPerShoot": 0.6,
+      "HeatPerShoot": 1.55,
       "NaturalCooldown": 1.2,
       "RecoilTime": 0,
       "Crosshair": "@VehicleDynamicCross",

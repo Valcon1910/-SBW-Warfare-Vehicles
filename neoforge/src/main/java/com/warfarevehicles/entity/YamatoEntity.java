@@ -155,6 +155,29 @@ public class YamatoEntity extends WarshipEntity {
         super.vehicleShoot(living, uuid, targetPos);
     }
 
+    /**
+     * No gun of this seat can fire (none bears, or every line of fire crosses the ship): SBW then
+     * doesn't fire at all, so the gunner hears no shot that never leaves a barrel.
+     */
+    @Override
+    public boolean canShoot(LivingEntity living) {
+        if (!super.canShoot(living)) return false;
+        String weapon = this.getGunName(this.getSeatIndex(living));
+        if (weapon == null) return true;
+        boolean mounted = false;
+        Mount[] mounts = mounts();
+        for (int i = 0; i < mounts.length; i++) {
+            if (!mounts[i].weapon().equals(weapon)) continue;
+            mounted = true;
+            if (!mountBears(i)) continue;
+            Vec3 dir = barrelDirection(i, 1f);
+            for (int b = 0; b < mounts[i].barrels().length; b++) {
+                if (clearOfHull(muzzle(i, b, 1f), dir, CLEAR_LINE)) return true;
+            }
+        }
+        return !mounted;
+    }
+
     /** How far ahead of a muzzle the line of fire must be clear of the ship (blocks). */
     private static final double CLEAR_LINE = 40.0;
 
