@@ -27,6 +27,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 ### Changes
 - The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
 - Right-clicking anywhere on either ship's hull boards it.
+- The Yamato crate now shows a picture of the ship, like the Zumwalt's.
 - Recipes: the Zumwalt now takes 5 large battery packs (instead of 20 medium); the Yamato takes 10 large battery packs (instead of 32 medium) and 8 heavy armament modules (instead of 12).
 - Zumwalt deckhouse rebuilt to match the real ship.
   - The tower is a frustum standing on the deck. Every face (front, back, both sides and a wide chamfer facet at each front corner, reaching out to the hull side at the deck) is one flat plate leaning in all the way from the deck to the roof. The aft corners are square, as on the real ship.
