@@ -285,8 +285,9 @@ def box(m, d0, d1, h0, h1, w0, w1):
 
 # ── Deckhouse ─────────────────────────────────────────────────────────────────
 # The tower (photos): a frustum standing on the deck, every face one flat plate from the deck
-# straight up to the roof: front, back, both sides and a chamfer facet at each of the four
-# corners, all leaning in, so the roof is a flat octagon. Behind it a separate, lower hangar
+# straight up to the roof: front, back, both sides and a chamfer facet at each front corner
+# (the aft corners are square, as on the real ship), all leaning in, so the roof is a flat
+# hexagon with its front corners cut. Behind it a separate, lower hangar
 # block with its own leaning sides, chamfered aft corners and a sloped aft face; its flat roof
 # carries the Mk 46 mounts.
 DH_FRONT = 0.45 * LENGTH          # 85.5 m: deckhouse starts (approved)
@@ -296,7 +297,8 @@ TOWER_AFT0 = 123.9                # tower back face at the deck (the roof is ~23
 SIDE = math.tan(math.radians(11.6))          # tower sides (1.6 deg more than the hull's tumblehome)
 FRONT = math.tan(math.radians(22.0))         # front face, raked aft
 BACK = math.tan(math.radians(22.0))          # back face, raked forward like the front
-# corner chamfers, all four alike (photos): (across, fore-aft) cut at the deck and at the roof.
+# front corner chamfers (photos; the aft corners are square): (across, fore-aft) cut at the deck
+# and at the roof.
 # The fore-aft : across ratio is the same at both ends (4 : 3), so each facet is one flat plane;
 # at the deck its outer edge meets the hull side, at the roof it cuts the roof's corners.
 CHAMFER_DECK = (4.5, 6.0)
@@ -344,13 +346,13 @@ def tower_d_back(y):
 
 
 def tower_ring_m(y):
-    """Tower plan at height y: front face, front chamfer, side, aft chamfer, back face ...
+    """Tower plan at height y: front face, front chamfer, side, back face ...
     from the port end of the front face round through port (ship metres)."""
     t = y / TOWER_H
     df, da, w = tower_d_front(y), tower_d_back(y), dh_half_w(y)
     cw = CHAMFER_DECK[0] + (CHAMFER_ROOF[0] - CHAMFER_DECK[0]) * t      # across
     cd = CHAMFER_DECK[1] + (CHAMFER_ROOF[1] - CHAMFER_DECK[1]) * t      # fore-aft
-    port = [(df, w - cw), (df + cd, w), (da - cd, w), (da, w - cw)]
+    port = [(df, w - cw), (df + cd, w), (da, w)]           # square aft corners (real ship)
     ring = port + [(d, -ww) for d, ww in reversed(port)]
     return [(d, DECK_H + y, ww) for d, ww in ring]
 
@@ -402,15 +404,16 @@ def build_deckhouse():
     bot = [P(*v) for v in tower_ring_m(0.0)]
     top = [P(*v) for v in tower_ring_m(TOWER_H)]
     inside = centroid(bot + top)
-    for j in range(8):                                   # 8 plates, each deck to roof
-        k = (j + 1) % 8
+    n = len(bot)
+    for j in range(n):                                   # 7 plates, each deck to roof
+        k = (j + 1) % n
         quad = [bot[j], bot[k], top[k], top[j]]
         out = Mesh._normal(outward(quad, inside))
-        if j == 7:
+        if j == n - 1:
             face_with_panel(m, arrays, quad, *SPY_FRONT, out=out)      # front face
         else:
             m.face(*quad, out=out)
-    m.face_from([inside[0], inside[1] - 1e4, inside[2]], *top)          # octagonal roof
+    m.face_from([inside[0], inside[1] - 1e4, inside[2]], *top)          # roof (front corners cut)
     # hangar block: its forward end stands inside the tower
     loft_rings(m, [[P(*v) for v in hangar_ring_m(0.0)], [P(*v) for v in hangar_ring_m(HANGAR_H)]],
                cap_top=True)

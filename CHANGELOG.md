@@ -29,8 +29,8 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Right-clicking anywhere on either ship's hull boards it.
 - Recipes: the Zumwalt now takes 5 large battery packs (instead of 20 medium); the Yamato takes 10 large battery packs (instead of 32 medium) and 8 heavy armament modules (instead of 12).
 - Zumwalt deckhouse rebuilt to match the real ship.
-  - The tower is a frustum standing on the deck. Every face (front, back, both sides and a wide chamfer facet at each of the four corners, reaching out to the hull side at the deck) is one flat plate leaning in all the way from the deck to the roof.
-  - The roof is a flat octagon with the mast, antennas and low equipment boxes toward the front.
+  - The tower is a frustum standing on the deck. Every face (front, back, both sides and a wide chamfer facet at each front corner, reaching out to the hull side at the deck) is one flat plate leaning in all the way from the deck to the roof. The aft corners are square, as on the real ship.
+  - The roof is flat, with its front corners cut by the chamfers, and carries the mast, antennas and low equipment boxes toward the front.
   - Behind the tower sits a separate, lower hangar block with its own leaning sides, chamfered aft corners and sloped aft face. The Mk 46 mounts sit on its flat roof.
   - The forward SPY-3 array is a flat panel set flush into the front face.
 - Zumwalt retextured everywhere except the main deck, which is unchanged.
