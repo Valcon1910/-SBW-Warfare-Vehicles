@@ -1,0 +1,44 @@
+# Warfare Vehicles 1.1.0
+
+Changes since 1.0.1.
+
+Downloads: [Forge 1.20.1](warfare_vehicles-1.1.0-forge-mc1.20.1.jar) ·
+[NeoForge 1.21.1](warfare_vehicles-1.1.0-neoforge-mc1.21.1.jar)
+
+Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
+
+### New
+- **Yamato-class battleship** (IJN Yamato, 1945), built at 1:1.5 like the Zumwalt: 175 blocks long.
+  - Crafted on the vehicle assembling table (water category), or taken from the creative tab as a crate.
+  - Its hull and superstructure are solid like blocks: walk the decks and park vehicles on it, and ramming damages both sides.
+  - Slow, heavy handling. The funnel smokes while it is under way.
+  - Four crew seats, whose camera orbits a point high above the middle of the ship (forward it looks over most of the ship, abeam it shows the whole ship broadside), with a fixed centre crosshair. Each gun mount lays itself onto the point under the crosshair on its own.
+    - Helm: steers and fires the four 46 cm triple turrets as a 12-gun salvo. AP shells, or Type 3 anti-aircraft shells that burst near aircraft. A fourth turret sits aft where the aircraft catapults were.
+    - Secondary gunner: the two 15.5 cm triple turrets (AP or HE).
+    - Heavy AA gunner: six 12.7 cm twin mounts with proximity-fused shells.
+    - Light AA gunner: ten 25 mm triple mounts.
+  - AA gunners lock on the same way as SBW's CIWS: hold the vehicle seek key on a target until it locks. The guns then track the locked target and aim ahead of it. The fire control is old, so the guns wander and the shells spread.
+  - Guns fire in turn from mounts laid on the target, or as near it as their stops and depression allow. The AA mounts train all round, and no gun fires into the ship itself.
+  - The AA gunners sight and fire like SBW's HPJ-11 CIWS: SBW's CIWS crosshair (it shows where the guns are actually pointing) and zoom sight, and a HUD with a compass, bearing, elevation and range. The guns lock on within 512 m and 20°. They use SBW medium (12.7 cm) and small (25 mm) AA shells.
+  - Barrels recoil and throw out muzzle smoke. Propellers and rudders move with the helm.
+  - Built for performance: 72 bones and under 6,000 polygons, with every non-moving part drawn as one piece.
+- **Anti-aircraft shell**: a proximity-fused shell that explodes next to aircraft, missiles, phantoms and players flying with elytra.
+
+### Changes
+- The Zumwalt and the Yamato now share one warship base: ship handling, the solid hull, carrying riders and ram damage. The Zumwalt behaves as before.
+- Right-clicking anywhere on either ship's hull boards it.
+- Recipes: the Zumwalt now takes 5 large battery packs (instead of 20 medium); the Yamato takes 10 large battery packs (instead of 32 medium) and 8 heavy armament modules (instead of 12).
+- Zumwalt deckhouse rebuilt to match the real ship.
+  - The tower is a frustum standing on the deck. Every face (front, back, both sides and a wide chamfer facet at each front corner, reaching out to the hull side at the deck) is one flat plate leaning in all the way from the deck to the roof. The aft corners are square, as on the real ship.
+  - The roof is flat, with its front corners cut by the chamfers, and carries the mast, antennas and low equipment boxes toward the front.
+  - Behind the tower sits a separate, lower hangar block with its own leaning sides, chamfered aft corners and sloped aft face. The Mk 46 mounts sit on its flat roof.
+  - The forward SPY-3 array is a flat panel set flush into the front face.
+- Zumwalt retextured everywhere except the main deck, which is unchanged.
+  - Light haze grey painted steel, with fine grain, a slight tone change from plate to plate and very faint plate seams.
+  - Upward faces and the upper edges of each facet are lighter, and the waterline and corners darker, so the facets read clearly. No doors, rust or dirt.
+  - A row of straight, framed bridge windows runs across the front of the tower.
+  - Red anti-fouling and a black boot-top below the waterline, the "1000" hull number on both bow sides, and bronze propellers.
+- Zumwalt helipad repainted like the real flight deck.
+  - Dark non-skid with a grid of tie-down points, lighter deck-edge strips with red edge lights, and a white border.
+  - A solid centreline, the landing circle with its centre spot toward the hangar end, and two dashed athwartships lines.
+  - Helicopters now dock on the new circle, 7 m further forward than before.
