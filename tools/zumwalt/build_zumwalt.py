@@ -296,8 +296,11 @@ TOWER_AFT0 = 123.9                # tower back face at the deck (the roof is ~23
 SIDE = math.tan(math.radians(11.6))          # tower sides (1.6 deg more than the hull's tumblehome)
 FRONT = math.tan(math.radians(22.0))         # front face, raked aft
 BACK = math.tan(math.radians(22.0))          # back face, raked forward like the front
-FRONT_CF = (3.6, 1.6)             # front corner chamfers at the deck / at the roof (plan size)
-AFT_CA = (2.4, 1.6)               # aft corner chamfers at the deck / at the roof
+# corner chamfers, all four alike (photos): (across, fore-aft) cut at the deck and at the roof.
+# The fore-aft : across ratio is the same at both ends (4 : 3), so each facet is one flat plane;
+# at the deck its outer edge meets the hull side, at the roof it cuts the roof's corners.
+CHAMFER_DECK = (4.5, 6.0)
+CHAMFER_ROOF = (2.0, 2.0 * 6.0 / 4.5)
 HANGAR_H = 6.5                    # hangar block roof above the deck (photos: ~1/3 of the tower)
 BAND_H = HANGAR_H                 # (kept for the painter / data generator)
 HANGAR_D0 = 118.0                 # hangar block's forward end (inside the tower)
@@ -345,8 +348,9 @@ def tower_ring_m(y):
     from the port end of the front face round through port (ship metres)."""
     t = y / TOWER_H
     df, da, w = tower_d_front(y), tower_d_back(y), dh_half_w(y)
-    cf, ca = _lerp(FRONT_CF, t), _lerp(AFT_CA, t)
-    port = [(df, w - cf), (df + cf, w), (da - ca, w), (da, w - ca)]
+    cw = CHAMFER_DECK[0] + (CHAMFER_ROOF[0] - CHAMFER_DECK[0]) * t      # across
+    cd = CHAMFER_DECK[1] + (CHAMFER_ROOF[1] - CHAMFER_DECK[1]) * t      # fore-aft
+    port = [(df, w - cw), (df + cd, w), (da - cd, w), (da, w - cw)]
     ring = port + [(d, -ww) for d, ww in reversed(port)]
     return [(d, DECK_H + y, ww) for d, ww in ring]
 
