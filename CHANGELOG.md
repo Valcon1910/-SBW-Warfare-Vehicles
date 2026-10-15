@@ -42,7 +42,6 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - A solid centreline, the landing circle with its centre spot toward the hangar end, and two dashed athwartships lines.
   - Helicopters now dock on the new circle, 7 m further forward than before.
 
-
 ## 1.0.1
 
 Downloads: [Forge 1.20.1](releases/1.0.1/warfare_vehicles-1.0.1-forge-mc1.20.1.jar) ·
