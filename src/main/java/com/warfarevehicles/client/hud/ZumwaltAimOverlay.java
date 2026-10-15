@@ -84,6 +84,10 @@ public final class ZumwaltAimOverlay {
         graphics.drawString(mc.font, range, cx - mc.font.width(range) / 2, cy + label + 6, color, false);
         graphics.drawString(mc.font, state, cx - mc.font.width(state) / 2, cy + label + 16,
                 locked ? LOCK_COLOR : 0xFFAAAAAA, false);
+        // Stealth Mode (flare key): the ship's own HUD has no SBW flare line to show it in
+        String stealth = StealthStatusLine.text(ship);
+        graphics.drawString(mc.font, stealth, cx - mc.font.width(stealth) / 2, cy + label + 26,
+                0xFF000000 | StealthStatusLine.color(ship, color), false);
 
         if (zoomed) zoomView(mc, graphics, ship, weapon, seeking ? target : null, color);
 

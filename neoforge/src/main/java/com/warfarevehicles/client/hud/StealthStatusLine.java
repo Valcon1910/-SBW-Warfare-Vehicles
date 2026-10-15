@@ -29,7 +29,7 @@ public final class StealthStatusLine {
         graphics.drawString(font, text, -font.width(text) / 2, y, color(vehicle, color), false);
     }
 
-    private static String text(VehicleEntity vehicle) {
+    public static String text(VehicleEntity vehicle) {
         Stealthy rah66 = (Stealthy) vehicle;
         String dock = DockStatusLine.text(vehicle);          // near a Zumwalt the key docks instead
         if (dock != null && !rah66.isStealthActive()) return dock;
@@ -39,7 +39,7 @@ public final class StealthStatusLine {
         return "STEALTH READY [" + ModKeyMappings.RELEASE_DECOY.getKey().getDisplayName().getString() + "]";
     }
 
-    private static int color(VehicleEntity vehicle, int hudColor) {
+    public static int color(VehicleEntity vehicle, int hudColor) {
         Stealthy rah66 = (Stealthy) vehicle;
         if (!rah66.isStealthActive() && rah66.stealthDamaged() && DockStatusLine.text(vehicle) == null) return 0xFF0000;
         if (!rah66.isStealthActive() && DockStatusLine.text(vehicle) != null) return hudColor;
