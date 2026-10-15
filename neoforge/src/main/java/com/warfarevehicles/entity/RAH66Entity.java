@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
-public class RAH66Entity extends VehicleEntity {
+public class RAH66Entity extends VehicleEntity implements Stealthy {
 
     /** Bay missile weapon and how many rounds the doors carry (one model per round). */
     public static final String HELLFIRE_WEAPON = "Hellfire";
@@ -105,6 +105,7 @@ public class RAH66Entity extends VehicleEntity {
     /** Below this fraction of max health the damaged RAM coating can't hide the aircraft. */
     public static final float STEALTH_MIN_HEALTH = 0.3f;
 
+    @Override
     public boolean stealthDamaged() {
         return this.getHealth() < STEALTH_MIN_HEALTH * this.getMaxHealth();
     }
@@ -140,14 +141,17 @@ public class RAH66Entity extends VehicleEntity {
         tag.putBoolean("NoEfams", !hasEfams());
     }
 
+    @Override
     public boolean isStealthActive() {
         return this.entityData.get(STEALTH);
     }
 
+    @Override
     public int getStealthTicks() {
         return this.entityData.get(STEALTH_TICKS);
     }
 
+    @Override
     public int getStealthCooldown() {
         return this.entityData.get(STEALTH_COOLDOWN);
     }
@@ -187,15 +191,7 @@ public class RAH66Entity extends VehicleEntity {
      * dropped and they fly on in a straight line along their current heading.
      */
     private void shakeOffMissiles() {
-        String me = this.getStringUUID();
-        for (MissileProjectile missile : this.level().getEntitiesOfClass(MissileProjectile.class,
-                this.getBoundingBox().inflate(STEALTH_SHAKE_RANGE), m -> me.equals(m.getTargetUUID()))) {
-            Vec3 v = missile.getDeltaMovement();
-            Vec3 heading = v.lengthSqr() > 1e-6 ? v.normalize() : missile.getLookAngle();
-            missile.setTargetUUID("none");
-            missile.setTargetPos(missile.position().add(heading.scale(4096)));
-            missile.setLostTarget(true);
-        }
+        Stealthy.shakeOffMissiles(this, STEALTH_SHAKE_RANGE);
     }
 
     /**

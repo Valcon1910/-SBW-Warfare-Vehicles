@@ -687,6 +687,7 @@
   "AllowFreeCam": true,
   "Type": "Boat",
   "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HasDecoy": true,
   "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
   "HUDColor": "0x00AAFF",
   "HudType": "@Default",

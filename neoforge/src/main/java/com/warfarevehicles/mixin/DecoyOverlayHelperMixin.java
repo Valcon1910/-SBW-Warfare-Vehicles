@@ -3,14 +3,14 @@ package com.warfarevehicles.mixin;
 import com.atsuishio.superbwarfare.client.overlay.DecoyOverlayHelper;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.client.hud.StealthStatusLine;
-import com.warfarevehicles.entity.RAH66Entity;
+import com.warfarevehicles.entity.Stealthy;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The RAH-66 uses SBW's flare key for Stealth Mode: show its state instead of the flare line. */
+/** The RAH-66 and Zumwalt use SBW's flare key for Stealth Mode: show its state instead of the flare line. */
 @Mixin(value = DecoyOverlayHelper.class, remap = false)
 public abstract class DecoyOverlayHelperMixin {
 
@@ -22,8 +22,8 @@ public abstract class DecoyOverlayHelperMixin {
             ci.cancel();
             return;
         }
-        if (entity instanceof RAH66Entity rah66) {
-            StealthStatusLine.draw(rah66, graphics, x, y, color);
+        if (entity instanceof Stealthy) {
+            StealthStatusLine.draw(entity, graphics, x, y, color);
             ci.cancel();
         }
     }
@@ -37,8 +37,8 @@ public abstract class DecoyOverlayHelperMixin {
             ci.cancel();
             return;
         }
-        if (entity instanceof RAH66Entity rah66) {
-            StealthStatusLine.drawCentred(rah66, graphics, y, color);
+        if (entity instanceof Stealthy) {
+            StealthStatusLine.drawCentred(entity, graphics, y, color);
             ci.cancel();
         }
     }

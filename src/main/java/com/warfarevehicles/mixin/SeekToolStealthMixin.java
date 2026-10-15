@@ -1,7 +1,7 @@
 package com.warfarevehicles.mixin;
 
 import com.atsuishio.superbwarfare.tools.SeekTool;
-import com.warfarevehicles.entity.RAH66Entity;
+import com.warfarevehicles.entity.Stealthy;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +19,6 @@ public abstract class SeekToolStealthMixin {
     @Inject(method = "evaluate$lambda$2", at = @At("HEAD"), cancellable = true)
     private static void warfare_vehicles$hideStealthed(SeekTool.Builder builder, Entity e,
                                                        CallbackInfoReturnable<Boolean> cir) {
-        if (e instanceof RAH66Entity rah && rah.isStealthActive()) cir.setReturnValue(false);
+        if (e instanceof Stealthy s && s.isStealthActive()) cir.setReturnValue(false);
     }
 }

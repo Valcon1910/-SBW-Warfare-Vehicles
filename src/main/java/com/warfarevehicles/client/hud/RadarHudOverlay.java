@@ -3,6 +3,7 @@ package com.warfarevehicles.client.hud;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.entity.RAH66Entity;
+import com.warfarevehicles.entity.Stealthy;
 import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -136,7 +137,7 @@ public class RadarHudOverlay {
                 mc.player.getBoundingBox().inflate(RADAR_RANGE),
                 e -> e instanceof VehicleEntity ve
                         && DETECTED.contains(ve.getVehicleType())
-                        && !(e instanceof RAH66Entity other && other.isStealthActive())
+                        && !(e instanceof Stealthy st && st.isStealthActive())
                         && e != vehicle && !passengers.contains(e)));
 
         for (Entity entity : entities) {
