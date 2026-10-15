@@ -33,6 +33,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Yamato: no firing sound when no gun can bear or fire clear of the ship.
 - Yamato: the 12.7 cm AA (seat 3) locks 30% slower; the 25 mm AA (seat 4) overheats after about 15 s of continuous fire.
 - Yamato: camera pivot raised above the tower so the crosshair isn't on it.
+- Radar scopes (RAH-66 and Zumwalt) redrawn: smooth rings and bearing ticks, a fading sweep, a heading mark, and contacts shown with SBW's vehicle category badges.
 - Zumwalt: Stealth Mode for the driver (seat 1) on the flare key: 60 s during which seekers and radars can't find the ship and homing missiles lose it, then 400 s to recharge.
 - Zumwalt: the bow sonar dome is now a faired, rounded forefoot.
 - Zumwalt: vehicles that stop on the helipad are anchored to it; destroyed ones are released and fall.

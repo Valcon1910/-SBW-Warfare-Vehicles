@@ -15,13 +15,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Naval radar for the Zumwalt. Same visual style as the RAH-66 radar, but
- * longer range and filters for aircraft + naval vehicles.
+ * Naval radar for the Zumwalt: the same scope as the RAH-66's (RadarScope) in blue, with a
+ * longer range; picks up aircraft and ships.
  */
 public class ZumwaltRadarHudOverlay {
 
-    private static final int RADAR_RADIUS = 42;
-    private static final int MARGIN = 10;
+    private static final float RADAR_RADIUS = 44f;
+    private static final float MARGIN = 12f;
     private static final float RADAR_RANGE = 500f;
     private static final float SWEEP_SPEED = 50f;
     private static final long BLIP_FADE_MS = 5000;
@@ -51,32 +51,15 @@ public class ZumwaltRadarHudOverlay {
         boolean powered = ship.isRadarActive();       // helm manned and power left, moving or not
         radarAlpha = Mth.clamp(radarAlpha + deltaSec * (powered ? 3f : -2f), 0f, 1f);
         if (radarAlpha <= 0f) return;
+        float a = radarAlpha;
 
         float prevSweep = sweepAngle;
         sweepAngle = (sweepAngle + SWEEP_SPEED * deltaSec) % 360f;
 
-        int centerX = screenWidth - MARGIN - RADAR_RADIUS;
-        int centerY = MARGIN + RADAR_RADIUS;
-
-        RadarDrawing.drawDisc(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xAA000A14, radarAlpha));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS / 2, RadarDrawing.applyAlpha(0x3300AAFF, radarAlpha));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xFF00AAFF, radarAlpha));
-
-        // Crosshairs, kept inside the outer ring
-        graphics.fill(centerX - RADAR_RADIUS + 1, centerY, centerX + RADAR_RADIUS, centerY + 1, RadarDrawing.applyAlpha(0x3300AAFF, radarAlpha));
-        graphics.fill(centerX, centerY - RADAR_RADIUS + 1, centerX + 1, centerY + RADAR_RADIUS, RadarDrawing.applyAlpha(0x3300AAFF, radarAlpha));
-
-        // Self dot
-        graphics.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, RadarDrawing.applyAlpha(0xFFFFFFFF, radarAlpha));
-
-        // Sweep trail
-        int lineLength = RADAR_RADIUS - 1;
-        for (int i = 24; i >= 0; i--) {
-            float trailAngle = (sweepAngle - i * 2.5f + 360f) % 360f;
-            int trailA = (int) (160 * (1f - (float) i / 24) * radarAlpha);
-            RadarDrawing.drawRadarLine(graphics, centerX, centerY, trailAngle, lineLength, (trailA << 24) | 0x0088FF);
-        }
-        RadarDrawing.drawRadarLine(graphics, centerX, centerY, sweepAngle, lineLength, RadarDrawing.applyAlpha(0xCC0088FF, radarAlpha));
+        float cx = screenWidth - MARGIN - RADAR_RADIUS, cy = MARGIN + RADAR_RADIUS;
+        RadarScope.Style style = RadarScope.BLUE;
+        RadarScope.face(graphics, cx, cy, RADAR_RADIUS, style, a, 0f);
+        RadarScope.sweep(graphics, cx, cy, RADAR_RADIUS, sweepAngle, style, a);
 
         double px = mc.player.getX();
         double pz = mc.player.getZ();
@@ -84,8 +67,7 @@ public class ZumwaltRadarHudOverlay {
         double cos = Math.cos(yawRad), sin = Math.sin(yawRad);
         float scale = RADAR_RADIUS / RADAR_RANGE;
         long nowMs = System.currentTimeMillis();
-        // Keep the 9×7 icon fully inside the ring: max distance from centre to icon edge.
-        int maxIconDist = RADAR_RADIUS - 6;
+        float maxDist = RADAR_RADIUS - 5f;                // keeps the badge inside the bezel
 
         var passengers = vehicle.getPassengers();
         var entities = CONTACTS.get(mc.level, () -> mc.level.getEntities(mc.player,
@@ -121,29 +103,15 @@ public class ZumwaltRadarHudOverlay {
             float offX = radarX * scale;
             float offY = -radarZ * scale;
             float dist = (float) Math.sqrt(offX * offX + offY * offY);
-            if (dist > maxIconDist) {
-                offX *= maxIconDist / dist;
-                offY *= maxIconDist / dist;
+            if (dist > maxDist) {
+                offX *= maxDist / dist;
+                offY *= maxDist / dist;
             }
-            int dotX = centerX + Math.round(offX);
-            int dotY = centerY + Math.round(offY);
-
-            // plain boxes, colour-coded: red for aircraft, yellow for surface ships
-            VehicleType type = ((VehicleEntity) entity).getVehicleType();
-            int rgb = type == VehicleType.BOAT ? 0xFFAA00 : 0xFF2222;
-            int a = (int) ((1f - (float) age / BLIP_FADE_MS) * 255 * radarAlpha);
-            graphics.fill(dotX - 3, dotY - 3, dotX + 3, dotY + 3, (a << 24) | rgb);
+            float fade = 1f - (float) age / BLIP_FADE_MS;
+            RadarScope.contact(graphics, ((VehicleEntity) entity).getVehicleType(), cx + offX, cy + offY, fade * a);
         }
 
-        // Labels, all below the radar so nothing crosses the ring
-        int labelY = centerY + RADAR_RADIUS + 3;
-        String rangeLabel = ((int) RADAR_RANGE) + "m";
-        // "NAVAL RADAR" and the range don't fit side by side, so stack them.
-        graphics.drawString(mc.font, "NAVAL RADAR", centerX - mc.font.width("NAVAL RADAR") / 2,
-                labelY, RadarDrawing.applyAlpha(0xFF00AAFF, radarAlpha), false);
-        graphics.drawString(mc.font, rangeLabel, centerX - mc.font.width(rangeLabel) / 2,
-                labelY + mc.font.lineHeight + 1, RadarDrawing.applyAlpha(0x8800AAFF, radarAlpha), false);
+        RadarScope.self(graphics, cx, cy, style, a);
+        RadarScope.labels(graphics, cx, cy, RADAR_RADIUS, "NAVAL RADAR", style.accent(), (int) RADAR_RANGE + " m", style, a);
     };
-
-    /** Multiplies the alpha channel of an ARGB color by the current radarAlpha. */
 }

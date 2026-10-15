@@ -6,7 +6,6 @@ import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.Stealthy;
 import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
@@ -16,10 +15,11 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+/** The RAH-66's radar scope (RadarScope, in green), which malfunctions when the airframe is badly damaged. */
 public class RadarHudOverlay {
 
-    private static final int RADAR_RADIUS = 38;
-    private static final int MARGIN = 10;
+    private static final float RADAR_RADIUS = 40f;
+    private static final float MARGIN = 12f;
     private static final float RADAR_RANGE = 250f;
     private static final float SWEEP_SPEED = 70f;
     private static final long BLIP_FADE_MS = 5000;
@@ -55,8 +55,7 @@ public class RadarHudOverlay {
 
         // Fade in/out based on engine power
         float power = rah66.getEntityData().get(VehicleEntity.POWER);
-        boolean powered = power > 0f;
-        radarAlpha = Mth.clamp(radarAlpha + deltaSec * (powered ? 3f : -2f), 0f, 1f);
+        radarAlpha = Mth.clamp(radarAlpha + deltaSec * (power > 0f ? 3f : -2f), 0f, 1f);
         if (radarAlpha <= 0f) return;
 
         // malfunction: 0 when healthy, 1 near destruction
@@ -75,9 +74,9 @@ public class RadarHudOverlay {
         } else {
             faultDrift = faultSpin = blackout = 0f;
         }
-        float savedAlpha = radarAlpha;
+        float a = radarAlpha;
         if (faulty && (blackout > 0f || RNG.nextFloat() < 0.12f * fault)) {
-            radarAlpha *= blackout > 0f ? 0.08f : 0.35f;      // dropouts and flicker
+            a *= blackout > 0f ? 0.08f : 0.35f;               // dropouts and flicker
         }
 
         float prevSweep = sweepAngle;
@@ -87,40 +86,14 @@ public class RadarHudOverlay {
             prevSweep = sweepAngle;
         }
 
-        int centerX = screenWidth - MARGIN - RADAR_RADIUS;
-        int centerY = MARGIN + RADAR_RADIUS;
+        float cx = screenWidth - MARGIN - RADAR_RADIUS, cy = MARGIN + RADAR_RADIUS;
         if (faulty && RNG.nextFloat() < 0.3f * fault) {       // picture shakes
-            centerX += RNG.nextInt(3) - 1;
-            centerY += RNG.nextInt(3) - 1;
+            cx += (RNG.nextFloat() - 0.5f) * 2f;
+            cy += (RNG.nextFloat() - 0.5f) * 2f;
         }
-
-        // Background disc and rings share the same row-span geometry so the
-        // outline sits exactly on the disc's edge with no gaps or overhang.
-        RadarDrawing.drawDisc(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xAA000E00, radarAlpha));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS / 2, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
-        RadarDrawing.drawRing(graphics, centerX, centerY, RADAR_RADIUS, RadarDrawing.applyAlpha(0xFF00FF55, radarAlpha));
-
-        // Crosshairs, kept inside the outer ring (they turn with the display when it's faulty)
-        if (faulty) {
-            for (int k = 0; k < 4; k++) {
-                RadarDrawing.drawRadarLine(graphics, centerX, centerY, faultDrift + k * 90f, RADAR_RADIUS - 1, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
-            }
-        } else {
-            graphics.fill(centerX - RADAR_RADIUS + 1, centerY, centerX + RADAR_RADIUS, centerY + 1, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
-            graphics.fill(centerX, centerY - RADAR_RADIUS + 1, centerX + 1, centerY + RADAR_RADIUS, RadarDrawing.applyAlpha(0x3300FF55, radarAlpha));
-        }
-
-        // Self dot
-        graphics.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, RadarDrawing.applyAlpha(0xFFFFFFFF, radarAlpha));
-
-        // Sweep trail
-        int lineLength = RADAR_RADIUS - 1;
-        for (int i = 24; i >= 0; i--) {
-            float trailAngle = (sweepAngle - i * 2.5f + 360f) % 360f;
-            int trailA = (int) (160 * (1f - (float) i / 24) * radarAlpha);
-            RadarDrawing.drawRadarLine(graphics, centerX, centerY, trailAngle, lineLength, (trailA << 24) | 0x00FF44);
-        }
-        RadarDrawing.drawRadarLine(graphics, centerX, centerY, sweepAngle, lineLength, RadarDrawing.applyAlpha(0xCC00FF44, radarAlpha));
+        RadarScope.Style style = RadarScope.GREEN;
+        RadarScope.face(graphics, cx, cy, RADAR_RADIUS, style, a, faultDrift);   // markings turn when faulty
+        RadarScope.sweep(graphics, cx, cy, RADAR_RADIUS, sweepAngle, style, a);
 
         // Contacts
         double px = mc.player.getX();
@@ -129,8 +102,7 @@ public class RadarHudOverlay {
         double cos = Math.cos(yawRad), sin = Math.sin(yawRad);
         float scale = RADAR_RADIUS / RADAR_RANGE;
         long nowMs = System.currentTimeMillis();
-        // Keep the 6×6 box fully inside the ring
-        int maxIconDist = RADAR_RADIUS - 6;
+        float maxDist = RADAR_RADIUS - 5f;                // keeps the badge inside the bezel
 
         var passengers = vehicle.getPassengers();
         var entities = CONTACTS.get(mc.level, () -> mc.level.getEntities(mc.player,
@@ -166,70 +138,48 @@ public class RadarHudOverlay {
             float offX = radarX * scale;
             float offY = -radarZ * scale;
             float dist = (float) Math.sqrt(offX * offX + offY * offY);
-            if (dist > maxIconDist) {
-                offX *= maxIconDist / dist;
-                offY *= maxIconDist / dist;
+            if (dist > maxDist) {
+                offX *= maxDist / dist;
+                offY *= maxDist / dist;
             }
-            int dotX = centerX + Math.round(offX);
-            int dotY = centerY + Math.round(offY);
-
             if (faulty && RNG.nextFloat() < 0.4f * fault) continue;          // contacts drop out
             if (faulty) {
-                dotX += Math.round((RNG.nextFloat() - 0.5f) * 6f * fault);
-                dotY += Math.round((RNG.nextFloat() - 0.5f) * 6f * fault);
+                offX += (RNG.nextFloat() - 0.5f) * 6f * fault;
+                offY += (RNG.nextFloat() - 0.5f) * 6f * fault;
             }
-            int a = (int) ((1f - (float) age / BLIP_FADE_MS) * 255 * radarAlpha);
-            drawBox(graphics, dotX, dotY, (a << 24) | boxColor(((VehicleEntity) entity).getVehicleType()));
+            float fade = 1f - (float) age / BLIP_FADE_MS;
+            RadarScope.contact(graphics, ((VehicleEntity) entity).getVehicleType(), cx + offX, cy + offY, fade * a);
         }
 
         if (faulty) {
-            // static: random lit pixels over the scope
+            float pxw = RadarGfx.px();
+            // static: random specks over the scope
             int specks = (int) (60 * fault);
             for (int i = 0; i < specks; i++) {
                 double r = Math.sqrt(RNG.nextFloat()) * (RADAR_RADIUS - 2), t = RNG.nextFloat() * Math.PI * 2;
-                int x = centerX + (int) (r * Math.cos(t)), y = centerY + (int) (r * Math.sin(t));
-                graphics.fill(x, y, x + 1, y + 1, RadarDrawing.applyAlpha((40 + RNG.nextInt(120)) << 24 | 0x00FF66, radarAlpha));
+                float x = cx + (float) (r * Math.cos(t)), y = cy + (float) (r * Math.sin(t));
+                RadarGfx.line(graphics, x, y, x + 0.8f, y, 0.8f, RadarScope.col(style.accent(), 40 + RNG.nextInt(120), a));
             }
             // horizontal tear lines
             if (RNG.nextFloat() < 0.25f * fault) {
-                int y = centerY + RNG.nextInt(RADAR_RADIUS * 2 - 4) - RADAR_RADIUS + 2;
-                int half = (int) Math.sqrt(Math.max(0, RADAR_RADIUS * RADAR_RADIUS - (y - centerY) * (y - centerY))) - 1;
-                graphics.fill(centerX - half, y, centerX + half, y + 1, RadarDrawing.applyAlpha(0x6600FF55, radarAlpha));
+                float y = cy + (RNG.nextFloat() * 2 - 1) * (RADAR_RADIUS - 2);
+                float half = (float) Math.sqrt(Math.max(0, RADAR_RADIUS * RADAR_RADIUS - (y - cy) * (y - cy))) - 1;
+                RadarGfx.line(graphics, cx - half, y, cx + half, y, 2 * pxw, RadarScope.col(style.accent(), 0x66, a));
             }
             // ghost contacts that aren't there
             if (RNG.nextFloat() < 1.5f * fault * deltaSec * 10f) {
                 double r = Math.sqrt(RNG.nextFloat()) * (RADAR_RADIUS - 6), t = RNG.nextFloat() * Math.PI * 2;
-                drawBox(graphics, centerX + (int) (r * Math.cos(t)), centerY + (int) (r * Math.sin(t)),
-                        RadarDrawing.applyAlpha(0x99FF2222, radarAlpha));
+                RadarScope.contact(graphics, VehicleType.HELICOPTER, cx + (float) (r * Math.cos(t)), cy + (float) (r * Math.sin(t)), 0.6f * a);
             }
         }
 
-        // Labels, all below the radar so nothing crosses the ring
-        int labelY = centerY + RADAR_RADIUS + 3;
-        String rangeLabel = ((int) RADAR_RANGE) + "m";
-        if (faulty) {
-            radarAlpha = savedAlpha;                          // the fault warning itself stays readable
+        RadarScope.self(graphics, cx, cy, style, a);
+        String range = (int) RADAR_RANGE + " m";
+        if (faulty) {                                       // the warning itself stays readable
             boolean blink = (System.currentTimeMillis() / 300) % 2 == 0;
-            String warn = "RADAR MALFUNCTIONING";               // right-aligned: wider than the scope
-            graphics.drawString(mc.font, warn, centerX + RADAR_RADIUS - mc.font.width(warn), labelY,
-                    RadarDrawing.applyAlpha(blink ? 0xFFFF4040 : 0x88FF4040, radarAlpha), false);
+            RadarScope.labels(graphics, cx, cy, RADAR_RADIUS, "RADAR MALFUNCTION", blink ? 0xFF4040 : 0x993030, range, style, radarAlpha);
         } else {
-            graphics.drawString(mc.font, "RADAR", centerX - RADAR_RADIUS, labelY, RadarDrawing.applyAlpha(0xFF00FF55, radarAlpha), false);
+            RadarScope.labels(graphics, cx, cy, RADAR_RADIUS, "RADAR", style.accent(), range, style, a);
         }
-        graphics.drawString(mc.font, rangeLabel,
-                centerX + RADAR_RADIUS - mc.font.width(rangeLabel), faulty ? labelY + 10 : labelY,
-                RadarDrawing.applyAlpha(0x8800FF55, radarAlpha), false);                   // own line under the warning
     };
-
-    /** Contact box, as on the Zumwalt's radar: red for aircraft, yellow for surface ships. */
-    private static void drawBox(GuiGraphics graphics, int x, int y, int argb) {
-        graphics.fill(x - 3, y - 3, x + 3, y + 3, argb);
-    }
-
-    private static int boxColor(VehicleType type) {
-        return type == VehicleType.BOAT ? 0xFFAA00 : 0xFF2222;
-    }
-
-    /** Multiplies the alpha channel of an ARGB color by the current radarAlpha. */
-
 }
