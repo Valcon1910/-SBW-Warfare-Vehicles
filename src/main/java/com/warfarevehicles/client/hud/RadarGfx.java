@@ -167,18 +167,66 @@ final class RadarGfx {
         };
     }
 
+    /** A category symbol cut out of SBW's badge: its texture and the symbol's pixel bounds. */
+    private record Logo(ResourceLocation tex, int x0, int y0, int w, int h) {}
+
+    private static final java.util.Map<ResourceLocation, Logo> LOGOS = new java.util.HashMap<>();
+
     /**
-     * The category badge (the coloured corner banner SBW shows on vehicle items) for a contact
-     * at (x, y): the banner's triangle is centred on the contact, ``size`` GUI units across.
+     * Just the white symbol (helicopter, plane, ship...) from SBW's category badge, without the
+     * coloured banner: the badge texture is read once and its non-white pixels cleared (at
+     * runtime, so none of SBW's art is copied into this mod). Null if it can't be read.
      */
-    static void badge(GuiGraphics g, ResourceLocation tex, float x, float y, float size, float alpha) {
+    @org.jetbrains.annotations.Nullable
+    private static Logo logo(ResourceLocation badge) {
+        if (LOGOS.containsKey(badge)) return LOGOS.get(badge);
+        Logo logo = null;
+        Minecraft mc = Minecraft.getInstance();
+        var res = mc.getResourceManager().getResource(badge);
+        if (res.isPresent()) {
+            try (var in = res.get().open(); var src = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+                int w = src.getWidth(), h = src.getHeight();
+                var out = new com.mojang.blaze3d.platform.NativeImage(w, h, true);
+                int x0 = w, y0 = h, x1 = -1, y1 = -1;
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        int c = src.getPixelRGBA(x, y);                    // ABGR
+                        int a = c >>> 24, b = c >> 16 & 255, g = c >> 8 & 255, rr = c & 255;
+                        boolean white = a > 128 && rr > 200 && g > 200 && b > 200;
+                        out.setPixelRGBA(x, y, white ? 0xFFFFFFFF : 0);
+                        if (white) {
+                            x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+                            x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+                        }
+                    }
+                }
+                if (x1 >= 0) {
+                    ResourceLocation id = new ResourceLocation("warfare_vehicles", "radar_logo/" + badge.getPath().replace('/', '_'));
+                    mc.getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(out));
+                    logo = new Logo(id, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+                } else {
+                    out.close();
+                }
+            } catch (java.io.IOException ignored) {
+                // no logo: the contact is drawn without one
+            }
+        }
+        LOGOS.put(badge, logo);
+        return logo;
+    }
+
+    /** The category symbol for a contact, centred on (x, y), ``size`` GUI units across its longer side. */
+    static void logo(GuiGraphics g, ResourceLocation badge, float x, float y, float size, int rgb, float alpha) {
+        Logo logo = logo(badge);
+        if (logo == null) return;
+        float k = size / Math.max(logo.w(), logo.h());
         g.flush();
         g.pose().pushPose();
-        g.pose().translate(x - size / 3f, y - size / 3f, 0);          // triangle centroid on the contact
-        g.pose().scale(size / 32f, size / 32f, 1f);
+        g.pose().translate(x - logo.w() * k / 2, y - logo.h() * k / 2, 0);
+        g.pose().scale(k, k, 1f);
         RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
-        g.blit(tex, 0, 0, 0, 0, 32, 32, 32, 32);
+        RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
+        g.blit(logo.tex(), 0, 0, logo.x0(), logo.y0(), logo.w(), logo.h(), 32, 32);
         g.flush();
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         g.pose().popPose();

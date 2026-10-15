@@ -57,11 +57,11 @@ final class RadarScope {
         RadarGfx.triangle(g, cx, cy - 2.6f, cx + 1.9f, cy + 2f, cx - 1.9f, cy + 2f, col(0xFFFFFF, 0xFF, a));
     }
 
-    /** A contact: a glow on its exact position and SBW's badge for its category. */
+    /** A contact: SBW's symbol for its category (helicopter, plane, ship...) on a soft glow. */
     static void contact(GuiGraphics g, VehicleType type, float x, float y, float a) {
-        int glow = type == VehicleType.BOAT ? 0xFFB020 : 0xFF3030;
-        RadarGfx.glow(g, x, y, 4.5f, col(glow, 0x90, a));
-        RadarGfx.badge(g, RadarGfx.badgeFor(type), x, y, 10f, a);
+        int tint = type == VehicleType.BOAT ? 0xFFC040 : 0xFF5050;     // ships amber, aircraft red
+        RadarGfx.glow(g, x, y, 5f, col(tint, 0x70, a));
+        RadarGfx.logo(g, RadarGfx.badgeFor(type), x, y, 8f, 0xFFFFFF, a);
     }
 
     /** Label under the scope: ``title`` on the left, ``range`` on the right, small text. */
