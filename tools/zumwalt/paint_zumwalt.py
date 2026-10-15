@@ -20,16 +20,13 @@ from paint import Grid, crisp, straight, stamp, vnoise  # noqa: E402
 from uv_atlas import SOLID  # noqa: E402
 import build_zumwalt as bz  # noqa: E402
 
-HAZE = np.array([112, 118, 122], float)        # haze grey hull and deckhouse
 DECK = np.array([90, 95, 99], float)
 FLIGHT = np.array([62, 65, 68], float)          # non-skid flight deck
-ANTIFOUL = np.array([88, 36, 33], float)
-BOOT = np.array([34, 35, 37], float)            # boot-top band at the waterline
 DARK = np.array([40, 42, 44], float)            # interiors, wells
-ARRAY = np.array([50, 56, 64], float)           # SPY-3 array faces
 MARK = np.array([214, 216, 210], float)         # flight deck markings
 NUMBER = np.array([58, 61, 64], float)          # low-visibility hull number
-WINDOW = np.array([26, 32, 38], float)
+# "paint" is the cell tiny slivers of painted parts fall back to; the deck has some, so it
+# keeps its approved colour
 SOLID_RGBA = {"missile": (226, 224, 216, 255), "bronze": (152, 114, 66, 255),
               "metal": (74, 77, 80, 255), "paint": (112, 118, 122, 255)}
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -57,15 +54,45 @@ NUMBER_BITMAP = text_bitmap("1000", int(round(3.6 * bz.TEXELS_PER_M)))
 
 
 # ── shaders ───────────────────────────────────────────────────────────────────
+# Everything but the deck: the Zumwalt's haze grey kept clean and seamless (a stealth ship has
+# no visible plating, doors or fittings on its faces). Each flat facet gets its own tone from
+# its angle to one fixed sun, so neighbouring facets read apart in game, while within a facet
+# there is only a faint large-scale tone drift and some rain streaking.
+SHIP_GREY = np.array([108, 114, 119], float)       # haze grey, hull and deckhouse
+ROOF_GREY = np.array([102, 107, 112], float)       # walkable roofs (non-skid, a touch darker)
+RED_BELOW = np.array([92, 36, 33], float)          # anti-fouling below the waterline
+BOOT_TOP = np.array([36, 38, 40], float)           # black boot-top band at the waterline
+GLASS = np.array([24, 30, 37], float)              # bridge window glass
+GLASS_SKY = np.array([84, 100, 114], float)        # sky reflected at the top of the panes
+MAST_GREY = np.array([92, 97, 102], float)
+PLATE_GREY = np.array([70, 75, 80], float)         # rotating radar plate
+BRONZE = np.array([150, 112, 64], float)
+SUN = np.array([0.42, 0.80, -0.43]) / np.linalg.norm([0.42, 0.80, -0.43])   # up, port, forward
+
+
+def stealth(g, base, drift=1.0, facets=1.0):
+    """Clean haze finish: facet tone from the sun, faint drift and grain, no lines."""
+    P = g.P
+    n = np.asarray(g.n, float)
+    tone = 1 + facets * 0.075 * float(n @ SUN) - 0.02
+    tone = tone + drift * (0.018 * (vnoise(P, (11.0, 7.0, 17.0), 21) - 0.5) * 2
+                           + 0.006 * (vnoise(P, 0.45, 22) - 0.5) * 2)
+    return np.broadcast_to(base, P.shape) * tone[..., None]
+
+
+def weather(g, col, above):
+    """Faint rain streaks running down the walls, a little grime low down."""
+    if abs(g.n[1]) < 0.85:
+        streak = vnoise(g.P, (0.5, 7.0, 0.5), 23)
+        col *= (1 - 0.025 * np.clip((streak - 0.6) / 0.4, 0, 1))[..., None]
+        col *= (1 - 0.035 * np.clip(1 - above / 1.5, 0, 1))[..., None]
+    return col
+
+
 def hull(g):
     x, y, z = g.x, g.y, g.z
-    col = finish(g, HAZE)
-    lines = np.zeros(x.shape, bool)
-    for d in np.arange(19.0, 190.0, 9.5):                # plate butts
-        lines |= straight(g, z, d, (y > 0.4))
-    lines |= straight(g, y, 4.2, (z > 20) & (z < 186))   # plate seam
-    col[lines] *= 0.9
-    col[y < 0.35] = BOOT
+    col = weather(g, stealth(g, SHIP_GREY), y)
+    col[y < 0.35] = BOOT_TOP                             # boot top just above the waterline
     for side in (1, -1):                                 # "1000" on both bow sides
         d, h = 30.0, 4.6
         w = bz.waterplane(d) - h * np.tan(bz.TUMBLEHOME)
@@ -75,8 +102,8 @@ def hull(g):
 
 
 def underwater(g):
-    col = finish(g, ANTIFOUL, 0.6)
-    col[g.y > -0.6] = BOOT
+    col = stealth(g, RED_BELOW, 0.6, 0.5)
+    col[g.y > -0.6] = BOOT_TOP
     return col
 
 
@@ -180,177 +207,66 @@ def flight_deck(g):
     return col
 
 
-LOUVRE = np.array([62, 66, 70], float)
+WIN_Y0, WIN_Y1 = 14.3, 15.6      # bridge window row (height above the deck), high on the front
+WIN_PITCH, WIN_W = 1.5, 1.05     # pane spacing / width along the face
 
 
-WIN_Y0, WIN_Y1 = 13.2, 14.7      # bridge window row (height above the deck)
-WIN_PITCH, WIN_W = 1.45, 1.05    # pane spacing / width round the tower
-WIN_REACH = 2.6                  # how far the row runs back along the sides
-
-
-def bridge_windows(g, col, lines, s_round, above, half):
-    """Separate framed bridge windows: dark glass with a sky reflection grading up the pane,
-    a light frame round each, a shallow darker recess strip behind the whole row, and the row
-    stepping round the corner so the last panes sit on the side walls."""
-    reach = half + WIN_REACH
-    row = (above > WIN_Y0 - 0.3) & (above < WIN_Y1 + 0.3) & (s_round < reach)
-    col[row] *= 0.86                                     # recess strip
+def bridge_windows(g, col, above):
+    """Separate bridge windows across the upper tier's front face and round its front corner
+    facets: dark glass grading to a sky reflection at the top, a thin dark frame round each."""
+    x, z = g.x, g.z
+    # distance round the front from the centreline: |x| on the front face, plus the run aft on
+    # the corner facets, so the row carries on round the corners with an even pitch
+    s_round = np.abs(x) + np.maximum(0.0, z - bz.upper_d_front(above)) * 1.414
     k = np.floor(s_round / WIN_PITCH)
-    off = s_round - k * WIN_PITCH - (WIN_PITCH - WIN_W) / 2   # position within the pane
-    pane = row & (above > WIN_Y0) & (above < WIN_Y1) & (off > 0) & (off < WIN_W) & (k * WIN_PITCH + WIN_PITCH <= reach + 0.3)
+    off = s_round - k * WIN_PITCH - (WIN_PITCH - WIN_W) / 2
+    pane = (above > WIN_Y0) & (above < WIN_Y1) & (off > 0) & (off < WIN_W)
     frac = np.clip((above - WIN_Y0) / (WIN_Y1 - WIN_Y0), 0, 1)
-    glass = WINDOW + (np.array([78, 92, 104], float) - WINDOW) * (frac ** 1.6)[..., None]
+    glass = GLASS + (GLASS_SKY - GLASS) * (frac ** 1.8)[..., None]
     col[pane] = glass[pane]
-    inner = pane & (off > 0.08) & (off < WIN_W - 0.08) & (above > WIN_Y0 + 0.08) & (above < WIN_Y1 - 0.08)
-    col[pane & ~inner] = HAZE * 0.7                      # pane frames
-    col[inner & (off > 0.12) & (off < 0.2) & (frac > 0.25) & (frac < 0.7)] *= 1.25   # glint
-    lines |= straight(g, g.y, bz.DECK_H + WIN_Y1 + 0.3, s_round < reach)
-    lines |= straight(g, g.y, bz.DECK_H + WIN_Y0 - 0.3, s_round < reach)
-    return col, lines
-
-
-def panel_box(lines, u, v, u0, v0, w, h, rim=0.12):
-    """Outline of a rectangle (door, hatch) one rim wide on face coordinates u (across), v (up)."""
-    box = (u > u0) & (u < u0 + w) & (v > v0) & (v < v0 + h)
-    return lines | (box & ~((u > u0 + rim) & (u < u0 + w - rim) & (v > v0 + rim) & (v < v0 + h - rim)))
-
-
-# plating strake heights above the deck, shared by every deckhouse wall
-STRAKES = (3.0, 6.0, bz.HANGAR_H - 0.6, 12.0, 16.5)
-
-
-def end_faces(g, col, lines, above, front):
-    """Front and aft walls: plating seams (kept clear of the window band), weathertight doors
-    at deck level, ventilation grilles, access hatches, a grime gradient up from the deck
-    and, on the aft walls, a dark fire-station board."""
-    x = g.x
-    band = (above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6)
-    clear = ~band if front else np.ones(x.shape, bool)   # the aft walls have no windows
-    for w in np.arange(-6.0, 6.01, 2.0):                 # vertical butts, up to the roof aft
-        lines |= straight(g, x, w, clear & ((above < WIN_Y0 - 0.6) | ~front))
-    if front:
-        for s in (1, -1):
-            lines = panel_box(lines, s * x, above, 2.2, 0.2, 1.2, 2.1, 0.15)   # doors
-            grille = (s * x > 4.0) & (s * x < 5.6) & (above > 7.2) & (above < 8.6)
-            col[grille] = LOUVRE
-            col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
-            lines = panel_box(lines, s * x, above, 0.6, 10.2, 1.0, 1.0)        # hatches
-        plate = (np.abs(x) < 0.9) & (above > 3.6) & (above < 4.4)             # name board
-        col[plate] = DARK * 1.3
-    else:
-        for s in (1, -1):
-            lines = panel_box(lines, s * x, above, 3.0, 0.2, 1.2, 2.1, 0.15)   # doors
-            grille = (s * x > 0.8) & (s * x < 2.2) & (above > 3.0) & (above < 4.2)
-            col[grille] = LOUVRE
-            col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
-        board = (x > -5.4) & (x < -4.6) & (above > 1.0) & (above < 2.0)       # fire station
-        col[board] = np.array([128, 38, 34], float)
-        lines = panel_box(lines, x, above, -0.6, 6.0, 1.2, 1.2)               # access hatch
-    return col, lines
+    rim = 1.0 / bz.TEXELS_PER_M
+    inner = pane & (off > rim) & (off < WIN_W - rim) & (above > WIN_Y0 + rim) & (above < WIN_Y1 - rim)
+    col[pane & ~inner] = SHIP_GREY * 0.62
+    return col
 
 
 def deckhouse(g):
-    """Bridge windows round the front, panel framing, side doors and hatches, exhaust grilles
-    high on the aft sides of the tower, roof plating and the aft block's louvres."""
-    x, y, z, n = g.x, g.y, g.z, g.n
-    col = finish(g, HAZE * 1.04)
-    lines = np.zeros(x.shape, bool)
-    above = y - bz.DECK_H
-    # bridge windows: a row of separate framed panes high on the front face that carries on
-    # round the corners onto the sides; s runs round the tower from the centreline
-    half = bz.dh_half_w(17.0)      # front face half-width
-    s_round = None
-    if n[2] < -0.3:
-        s_round = np.abs(x)
-    elif abs(n[0]) > 0.6:
-        lead = z - np.where(above <= bz.BAND_H, bz.DH_FRONT + above * bz.LOWER_FRONT, bz.upper_d_front(above))
-        s_round = half + np.maximum(lead, 0) + np.where(lead < 0, 99.0, 0.0)
-    if s_round is not None:
-        col, lines = bridge_windows(g, col, lines, s_round, above, half)
-    if abs(n[0]) > 0.6:                                  # sides
-        for d0 in (96.0, 118.0, 134.0):                  # doors at deck level
-            box = (z > d0) & (z < d0 + 1.4) & (above > 0.2) & (above < 2.3)
-            edge = box & ~((z > d0 + 0.17) & (z < d0 + 1.23) & (above > 0.37) & (above < 2.13))
-            lines |= edge
-        for d0, h0 in ((104.0, 5.0), (124.0, 5.0), (138.0, 3.5)):   # access hatches
-            hb = (z > d0) & (z < d0 + 1.0) & (above > h0) & (above < h0 + 1.0)
-            lines |= hb & ~((z > d0 + 0.12) & (z < d0 + 0.88) & (above > h0 + 0.12) & (above < h0 + 0.88))
-        grille = (z > 114.5) & (z < 120.5) & (above > 14.5) & (above < 18.5)   # exhaust grilles
-        col[grille] = LOUVRE
-        col[grille & ((above * 3.0) % 1.0 < 0.34)] *= 0.6
-    if n[1] > 0.9:                                       # roofs (hangar roof, tower roof, aft block)
-        for d in np.arange(bz.DH_FRONT, bz.DH_AFT, 3.0):
-            lines |= straight(g, z, d)
-        for w in (-4.5, -1.5, 1.5, 4.5):
-            lines |= straight(g, x, w)
-        walk = np.abs(x) < 1.1                           # non-skid walkway down the middle
-        col[walk] = col[walk] * 0.82
-        dots = (np.abs(((z * 2.0) % 1.0) - 0.5) < 0.06) & (np.abs(((x * 2.0) % 1.0) - 0.5) < 0.06) & ~walk
-        col[dots & (above < bz.HANGAR_H + 0.5)] *= 0.7   # tie-down studs on the hangar roof
-        for d0, w0 in ((132.0, 2.5), (132.0, -3.5), (124.0, 2.0)):   # roof hatches
-            hb = (z > d0) & (z < d0 + 1.2) & (x > w0) & (x < w0 + 1.0)
-            lines |= hb & ~((z > d0 + 0.12) & (z < d0 + 1.08) & (x > w0 + 0.12) & (x < w0 + 0.88))
-    if abs(n[0]) > 0.5 and bz.HANGAR_H + 0.3 < above.mean() < bz.HANGAR_H + 2.4 and z.mean() > bz.DH_AFT - 12.0:
-        lou = (above > bz.HANGAR_H + 0.7) & (above < bz.HANGAR_H + 1.9)          # aft block: louvres
-        col[lou & ((above * 4.0) % 1.0 < 0.35)] *= 0.62
-    if n[1] < 0.9:                                       # every wall: one set of strakes, grime
-        # and streaks, all from the 3D position, so they run on across the corners unbroken
-        win = (above > WIN_Y0 - 0.6) & (above < WIN_Y1 + 0.6)
-        if s_round is not None:
-            win &= s_round < half + WIN_REACH + 0.3
-        else:
-            win &= False
-        for lvl in STRAKES:
-            lines |= straight(g, y, bz.DECK_H + lvl, ~win)
-        col *= (1 - 0.10 * np.clip(1 - above / 2.5, 0, 1))[..., None]          # deck grime
-        streak = (vnoise(g.P, (0.35, 6.0, 0.35), 7) > 0.72) & (above < 8)      # rain streaks
-        col[streak] *= 0.95
-    if abs(n[2]) > 0.3 and abs(n[0]) < 0.5:              # front and aft faces (not the corner faces)
-        col, lines = end_faces(g, col, lines, above, front=n[2] < 0)
-    if abs(n[0]) > 0.9:                                  # flat sides: level seams and frames
-        for d in np.arange(bz.DH_FRONT + 4.75, bz.DH_AFT, 4.75):
-            lines |= straight(g, z, d)
-    col[lines] *= 0.78
+    """Both tiers and the hangar block: clean faceted haze grey, the bridge windows on the upper
+    tier's front, slightly darker non-skid roofs."""
+    n = g.n
+    above = g.y - bz.DECK_H
+    if n[1] > 0.9:                                       # roofs
+        col = stealth(g, ROOF_GREY, 1.4)
+        col *= (1 + 0.03 * (vnoise(g.P, 0.12, 24) - 0.5))[..., None]     # non-skid
+        return col
+    col = weather(g, stealth(g, SHIP_GREY), above)
+    if n[2] < -0.3 and float(above.mean()) > bz.BAND_H:  # upper tier front face and corner facets
+        col = bridge_windows(g, col, above)
     return col
+
+
+def spy_arrays(g):
+    """SPY-3 arrays: flush in the faces and painted over like them, only a shade darker."""
+    return stealth(g, SHIP_GREY * 0.955, 0.5)
+
+
+def mast(g):
+    return stealth(g, MAST_GREY, 0.6)
+
+
+def radar_plate(g):
+    return stealth(g, PLATE_GREY, 0.4)
 
 
 def gun(g):
-    """AGS shield: panel lines, louvres on the sides, an access hatch at the back."""
-    x, y, z, n = g.x, g.y, g.z, g.n
-    col = finish(g, HAZE * 1.02)
-    col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.8
-    above = y - bz.DECK_H
-    if abs(n[0]) > 0.5:
-        for dc in (bz.AGS_D, bz.AGS2_D):
-            lou = (np.abs(z - (dc + 1.5)) < 1.2) & (above > 1.2) & (above < 2.2)
-            col[lou & ((above * 4.0) % 1.0 < 0.35)] *= 0.6
-    if n[2] > 0.5:                                       # rear face: access door
-        door = (np.abs(x) < 0.7) & (above > 0.6) & (above < 2.4)
-        col[door & ~((np.abs(x) < 0.58) & (above > 0.72) & (above < 2.28))] *= 0.6
-    return col
+    """AGS shields, their bases and the Mk 46 houses: the same clean faceted grey."""
+    return weather(g, stealth(g, SHIP_GREY), g.y - bz.DECK_H)
 
 
-def mk46(g):
-    """Mk 46 gun house: panel edges, the sight window, louvres on the drum housing."""
-    x, y, z, n = g.x, g.y, g.z, g.n
-    col = finish(g, HAZE * 1.0)
-    col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.75
-    above = y - bz.MK46_ROOF
-    if n[2] > 0.5:                                       # rear: drum housing louvres
-        col[((above * 5.0) % 1.0 < 0.3) & (above > 0.45) & (above < 0.95)] *= 0.6
-    if abs(n[0]) > 0.8:                                  # cheeks: sight window on the pod
-        win = (np.abs(z - (bz.MK46_D - 0.3)) < 0.18) & (above > 1.0) & (above < 1.3)
-        col[win] = WINDOW
-    if n[1] > 0.8:                                       # roof seams
-        col[(np.abs(z - bz.MK46_D) < 0.03)] *= 0.75
-    return col
-
-
-def arrays(g):
-    """SPY-3 faces: darker, with a faint tile pattern of the radiating elements."""
-    col = finish(g, ARRAY, 0.4)
-    tiles = (((g.ix // 5) + (g.iy // 5)) % 2 == 0)
-    col[tiles] *= 1.06
+def bronze(g):
+    """Propeller hubs and blades: polished bronze with a soft sheen."""
+    col = stealth(g, BRONZE, 0.8, 1.6)
+    col *= (1 + 0.06 * (vnoise(g.P, (0.3, 0.3, 0.3), 25) - 0.5))[..., None]
     return col
 
 
@@ -367,55 +283,45 @@ def well_group(g):
     return col
 
 
-def hatch(g, cells):
-    col = finish(g, DECK)
-    if g.n[1] > 0.9:                                     # top face: outline + cell seams
-        border = g.edge_distance() < 1.0 / bz.TEXELS_PER_M
-        col[border] *= 0.65
-        if cells:
-            zc, xc = float(g.z.mean()), float(g.x.mean())
-            seam = straight(g, g.z, zc) | straight(g, g.x, xc)
-            col[seam] *= 0.65
+def hatch(g):
+    """Launcher hatches on the foredeck: deck-toned plates with a thin seam round the edge."""
+    col = stealth(g, DECK, 0.6, 0.5)
+    if g.n[1] > 0.9:
+        col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.82
     return col
 
 
 def plain(g):
-    return finish(g, HAZE)
-
-
-def door(g):
-    col = finish(g, HAZE)
-    col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.75
-    return col
+    return stealth(g, SHIP_GREY)
 
 
 def shader_for(bone):
-    if bone in ("hull",):
+    if bone == "hull":
         return hull
     if bone in ("hull_underwater", "hull_sonar") or bone.startswith("move_rudder"):
         return underwater
     if bone == "hull_deck":
-        return deck
+        return deck                                      # approved: unchanged
     if bone == "flightDeck":
-        return flight_deck
+        return flight_deck                               # approved: unchanged
     if bone == "deckhouse":
         return deckhouse
-    if bone.startswith("turret"):
+    if bone == "spyArrays":
+        return spy_arrays
+    if bone == "mast":
+        return mast
+    if bone == "move_radarPlate":
+        return radar_plate
+    if bone.startswith(("move_agsTurret", "agsBase", "move_mk46L", "move_mk46R")):
         return gun
-    if bone in ("move_mk46L", "move_mk46R"):
-        return mk46
-    if bone == "deckhouse_arrays":
-        return arrays
-    if bone in ("hangar", "boatBay", "cps"):
+    if bone.startswith(("move_propeller", "propeller")):
+        return bronze
+    if bone in ("boatBay", "cps"):
         return interior
     if bone.startswith("pvls"):
         return well_group
-    if bone.startswith("move_cpsHatch"):
-        return lambda g: hatch(g, False)
-    if bone.startswith("move_pvlsHatch") or bone.startswith("move_tlamHatch"):
-        return lambda g: hatch(g, False)
-    if bone.startswith("move_hangarDoor") or bone == "move_sternDoor":
-        return door
+    if bone.startswith(("move_cpsHatch", "move_pvlsHatch", "move_tlamHatch")):
+        return hatch
     return plain
 
 

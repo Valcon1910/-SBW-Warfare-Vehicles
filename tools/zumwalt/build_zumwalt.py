@@ -380,10 +380,10 @@ def outward(quad, ref):
     return quad
 
 
-# SPY-3 arrays: flush square panels near the top of the upper tier, on the front face and on the
-# aft part of each side (the real forward, port-aft and starboard-aft array faces). Per face of
-# the upper ring (edge j runs from ring point j to j + 1, bottom edge u, up the face v): u0, u1, v0, v1
-SPY_ARRAYS = {7: (0.33, 0.67, 0.50, 0.80),       # front face
+# SPY-3 arrays: flush square panels on the upper tier, on the front face (under the bridge
+# windows) and high on the aft part of each side (the real forward, port-aft and starboard-aft
+# array faces). Per face of the upper ring (edge j runs from ring point j to j + 1, bottom edge u, up the face v): u0, u1, v0, v1
+SPY_ARRAYS = {7: (0.35, 0.65, 0.22, 0.52),       # front face, below the bridge windows
               1: (0.68, 0.84, 0.50, 0.80),       # port side, aft part
               5: (0.16, 0.32, 0.50, 0.80)}       # starboard side (runs aft to forward), aft part
 
@@ -1041,7 +1041,7 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
 TEX_W = TEX_H = 2048
 TEXELS_PER_M = 11.2                # ~17 texels per block at 1:1.5 (vanilla blocks have 16); fits 2048x2048
 SOLID_BONES = (                    # single-colour parts share one atlas cell per material
-    ("move_cpsMissile", "missile"), ("move_propeller", "bronze"), ("propeller", "bronze"),
+    ("move_cpsMissile", "missile"),
     ("shaft", "metal"), ("move_mk46Barrel", "metal"), ("mk46Tube", "metal"), ("move_agsBarrel", "metal"),
     ("agsTube", "metal"), ("radomes", "missile"))
 
