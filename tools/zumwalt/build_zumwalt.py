@@ -300,7 +300,7 @@ TOWER_AFT = 122.0                 # the upper part's aft face meets the hangar r
 BASE_INSET = 0.0                  # the deckhouse walls rise straight off the hull sides at the deck edge
 ROOF_HALF_W = 4.0                 # roof half-width (photos: the roof is ~40 % of the base, ~45 % of the seam)
 # slopes from vertical
-LOWER_SIDE = math.tan(math.radians(16.0))    # lower section sides and hangar walls
+LOWER_SIDE = math.tan(TUMBLEHOME)            # lower sides: the hull sides carried straight on up (one plane)
 LOWER_FRONT = math.tan(math.radians(16.0))   # lower front face, raked aft
 HANGAR_AFT = math.tan(math.radians(16.0))    # hangar aft face, leaning forward
 UPPER_FRONT = math.tan(math.radians(26.0))   # upper front face, raked aft
