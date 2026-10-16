@@ -1,0 +1,646 @@
+{
+  "ID": "warfare_vehicles:virginia",
+  "MaxHealth": 5000,
+  "MaxEnergy": 16000000,
+  "OBB": [
+    {
+      "Size": [
+        1.493,
+        1.493,
+        1.0
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        37.3
+      ]
+    },
+    {
+      "Size": [
+        2.512,
+        2.512,
+        1.333
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        34.967
+      ]
+    },
+    {
+      "Size": [
+        2.953,
+        2.953,
+        1.667
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        31.967
+      ]
+    },
+    {
+      "Size": [
+        3.312,
+        3.312,
+        1.833
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        28.467
+      ]
+    },
+    {
+      "Size": [
+        3.453,
+        3.453,
+        4.167
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        22.467
+      ]
+    },
+    {
+      "Size": [
+        3.453,
+        3.453,
+        6.667
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        11.633
+      ]
+    },
+    {
+      "Size": [
+        3.453,
+        3.453,
+        10.0
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -5.033
+      ]
+    },
+    {
+      "Size": [
+        3.398,
+        3.398,
+        2.667
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -17.7
+      ]
+    },
+    {
+      "Size": [
+        3.133,
+        3.133,
+        2.333
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -22.7
+      ]
+    },
+    {
+      "Size": [
+        2.558,
+        2.558,
+        2.0
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -27.033
+      ]
+    },
+    {
+      "Size": [
+        1.848,
+        1.848,
+        1.667
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -30.7
+      ]
+    },
+    {
+      "Size": [
+        1.288,
+        1.288,
+        1.1
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -33.467
+      ]
+    },
+    {
+      "Size": [
+        1.0,
+        1.973,
+        3.467
+      ],
+      "Position": [
+        0.0,
+        2.907,
+        21.3
+      ]
+    },
+    {
+      "Size": [
+        1.96,
+        1.96,
+        1.867
+      ],
+      "Position": [
+        0.0,
+        -2.187,
+        -36.433
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "__comment": "Helm - steers, dives (Shift) and surfaces (Space); fires the Mk 48 torpedoes",
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        -2.187,
+        20.967
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          10.213,
+          20.967
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "RotateWithVehicle": false,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "Weapons": [
+        "Torpedo"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          0.0,
+          1.4,
+          12.967
+        ]
+      }
+    },
+    {
+      "__comment": "Weapons officer - fires the Tomahawks from the 12 VLS tubes",
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        -2.187,
+        19.633
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          10.213,
+          20.967
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "RotateWithVehicle": false,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "Weapons": [
+        "Tomahawk"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          0.0,
+          1.4,
+          12.967
+        ]
+      }
+    },
+    {
+      "__comment": "Crew",
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        -2.187,
+        8.3
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          10.213,
+          20.967
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "RotateWithVehicle": false,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          0.0,
+          1.4,
+          12.967
+        ]
+      }
+    },
+    {
+      "__comment": "Crew",
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        -2.187,
+        -1.7
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          10.213,
+          20.967
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "RotateWithVehicle": false,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          0.0,
+          1.4,
+          12.967
+        ]
+      }
+    }
+  ],
+  "Weapons": {
+    "Torpedo": {
+      "AmmoType": "warfare_vehicles:mk48_torpedo",
+      "Icon": "warfare_vehicles:textures/gui/weapon/mk48.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 4,
+      "EmptyReloadTime": 400,
+      "Projectile": "warfare_vehicles:mk48_torpedo",
+      "Name": "weapon.warfare_vehicles.mk48_torpedo",
+      "Damage": 600,
+      "ExplosionDamage": 700,
+      "ExplosionRadius": 9,
+      "Velocity": 0.4,
+      "RPM": 60,
+      "ProjectileLife": 1400,
+      "DefaultZoom": 1.4,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 260,
+        "SeekAngle": 30,
+        "SeekTime": 30,
+        "OnlyLockEntity": true,
+        "MinTargetSize": 0.9
+      },
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0.0,
+          10.213,
+          20.967
+        ],
+        "Positions": [
+          [
+            2.952,
+            -2.902,
+            31.78
+          ],
+          [
+            2.623,
+            -3.957,
+            30.3
+          ],
+          [
+            -2.952,
+            -2.902,
+            31.78
+          ],
+          [
+            -2.623,
+            -3.957,
+            30.3
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          [
+            0.0698,
+            0.0,
+            0.9976
+          ],
+          [
+            0.0698,
+            0.0,
+            0.9976
+          ],
+          [
+            -0.0698,
+            0.0,
+            0.9976
+          ],
+          [
+            -0.0698,
+            0.0,
+            0.9976
+          ]
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24
+    },
+    "Tomahawk": {
+      "AmmoType": "warfare_vehicles:bgm_109_tomahawk",
+      "Icon": "warfare_vehicles:textures/gui/weapon/tomahawk.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 12,
+      "EmptyReloadTime": 900,
+      "Projectile": "warfare_vehicles:tomahawk_missile",
+      "Name": "weapon.warfare_vehicles.bgm_109_tomahawk",
+      "Damage": 400,
+      "ExplosionDamage": 420,
+      "ExplosionRadius": 14,
+      "Velocity": 0.3,
+      "RPM": 300,
+      "ProjectileLife": 1200,
+      "DefaultZoom": 1.4,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 400,
+        "SeekAngle": 25,
+        "SeekTime": 30,
+        "OnlyLockEntity": true,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9
+      },
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0.0,
+          10.213,
+          20.967
+        ],
+        "Positions": [
+          [
+            0.405,
+            0.887,
+            32.617
+          ],
+          [
+            0.414,
+            0.956,
+            31.783
+          ],
+          [
+            0.422,
+            1.021,
+            30.95
+          ],
+          [
+            0.435,
+            1.115,
+            30.117
+          ],
+          [
+            0.452,
+            1.245,
+            29.283
+          ],
+          [
+            0.46,
+            1.31,
+            28.45
+          ],
+          [
+            -0.405,
+            0.887,
+            32.617
+          ],
+          [
+            -0.414,
+            0.956,
+            31.783
+          ],
+          [
+            -0.422,
+            1.021,
+            30.95
+          ],
+          [
+            -0.435,
+            1.115,
+            30.117
+          ],
+          [
+            -0.452,
+            1.245,
+            29.283
+          ],
+          [
+            -0.46,
+            1.31,
+            28.45
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          [
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24
+    }
+  },
+  "EngineType": "Ship",
+  "EngineInfo": {
+    "Buoyancy": 0.35,
+    "EnergyCostRate": 60,
+    "MaxForwardSpeedRate": 0.9,
+    "MaxBackwardSpeedRate": 0.2,
+    "Increment": 0.03,
+    "Decrement": 0.015,
+    "SteeringSpeed": 0.1,
+    "BodyPitchRate": 0.0,
+    "BodyPitchRoll": 0.0
+  },
+  "RotateOffsetHeight": 1.5,
+  "InertiaRotateRate": 0,
+  "TerrainCompat": [
+    [
+      -2.5,
+      0,
+      -34.0
+    ],
+    [
+      0.0,
+      0,
+      -34.0
+    ],
+    [
+      2.5,
+      0,
+      -34.0
+    ],
+    [
+      -2.5,
+      0,
+      -17.0
+    ],
+    [
+      0.0,
+      0,
+      -17.0
+    ],
+    [
+      2.5,
+      0,
+      -17.0
+    ],
+    [
+      -2.5,
+      0,
+      0.0
+    ],
+    [
+      0.0,
+      0,
+      0.0
+    ],
+    [
+      2.5,
+      0,
+      0.0
+    ],
+    [
+      -2.5,
+      0,
+      17.0
+    ],
+    [
+      0.0,
+      0,
+      17.0
+    ],
+    [
+      2.5,
+      0,
+      17.0
+    ],
+    [
+      -2.5,
+      0,
+      34.0
+    ],
+    [
+      0.0,
+      0,
+      34.0
+    ],
+    [
+      2.5,
+      0,
+      34.0
+    ]
+  ],
+  "TerrainCompatRotateRate": 0.0,
+  "Mass": 0.95,
+  "UpStep": 0.0,
+  "AllowFreeCam": true,
+  "Type": "Boat",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HUDColor": "0x00AAFF",
+  "HudType": "@Default",
+  "ThirdPersonCameraPos": [
+    0,
+    20.0,
+    60.0
+  ],
+  "DamageModifiers": [
+    "minecraft:arrow * 0.02",
+    "minecraft:mob_attack * 0.05",
+    "minecraft:player_attack * 0.05",
+    "#superbwarfare:projectile * 0.05",
+    "All * 0.6",
+    "All - 20"
+  ],
+  "DestroyInfo": {
+    "ParticleType": "Large",
+    "ExplosionDamage": 600,
+    "ExplosionRadius": 18,
+    "CrashPassengers": true
+  }
+}

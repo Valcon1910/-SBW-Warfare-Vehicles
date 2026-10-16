@@ -1,0 +1,9 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/virginia.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/virginia.png"
+    }
+  ],
+  "Animation": "warfare_vehicles:animations/bedrock/vehicle/virginia.animation.json"
+}

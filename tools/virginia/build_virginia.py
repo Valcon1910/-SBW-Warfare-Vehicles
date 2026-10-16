@@ -962,31 +962,22 @@ def texture_and_uvs(bones):
 # ══ Animations ═══════════════════════════════════════════════════════════════════
 VLS_HATCH_OPEN_GAME = 105.0
 TORPEDO_DOOR_OPEN = 75.0
-MAST_TRAVEL = {name: (height if raised else height) for name, d, w, height, kind, raised in MASTS}
 
 
 def animations():
     anims = {}
-    # each VLS hatch opens about its outboard hinge (geo +rz lifts a port hatch up and out),
-    # holds while the missile leaves, and closes
+    # SBW plays animation.<weapon key in snake_case>.fire.<i> for a shot from launch position i
+    # (plain .fire for i = 0); position i is VLS tube i + 1 and torpedo tube i + 1 (update_data.py).
+    # Each hatch opens about its outboard hinge (geo +rz lifts a port hatch up and out), holds
+    # while the missile leaves, and closes; a torpedo shutter swings up while its tube fires.
     for i, d, th, side in vls_cells():
         rz = side * VLS_HATCH_OPEN_GAME
-        anims[f"animation.virginia.vls{i}.fire"] = {"animation_length": 3.0, "bones": {
-            f"move_vlsHatch{i}": {"rotation": {"0": [0, 0, 0], "0.5": [0, 0, rz], "2.4": [0, 0, rz], "3.0": [0, 0, 0]}}}}
+        anims["animation.tomahawk.fire" + (f".{i - 1}" if i > 1 else "")] = {"animation_length": 3.0, "bones": {
+            f"move_vlsHatch{i}": {"rotation": {"0": [0, 0, 0], "0.4": [0, 0, rz], "2.4": [0, 0, rz], "3.0": [0, 0, 0]}}}}
     for i, side, *_ in torpedo_doors():
         rz = side * TORPEDO_DOOR_OPEN
-        anims[f"animation.virginia.torpedo{i}.fire"] = {"animation_length": 2.6, "bones": {
-            f"move_torpedoDoor{i}": {"rotation": {"0": [0, 0, 0], "0.6": [0, 0, rz], "2.0": [0, 0, rz], "2.6": [0, 0, 0]}}}}
-    # masts: raised ones lower into the sail when diving; housed ones raise (periscope depth)
-    lower, raise_ = {}, {}
-    for name, d, w, height, kind, raised in MASTS:
-        travel = round((height + 0.3) * PX, 3)
-        if raised:
-            lower[name] = {"position": {"0": [0, 0, 0], "1.5": [0, -travel, 0]}}
-        else:
-            raise_[name] = {"position": {"0": [0, 0, 0], "1.5": [0, travel, 0]}}
-    anims["animation.virginia.masts.lower"] = {"animation_length": 1.5, "hold_on_last_frame": True, "bones": lower}
-    anims["animation.virginia.masts.raise_housed"] = {"animation_length": 1.5, "hold_on_last_frame": True, "bones": raise_}
+        anims["animation.torpedo.fire" + (f".{i - 1}" if i > 1 else "")] = {"animation_length": 2.6, "bones": {
+            f"move_torpedoDoor{i}": {"rotation": {"0": [0, 0, 0], "0.3": [0, 0, rz], "2.0": [0, 0, rz], "2.6": [0, 0, 0]}}}}
     return {"format_version": "1.8.0", "animations": anims}
 
 

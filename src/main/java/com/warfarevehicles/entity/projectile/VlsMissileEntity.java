@@ -94,6 +94,26 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
     }
     /** The climb ends after this long even if the height isn't reached. */
     private static final int MAX_CLIMB_TICKS = 90;
+    /** Top speed rising through the water from a submerged launch (blocks / tick). */
+    private static final double UNDERWATER_SPEED = 0.9;
+    /** Ticks spent rising through water (they don't count toward the climb). */
+    private int climbTicksUnder;
+
+    /**
+     * Rising from a submerged tube the missile passes through the water instead of striking it,
+     * and it never pushes through any water once it has pitched over toward its target.
+     */
+    @Override
+    public boolean canPassThroughFluid() {
+        return !climbDone;
+    }
+
+    /** The speed is set every tick in tick(), so the water's drag on projectiles doesn't apply. */
+    @Override
+    public void projectileMove(Level level) {
+        Vec3 v = this.getDeltaMovement();
+        this.setPos(this.getX() + v.x, this.getY() + v.y, this.getZ() + v.z);
+    }
 
     @Override
     public void tick() {
@@ -118,7 +138,13 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
         double ramp = Math.min(1.0, flightTicks / ACCEL_RAMP_TICKS);
         double speed = Math.min(f.maxSpeed(), Math.max(vel.length(), 0.05) + f.accel() * (0.15 + 0.85 * ramp));
         Vec3 aimNow = aimPoint(f, speed);
-        if (!climbDone && (this.getY() - launchPos.y >= f.climbHeight() || flightTicks >= MAX_CLIMB_TICKS
+        if (this.isInWater()) {                                     // launched from a submarine: the climb
+            launchPos = new Vec3(launchPos.x, this.getY(), launchPos.z);   // starts where it breaks the surface
+            climbTicksUnder++;
+            speed = Math.min(speed, UNDERWATER_SPEED);
+        }
+        if (!climbDone && !this.isInWater() && (this.getY() - launchPos.y >= f.climbHeight()
+                || flightTicks - climbTicksUnder >= MAX_CLIMB_TICKS
                 || aimNow != null && aimNow.distanceTo(this.position()) < f.climbHeight())) {
             climbDone = true;                                       // once over, it never climbs again
         }
@@ -219,8 +245,19 @@ public abstract class VlsMissileEntity extends MissileProjectile implements Basi
      */
     private void clientEffects() {
         Level lvl = this.level();
-        clientTicks++;
         Vec3 now = this.position();
+        if (this.isInWater()) {                     // rising from a submarine: bubbles; the launch cloud
+            Vec3 prev = new Vec3(this.xo, this.yo, this.zo);       // comes where it breaks the surface
+            for (int i = 0; i < 6; i++) {
+                Vec3 p = prev.lerp(now, this.random.nextDouble());
+                lvl.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, p.x + this.random.nextGaussian() * 0.3, p.y,
+                        p.z + this.random.nextGaussian() * 0.3, 0, 0.2, 0);
+            }
+            clientLaunchPos = null;
+            clientTicks = 0;
+            return;
+        }
+        clientTicks++;
         if (clientLaunchPos == null) clientLaunchPos = now;
         Vec3 c = clientLaunchPos;
         float k = effectScale();

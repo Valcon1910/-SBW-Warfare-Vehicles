@@ -69,6 +69,7 @@ public class WarfareVehicles {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_radar"), ZumwaltRadarHudOverlay.RADAR);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_aim"), com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "yamato_aa"), com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_depth"), com.warfarevehicles.client.hud.VirginiaDepthOverlay.DEPTH);
         }
 
         @SubscribeEvent
@@ -82,6 +83,9 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.RAH66.get(), RAH66Renderer::new);
             event.registerEntityRenderer(ModEntities.ZUMWALT.get(), ZumwaltRenderer::new);
             event.registerEntityRenderer(ModEntities.YAMATO.get(), com.warfarevehicles.client.renderer.YamatoRenderer::new);
+            event.registerEntityRenderer(ModEntities.VIRGINIA.get(), com.warfarevehicles.client.renderer.VirginiaRenderer::new);
+            event.registerEntityRenderer(ModEntities.MK48_TORPEDO.get(),
+                    com.warfarevehicles.client.renderer.projectile.Mk48TorpedoRenderer::new);
             event.registerEntityRenderer(ModEntities.AA_SHELL.get(),
                     com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer::new);
             event.registerEntityRenderer(ModEntities.HYDRA_ROCKET.get(),

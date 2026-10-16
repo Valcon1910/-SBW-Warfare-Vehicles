@@ -7,11 +7,12 @@ Generates the Zumwalt's missile models for SBW's Bedrock projectile renderer
   rim_174_missile   RIM-174 SM-6       dark grey with a grey radome, strakes, finned Mk 72 booster
   tomahawk_missile  BGM-109 Tomahawk   white, rounded nose, orange pop-out wings and tail fins
   cps_missile       CPS (Dark Eagle)   two-stage booster with a black biconic glide body
+  mk48_torpedo      Mk 48 ADCAP        dark grey, blunt black seeker nose, cruciform fins, pump-jet shroud
 
 Sizes are game sizes, not to the ship's scale: the ESSM is a little smaller than SBW's Hydra
 rocket and the others grow from there. Model frame: px (16 per block), nose toward +z, centred
 on the body's mid-length. Every model has a "flare" bone at the tail that SBW draws with its
-exhaust flare texture (flame on the left half, glow disc top right).
+exhaust flare texture (flame on the left half, glow disc top right); the torpedo has none.
 
 Run:  python3 tools/missiles/build_missiles.py
 """
@@ -204,13 +205,49 @@ def cps():
     return m, flare(z0, 20.0, 7.0)
 
 
-MISSILES = {"rim_162_missile": essm, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "cps_missile": cps}
+def mk48():
+    m = Part()
+    L, R = 34.0, 1.7
+    z0 = -L / 2
+    nose = [(L / 2 - 2.2 + 2.2 * math.sin(math.radians(a)), R * (0.35 + 0.65 * math.cos(math.radians(a))))
+            for a in (25, 50, 70, 90)]
+    prof = [(z0, 0.35, "nozzle"), (z0 + 0.4, 0.7, "dgrey"), (z0 + 3.4, 1.25, "dgrey"), (z0 + 6.0, R, "mgrey"),
+            (z0 + 6.4, R, "dgrey"), (L / 2 - 9.0, R, "mgrey"), (L / 2 - 8.6, R, "dgrey"),
+            (L / 2 - 2.2, R, "black")]
+    prof += [(z, r, "black") for z, r in nose]
+    prof[-1] = (L / 2, 0.0, "black")
+    lathe(m, prof)
+    for a in (45, 135, 225, 315):                     # cruciform control fins inside the shroud
+        fin(m, "dgrey", z0 + 0.8, z0 + 3.0, z0 + 0.8, z0 + 2.4, 0.8, 0.9, a, 0.16)
+    # pump-jet shroud: a short duct round the tail, open at both ends
+    m.mat("nozzle")
+    ro, ri = 1.75, 1.6
+    for zA, zB, r in ((z0 + 0.6, z0 + 2.6, ro), (z0 + 2.6, z0 + 0.6, ri)):
+        a, b = ring(zA, r), ring(zB, r)
+        for j in range(SIDES):
+            k = (j + 1) % SIDES
+            mid = [0, 0, (zA + zB) / 2]
+            if r == ro:
+                m.face_from(mid, a[j], a[k], b[k], b[j])
+            else:                                     # inner wall faces the axis
+                m.face(a[j], a[k], b[k], b[j], out=[-(a[j][0] + a[k][0]), -(a[j][1] + a[k][1]), 0])
+    for z, sign in ((z0 + 0.6, -1), (z0 + 2.6, 1)):    # duct lips
+        a, b = ring(z, ro), ring(z, ri)
+        for j in range(SIDES):
+            k = (j + 1) % SIDES
+            m.face(a[j], a[k], b[k], b[j], out=[0, 0, sign])
+    return m, None
+
+
+MISSILES = {"rim_162_missile": essm, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "cps_missile": cps,
+            "mk48_torpedo": mk48}
 
 
 def build_one(name, fn):
     body, fl = fn()
     for mesh in (body, fl):
-        mesh.mats = ["solid"] * len(mesh.polys)
+        if mesh is not None:
+            mesh.mats = ["solid"] * len(mesh.polys)
     xs = [abs(p[0]) for p in body.positions] + [abs(p[1]) for p in body.positions]
     zs = [abs(p[2]) for p in body.positions]
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
@@ -218,8 +255,8 @@ def build_one(name, fn):
                         "visible_bounds_width": round(2 * max(max(xs), max(zs)) / 16 + 2, 1),
                         "visible_bounds_height": round(2 * max(xs) / 16 + 2, 1),
                         "visible_bounds_offset": [0, 0, 0]},
-        "bones": [{"name": "root", "pivot": [0, 0, 0], "poly_mesh": body.to_json()},
-                  {"name": "flare", "pivot": [0, 0, 0], "poly_mesh": fl.to_json()}]}]}
+        "bones": [{"name": "root", "pivot": [0, 0, 0], "poly_mesh": body.to_json()}]
+                 + ([{"name": "flare", "pivot": [0, 0, 0], "poly_mesh": fl.to_json()}] if fl is not None else [])}]}
     out = os.path.join(ASSETS, 'models', 'bedrock', 'projectile', f'{name}.geo.json')
     with open(out, 'w') as f:
         json.dump(geo, f, separators=(',', ':'))

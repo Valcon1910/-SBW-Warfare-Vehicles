@@ -1,5 +1,5 @@
 """
-32x32 item icons for the Zumwalt's missile rounds in the style of SBW's missile items (drawn
+32x32 item icons for the Zumwalt's missile rounds and the Virginia's torpedo in the style of SBW's missile items (drawn
 from scratch here, nothing copied): the missile laid diagonally tail bottom-left to nose
 top-right, shaded light on the upper side and dark below with a dark outline, dark lines at
 the section joints, a coloured
@@ -20,7 +20,8 @@ OUTLINE = (34, 36, 40, 255)
 FONT = {   # 3x5 pixel glyphs
     "A": ["010", "101", "111", "101", "101"], "G": ["011", "100", "101", "101", "011"],
     "M": ["101", "111", "111", "101", "101"], "L": ["100", "100", "100", "100", "111"],
-    "E": ["111", "100", "110", "100", "111"],
+    "E": ["111", "100", "110", "100", "111"], "S": ["011", "100", "010", "001", "110"],
+    "H": ["101", "101", "111", "101", "101"],
 }
 
 
@@ -74,7 +75,7 @@ def missile(spec):
         px[x, y] = tuple(max(0, min(255, int(c * k))) for c in base) + (255,)
     # role badge top-left
     role = spec["role"]
-    bg = (190, 40, 40, 255) if role == "AG" else (70, 120, 220, 255)
+    bg = (190, 40, 40, 255) if role in ("AG", "AS") else (70, 120, 220, 255)
     for y in range(0, 9):
         for x in range(0, 11):
             if x in (0, 10) or y in (0, 8):
@@ -122,6 +123,11 @@ SPECS = {
     "cps_missile": dict(role="AG", size="E", lines=(8, 14, 21, 28), tail=2, nose=39, radius=lambda t: 3.0 if t < 22 else 3.0 * (39 - t) / 17 + 0.4,
                         body=segs((20, WHITE), (22, (40, 42, 46)), (40, (64, 66, 72))), fin_col=(180, 182, 184),
                         fins=[(2, 6, lambda t: 4.8 - (t - 2) * 0.3, "fin")]),
+    # Mk 48: fat dark-grey cylinder, blunt black seeker nose, small fins inside the pump-jet shroud
+    "mk48_torpedo": dict(role="AS", size="H", lines=(10, 18, 28), tail=4, nose=37,
+                         radius=lambda t: (1.6 + (t - 4) * 0.4 if t < 7 else 2.8) if t < 34 else math.sqrt(max(0.0, 2.8 ** 2 - (t - 34) ** 2 * 0.9)) + 0.5,
+                         body=segs((33, (88, 92, 96)), (38, (36, 38, 40))), fin_col=(60, 62, 66),
+                         fins=[(4, 7, lambda t: 3.6, "fin")]),
 }
 
 if __name__ == "__main__":

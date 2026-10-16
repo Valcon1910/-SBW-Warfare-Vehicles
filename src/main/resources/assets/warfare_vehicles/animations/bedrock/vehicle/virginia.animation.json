@@ -1,0 +1,469 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.tomahawk.fire": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch1": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.1": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch2": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.2": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch3": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.3": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch4": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.4": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch5": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.5": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch6": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.6": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch7": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.7": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch8": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.8": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch9": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.9": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch10": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.10": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch11": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.11": {
+   "animation_length": 3.0,
+   "bones": {
+    "move_vlsHatch12": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "2.4": [
+       0,
+       0,
+       -105.0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.torpedo.fire": {
+   "animation_length": 2.6,
+   "bones": {
+    "move_torpedoDoor1": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.3": [
+       0,
+       0,
+       75.0
+      ],
+      "2.0": [
+       0,
+       0,
+       75.0
+      ],
+      "2.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.torpedo.fire.1": {
+   "animation_length": 2.6,
+   "bones": {
+    "move_torpedoDoor2": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.3": [
+       0,
+       0,
+       75.0
+      ],
+      "2.0": [
+       0,
+       0,
+       75.0
+      ],
+      "2.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.torpedo.fire.2": {
+   "animation_length": 2.6,
+   "bones": {
+    "move_torpedoDoor3": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.3": [
+       0,
+       0,
+       -75.0
+      ],
+      "2.0": [
+       0,
+       0,
+       -75.0
+      ],
+      "2.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.torpedo.fire.3": {
+   "animation_length": 2.6,
+   "bones": {
+    "move_torpedoDoor4": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.3": [
+       0,
+       0,
+       -75.0
+      ],
+      "2.0": [
+       0,
+       0,
+       -75.0
+      ],
+      "2.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

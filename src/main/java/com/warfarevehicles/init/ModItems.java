@@ -27,6 +27,9 @@ public class ModItems {
             ITEMS.register("bgm_109_tomahawk", () -> new MissileItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CPS_MISSILE =
             ITEMS.register("cps_missile", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    // Virginia torpedo ammunition
+    public static final RegistryObject<Item> MK48_TORPEDO =
+            ITEMS.register("mk48_torpedo", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
     /** Crafting component: the radar suite of the RAH-66 (used in its assembling recipe). */
     public static final RegistryObject<Item> RADAR_MODULE =

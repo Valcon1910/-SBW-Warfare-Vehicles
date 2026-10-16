@@ -30,11 +30,13 @@ public class ModCreativeTabs {
                         output.accept(ContainerBlockItem.createInstance(ModEntities.RAH66.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.ZUMWALT.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.YAMATO.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.VIRGINIA.get()));
                         output.accept(ModItems.RADAR_MODULE.get());
                         output.accept(ModItems.RIM_162_ESSM.get());
                         output.accept(ModItems.RIM_174_SM6.get());
                         output.accept(ModItems.BGM_109_TOMAHAWK.get());
                         output.accept(ModItems.CPS_MISSILE.get());
+                        output.accept(ModItems.MK48_TORPEDO.get());
                     })
                     .build());
 }

@@ -54,5 +54,12 @@
   "weapon.warfare_vehicles.type3_155mm": "15.5cm Type 3 (AP)",
   "weapon.warfare_vehicles.type3_155mm_he": "15.5cm Type 3 (HE)",
   "weapon.warfare_vehicles.type89_127mm": "12.7cm Type 89 (AA)",
-  "weapon.warfare_vehicles.type96_25mm": "25mm Type 96 (AA)"
+  "weapon.warfare_vehicles.type96_25mm": "25mm Type 96 (AA)",
+  "item.warfare_vehicles.virginia": "Virginia-Class Submarine",
+  "entity.warfare_vehicles.virginia": "Virginia-Class Submarine",
+  "info.warfare_vehicles.virginia": "Attack submarine that dives with Shift and surfaces with Space. Hunts ships with homing torpedoes and strikes from below the waves with Tomahawks from its vertical tubes.",
+  "entity.warfare_vehicles.mk48_torpedo": "Mk 48 Torpedo",
+  "weapon.warfare_vehicles.mk48_torpedo": "Mk 48 ADCAP Torpedo",
+  "item.warfare_vehicles.mk48_torpedo": "Mk 48 ADCAP Torpedo",
+  "item.warfare_vehicles.mk48_torpedo.roles": "Submarine-launched, anti-ship, homing torpedo"
 }

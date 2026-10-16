@@ -255,7 +255,7 @@ public abstract class WarshipEntity extends VehicleEntity {
         double vy = this.getDeltaMovement().y;
         if (afloat) {
             // capped and well damped, so the ship settles on its waterline instead of bobbing
-            double lift = Math.min(0.12, h.buoyancy() * submergedDepth());
+            double lift = buoyancyLift(h, submergedDepth());
             vy = (vy + lift) * 0.7;
         }
         this.setDeltaMovement(heading.x * speed, vy, heading.z * speed);
@@ -291,9 +291,24 @@ public abstract class WarshipEntity extends VehicleEntity {
         this.setDeltaRot(0f);
     }
 
+    /**
+     * Vertical push from the water this tick (blocks / tick², gravity is applied separately):
+     * holds the ship at its waterline. A submarine moves the level it settles at.
+     */
+    protected double buoyancyLift(Handling h, double submerged) {
+        return Math.min(0.12, h.buoyancy() * submerged);
+    }
+
     /** How far the water surface is above the entity origin (0 when it isn't in water). */
-    private double submergedDepth() {
+    public double submergedDepth() {
         BlockPos base = this.blockPosition();
+        if (!this.level().getFluidState(base.above(4)).isEmpty()) {
+            // deep under: follow the water column up to its surface
+            BlockPos p = base.above(4);
+            for (int i = 0; i < 320 && !this.level().getFluidState(p.above()).isEmpty(); i++) p = p.above();
+            FluidState top = this.level().getFluidState(p);
+            return Math.max(0, p.getY() + top.getHeight(this.level(), p) - this.getY());
+        }
         for (int dy = 4; dy >= -2; dy--) {
             BlockPos p = base.above(dy);
             FluidState fluid = this.level().getFluidState(p);
@@ -304,7 +319,12 @@ public abstract class WarshipEntity extends VehicleEntity {
         return 0;
     }
 
-    /** The ship never pitches or rolls, whatever SBW's engine or terrain checks do (until it is a wreck). */
+    /** Bow-down pitch (degrees) the ship holds this tick: level for a surface ship. */
+    protected float trim() {
+        return 0f;
+    }
+
+    /** The ship never rolls, and pitches only by its trim(), whatever SBW's engine or terrain checks do (until it is a wreck). */
     private void keepLevel() {
         if (this.isWreck()) {                            // a sinking wreck settles bow-down, listing
             float pitch = Mth.approach(this.getXRot(), WRECK_TRIM, 0.05f);
@@ -314,8 +334,8 @@ public abstract class WarshipEntity extends VehicleEntity {
             this.setZRot(Mth.approach(this.getRoll(), WRECK_LIST, 0.04f));
             return;
         }
-        this.setXRot(0f);
-        this.xRotO = 0f;
+        this.xRotO = this.getXRot();
+        this.setXRot(trim());
         this.setZRot(0f);
         this.setPrevRoll(0f);
     }
@@ -360,8 +380,12 @@ public abstract class WarshipEntity extends VehicleEntity {
     /** Block collision with the small box around the origin, not the hull-sized bounding box. */
     @Override
     public Vec3 vCollide(Vec3 movement) {
-        AABB small = this.getType().getDimensions().makeBoundingBox(this.position());
-        return Entity.collideBoundingBox(this, movement, small, this.level(), List.of());
+        return Entity.collideBoundingBox(this, movement, terrainBox(), this.level(), List.of());
+    }
+
+    /** The box that collides with blocks (grounding, running into terrain). */
+    protected AABB terrainBox() {
+        return this.getType().getDimensions().makeBoundingBox(this.position());
     }
 
     /**
