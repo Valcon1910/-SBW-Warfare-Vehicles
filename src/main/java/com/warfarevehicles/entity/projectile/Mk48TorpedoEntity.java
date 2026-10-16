@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Mk 48 ADCAP heavyweight torpedo, fired from the Virginia's bow tubes. It swims out of the tube
  * slowly, runs up to speed and homes on its locked target in gentle turns, keeping below the
- * surface; it goes off on contact or when it passes under or beside the target's hull. Without a
+ * surface (only ships and boats: other locks are ignored); it goes off on contact or when it passes under or beside the target's hull. Without a
  * lock it runs to the point the helm aimed at, or straight on. Out of the water it has no
  * propulsion and falls back in. Damage, explosion and life come from the vehicle's weapon data.
  */
@@ -66,7 +66,15 @@ public class Mk48TorpedoEntity extends MissileProjectile implements BasicGeoProj
             this.setDeltaMovement(vel.x * 0.98, vel.y - 0.05, vel.z * 0.98);
             return;
         }
-        if (runTicks == 1) speed = LAUNCH_SPEED;                    // swims out of the tube
+        if (runTicks == 1) {
+            speed = LAUNCH_SPEED;                                   // swims out of the tube
+            String uuid = this.getTargetUUID();
+            Entity locked = uuid == null || "none".equals(uuid) ? null : EntityFindUtil.findEntity(this.level(), uuid);
+            if (locked != null && !isSeaVehicle(locked)) {          // locked on something not afloat:
+                this.setTargetUUID("none");                         // no homing, it runs straight on
+                this.setTargetPos(null);
+            }
+        }
         speed = Math.min(MAX_SPEED, speed + ACCEL);
         Vec3 heading = vel.lengthSqr() < 1e-8 ? Vec3.directionFromRotation(this.getXRot(), this.getYRot()) : vel.normalize();
 
@@ -127,7 +135,14 @@ public class Mk48TorpedoEntity extends MissileProjectile implements BasicGeoProj
         String uuid = this.getTargetUUID();
         if (uuid == null || uuid.isEmpty() || "none".equals(uuid)) return null;
         Entity e = EntityFindUtil.findEntity(this.level(), uuid);
-        return e != null && e.isAlive() ? e : null;
+        return e != null && e.isAlive() && isSeaVehicle(e) ? e : null;
+    }
+
+    /** Torpedoes only home on ships and boats: any other lock is ignored (it runs to the aim point). */
+    private static boolean isSeaVehicle(Entity e) {
+        return e instanceof WarshipEntity
+                || e instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity v
+                && v.getVehicleType() == com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType.BOAT;
     }
 
     /** Torpedoes ignore flares. */

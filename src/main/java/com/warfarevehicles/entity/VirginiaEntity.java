@@ -30,7 +30,7 @@ import java.util.UUID;
  *       key is held and the boat follows it (buoyancy holds it at the ordered depth instead of
  *       the waterline), trimming bow-down as it dives and bow-up as it rises;</li>
  *   <li>it settles on the bottom rather than diving into it, and the crew never run out of air;</li>
- *   <li>left without a crew it blows its tanks and comes back up to the surface.</li>
+ *   <li>left without a crew it holds the depth it was at.</li>
  * </ul>
  * Depths are blocks of water over the entity origin (the surfaced waterline): 0 is surfaced.
  */
@@ -169,9 +169,8 @@ public class VirginiaEntity extends WarshipEntity {
             this.setDownInputDown(false);
             this.setUpInputDown(false);
         }
-        if (this.getPassengers().isEmpty()) {
-            order = Math.max(0f, order - DEPTH_RATE * 0.5f);         // abandoned: blows its tanks
-        } else if (helm instanceof Player) {                         // only a player at the helm orders a depth
+        // only a player at the helm orders a depth; with nobody there the boat holds its depth
+        if (helm instanceof Player) {
             boolean dive = this.downInputDown(), rise = this.upInputDown();
             if (dive && !rise && this.getEnergy() > 0) order = Math.min(order + DEPTH_RATE, (float) now + ORDER_LEAD);
             else if (rise && !dive) order -= DEPTH_RATE;
@@ -244,8 +243,14 @@ public class VirginiaEntity extends WarshipEntity {
 
     @Override
     protected void serverTick() {
+        boolean submerged = getDepth() > SURFACED_DEPTH;
         for (Entity e : this.getPassengers()) {
-            if (e instanceof LivingEntity living) living.setAirSupply(living.getMaxAirSupply());
+            if (!(e instanceof LivingEntity living)) continue;
+            living.setAirSupply(living.getMaxAirSupply());
+            if (submerged) {                                         // clear sight under water (Conduit Power)
+                living.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.CONDUIT_POWER, 60, 0, true, false, false));
+            }
         }
     }
 
