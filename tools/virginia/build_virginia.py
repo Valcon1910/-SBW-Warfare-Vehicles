@@ -35,6 +35,10 @@ PREVIEW = "OUT_NAME" in os.environ
 OPEN = os.environ.get("OPEN") == "1"          # preview only: bind hatches and shutters open
 OUT = (os.path.join(OUT_DIR, os.environ.get('OUT_NAME', 'virginia.geo.json')) if PREVIEW
        else os.path.join(ASSETS, 'models', 'bedrock', 'vehicle', 'virginia.geo.json'))
+TEX_OUT = (os.path.join(OUT_DIR, 'virginia.png') if PREVIEW
+           else os.path.join(ASSETS, 'textures', 'bedrock', 'vehicle', 'virginia.png'))
+ANIM_OUT = os.path.join(ASSETS, 'animations', 'bedrock', 'vehicle', 'virginia.animation.json')
+BBMODEL_OUT = os.path.join(HERE, 'virginia.bbmodel')
 
 # SBW's ship physics floats the entity with its origin ~0.2 blocks below the water surface.
 FLOAT_RAISE = 0.2 * SCALE
@@ -541,7 +545,8 @@ def cell_point(d, th, rd, rt, off=0.0):
 
 
 def build_vls_block():
-    m = Mesh()
+    """(deck plate with the tube openings, tube walls and floors)."""
+    m, tubes = Mesh(), Mesh()
     sides = 16
     for _, d, th, side in vls_cells():
         r = hull_r(d)
@@ -565,11 +570,11 @@ def build_vls_block():
             q = [inner[k], inner[(k + 1) % sides], bottom[(k + 1) % sides], bottom[k]]
             c = [sum(pp[i] for pp in q) / 4 for i in range(3)]
             mid = vsub(p, vmul(n, VLS_DEPTH / 2 * PX))
-            m.face(*q, out=vsub(mid, c))
+            tubes.face(*q, out=vsub(mid, c))
         cb = vsub(p, vmul(n, VLS_DEPTH * PX))
         for k in range(sides):
-            m.face(bottom[k], bottom[(k + 1) % sides], cb, out=n)
-    return m
+            tubes.face(bottom[k], bottom[(k + 1) % sides], cb, out=n)
+    return m, tubes
 
 
 # Hatch detail after the Mk 41 style (reference photo): a rectangular plate with a raised inner
@@ -913,7 +918,110 @@ def build_mast(d, w, height, kind, raised):
     return m
 
 
+# ══ Texture ═════════════════════════════════════════════════════════════════════
+TEX_W = TEX_H = 2048
+TEXELS_PER_M = 16.0            # 24 texels per block at 1:1.5
+PAINTED = {"hull", "sail", "hatch", "mast", "waa"}
+MATERIALS = (  # (bone name prefix, material); first match wins
+    ("sail", "sail"), ("hull_waa", "waa"), ("vls_tubes", "dark"), ("torpedoTubes", "dark"),
+    ("vls_fittings", "hatch"), ("vls", "hatch"), ("move_vlsHatch", "hatch"), ("move_torpedoDoor", "hatch"),
+    ("move_vlsMissile", "missile"), ("move_rotor", "metal"), ("propulsor_stators", "metal"),
+    ("move_mast", "mast"), ("hull_fittings", "hatch"),
+)
+
+
+def material_for(name):
+    for prefix, mat in MATERIALS:
+        if name.startswith(prefix):
+            return mat
+    return "hull"
+
+
+def metric(p):
+    """Geo px -> painter frame in metres: x = half-breadth (port +), y = height, z = station d."""
+    return (p[0] / PX, p[1] / PX - FLOAT_RAISE, p[2] / PX + MID)
+
+
+def texture_and_uvs(bones):
+    import uv_atlas as ua
+    import paint_virginia as pv
+    pv.AXIS_H, pv.R_HULL, pv.SAIL_TOP = AXIS_H, R_HULL, SAIL_TOP
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted=PAINTED,
+                     align=True, level_walls=True)
+    for b in bones:
+        m = b.get("_mesh")
+        if m is not None:
+            m.mats = [material_for(b["name"])] * len(m.polys)
+            atlas.add_mesh(b["name"], m)
+    atlas.pack()
+    os.makedirs(os.path.dirname(TEX_OUT), exist_ok=True)
+    pv.paint(atlas, TEX_OUT)
+    print(f"atlas: {len(atlas.charts)} charts, {atlas.fill:.0%} of {TEX_W}x{TEX_H} used")
+
+
+# ══ Animations ═══════════════════════════════════════════════════════════════════
+VLS_HATCH_OPEN_GAME = 105.0
+TORPEDO_DOOR_OPEN = 75.0
+MAST_TRAVEL = {name: (height if raised else height) for name, d, w, height, kind, raised in MASTS}
+
+
+def animations():
+    anims = {}
+    # each VLS hatch opens about its outboard hinge (geo +rz lifts a port hatch up and out),
+    # holds while the missile leaves, and closes
+    for i, d, th, side in vls_cells():
+        rz = side * VLS_HATCH_OPEN_GAME
+        anims[f"animation.virginia.vls{i}.fire"] = {"animation_length": 3.0, "bones": {
+            f"move_vlsHatch{i}": {"rotation": {"0": [0, 0, 0], "0.5": [0, 0, rz], "2.4": [0, 0, rz], "3.0": [0, 0, 0]}}}}
+    for i, side, *_ in torpedo_doors():
+        rz = side * TORPEDO_DOOR_OPEN
+        anims[f"animation.virginia.torpedo{i}.fire"] = {"animation_length": 2.6, "bones": {
+            f"move_torpedoDoor{i}": {"rotation": {"0": [0, 0, 0], "0.6": [0, 0, rz], "2.0": [0, 0, rz], "2.6": [0, 0, 0]}}}}
+    # masts: raised ones lower into the sail when diving; housed ones raise (periscope depth)
+    lower, raise_ = {}, {}
+    for name, d, w, height, kind, raised in MASTS:
+        travel = round((height + 0.3) * PX, 3)
+        if raised:
+            lower[name] = {"position": {"0": [0, 0, 0], "1.5": [0, -travel, 0]}}
+        else:
+            raise_[name] = {"position": {"0": [0, 0, 0], "1.5": [0, travel, 0]}}
+    anims["animation.virginia.masts.lower"] = {"animation_length": 1.5, "hold_on_last_frame": True, "bones": lower}
+    anims["animation.virginia.masts.raise_housed"] = {"animation_length": 1.5, "hold_on_last_frame": True, "bones": raise_}
+    return {"format_version": "1.8.0", "animations": anims}
+
+
 # ══ Assembly ═══════════════════════════════════════════════════════════════════
+def is_moving(name):
+    return name.startswith("move_")
+
+
+def merge_static(bones):
+    """Every part that never moves goes into one 'static' bone (one draw instead of dozens of bone
+    transforms); its locators move with it. Moving bones hang off the root."""
+    static = {"name": "static", "parent": "root", "pivot": [0, 0, 0]}
+    pos, nrm, uv, polys, locs = [], [], [], [], {}
+    out = [bones[0], static]
+    for b in bones[1:]:
+        if is_moving(b["name"]):
+            b["parent"] = "root"
+            out.append(b)
+            continue
+        locs.update(b.get("locators", {}))
+        pm = b.get("poly_mesh")
+        if not pm:
+            continue
+        op, on, ou = len(pos), len(nrm), len(uv)
+        pos += pm["positions"]
+        nrm += pm["normals"]
+        uv += pm["uvs"]
+        for poly in pm["polys"]:
+            polys.append([[v[0] + op, v[1] + on, v[2] + ou] for v in poly])
+    static["poly_mesh"] = {"normalized_uvs": True, "positions": pos, "normals": nrm, "uvs": uv, "polys": polys}
+    if locs:
+        static["locators"] = locs
+    return out
+
+
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
     if parent:
@@ -944,7 +1052,9 @@ def build():
         bone("hull_fittings", "hull", mesh=build_deck_fittings()),
     ]
     # VLS: the block (deck plate, tubes) with a launch locator per tube; a hatch and a missile each
-    vls = bone("vls", "hull", mesh=build_vls_block())
+    plate, tubes = build_vls_block()
+    vls = bone("vls", "hull", mesh=plate)
+    bones.append(bone("vls_tubes", "vls", mesh=tubes))
     vls["locators"] = {f"vls{i}": cell_point(d, th, 0.0, 0.0, 0.3) for i, d, th, _ in vls_cells()}
     bones.append(vls)
     bones.append(bone("vls_fittings", "vls", mesh=build_vls_fixed()))
@@ -967,17 +1077,19 @@ def build():
     for name, d, w, height, kind, raised in MASTS:
         bones.append(bone(name, "root", pivot=P(d, mast_base_h(raised, height), w),
                           mesh=build_mast(d, w, height, kind, raised)))
+    texture_and_uvs(bones)
     for b in bones:
         m = b.pop("_mesh", None)
         if m is not None:
             b["poly_mesh"] = m.to_json()
+    bones = merge_static(bones)
     geo = {
         "format_version": "1.12.0",
         "minecraft:geometry": [{
             "description": {
                 "identifier": "geometry.virginia",
-                "texture_width": 16, "texture_height": 16,
-                "visible_bounds_width": 90, "visible_bounds_height": 20,
+                "texture_width": TEX_W, "texture_height": TEX_H,
+                "visible_bounds_width": 90, "visible_bounds_height": 30,
                 "visible_bounds_offset": [0, 0, 0],
             },
             "bones": bones,
@@ -988,6 +1100,17 @@ def build():
         json.dump(geo, f, separators=(',', ':'))
     polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
     print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+    if PREVIEW:
+        return
+    os.makedirs(os.path.dirname(ANIM_OUT), exist_ok=True)
+    with open(ANIM_OUT, 'w') as f:
+        json.dump(animations(), f, indent=1)
+    print(f"wrote {os.path.relpath(ANIM_OUT)}")
+    # Blockbench project (Generic Model format: the only Blockbench format with meshes)
+    sys.path.insert(0, os.path.join(HERE, '..', 'bbmesh'))
+    import geo_bbmodel
+    geo_bbmodel.geo_to_bbmodel(OUT, TEX_OUT, BBMODEL_OUT)
+    print(f"wrote {os.path.relpath(BBMODEL_OUT)}")
 
 
 if __name__ == '__main__':
