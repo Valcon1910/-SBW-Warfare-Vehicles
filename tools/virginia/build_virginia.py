@@ -202,6 +202,217 @@ def build_sail():
     return m
 
 
+# ══ Control surfaces ═══════════════════════════════════════════════════════════
+# Fins are lofted between a root and a tip section with a symmetric NACA 00xx profile. A
+# surface with a movable part is split at a straight hinge line (constant station d): the
+# fixed part (stabilizer) stays in the hull, the movable part is its own bone pivoted on
+# the hinge.
+
+def naca_half(c, t):
+    """Half thickness (fraction of chord) of a NACA 00xx section at chord fraction c."""
+    c = min(max(c, 0.0), 1.0)
+    return 5 * t * (0.2969 * math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4)
+
+
+def foil_section(d_le, d_te, d0, d1, t, n=6):
+    """(d, offset) around the part of the chord between stations d0 and d1 (top surface then
+    bottom), offset = half thickness off the fin's mid plane, in metres."""
+    chord = d_te - d_le
+    ds = [lerp(d0, d1, k / n) for k in range(n + 1)]
+    if d0 <= d_le + 1e-6:                       # round the nose: extra samples near the leading edge
+        ds = [d0 + (d1 - d0) * (k / n) ** 2 for k in range(n + 1)]
+    top = [(d, max(0.012, naca_half((d - d_le) / chord, t)) * chord) for d in ds]
+    return top + [(d, -o) for d, o in reversed(top)]
+
+
+def fin(m, root, tip, place, t=0.12, part=(None, None), cap_root=False):
+    """Fin between ``root`` and ``tip`` = (span, d_le, d_te). ``place(d, span, off)`` maps a
+    fin point to boat metres (d, h, w). ``part`` = (d0, d1) keeps only that slice of the chord
+    (None = the leading / trailing edge)."""
+    secs = []
+    for span, d_le, d_te in (root, tip):
+        d0 = d_le if part[0] is None else part[0]
+        d1 = d_te if part[1] is None else part[1]
+        secs.append([P(*place(d, span, off)) for d, off in foil_section(d_le, d_te, d0, d1, t)])
+    n = len(secs[0])
+    centre = [sum(p[i] for sec in secs for p in sec) / (2 * n) for i in range(3)]
+    for k in range(n):
+        q = [secs[0][k], secs[0][(k + 1) % n], secs[1][(k + 1) % n], secs[1][k]]
+        c = [sum(p[i] for p in q) / 4 for i in range(3)]
+        m.face(*q, out=[c[i] - centre[i] for i in range(3)])
+    caps = [(secs[1], 1)] + ([(secs[0], 0)] if cap_root else [])
+    for sec, _ in caps:
+        c = [sum(p[i] for p in sec) / n for i in range(3)]
+        for k in range(n):
+            m.face(sec[k], sec[(k + 1) % n], c, out=[c[i] - centre[i] for i in range(3)])
+
+
+def vertical(sign):
+    """Upper (sign 1) / lower (-1) rudder frame: span = height off the axis."""
+    return lambda d, span, off: (d, AXIS_H + sign * span, off)
+
+
+def horizontal(side, h=0.0):
+    """Port (side 1) / starboard (-1) plane frame: span = half-breadth, at height h off the axis."""
+    return lambda d, span, off: (d, AXIS_H + h + off, side * span)
+
+
+# Rudders (drawing: trailing edge vertical at x 71, leading edge raked from x 101 at the hull
+# to x 91 at the tip; the upper tip is 61.5 px above the axis, the lower runs off the drawing)
+RUDDER_UP = ((2.0, 102.5, 106.5), (7.38, 103.7, 106.5))
+RUDDER_DN = ((2.0, 102.5, 106.5), (6.2, 103.5, 106.5))
+RUDDER_HINGE = 105.2
+# Horizontal stern planes (edge-on in the drawing at x 77-118 on the axis) with the endplate
+# fins at their tips (the drawing shows them hanging below the plane)
+STERN_PLANE = ((1.6, 100.9, 105.8), (6.6, 102.0, 105.4))
+STERN_HINGE = 104.0
+ENDPLATE = ((0.6, 101.0, 104.6), (-3.2, 101.6, 104.0))
+# Retractable bow planes, low on the hull sides forward (drawing outline at x 827-883)
+BOW_PLANE_H = -1.0             # height of the plane off the axis
+BOW_PLANE = ((4.2, 11.0, 14.4), (7.6, 11.6, 13.9))
+BOW_PLANE_PIVOT_D = 12.6
+
+
+def build_stern_fixed():
+    m = Mesh()
+    for root, tip, sign in ((*RUDDER_UP, 1), (*RUDDER_DN, -1)):
+        fin(m, root, tip, vertical(sign), part=(None, RUDDER_HINGE))
+    for side in (1, -1):
+        fin(m, *STERN_PLANE, horizontal(side), part=(None, STERN_HINGE))
+        tip_w = STERN_PLANE[1][0]
+        (h0, le0, te0), (h1, le1, te1) = ENDPLATE
+        fin(m, (h0, le0, te0), (h1, le1, te1),
+            lambda d, span, off, s=side: (d, AXIS_H + span, s * tip_w + off), t=0.10, cap_root=True)
+    return m
+
+
+def build_rudder(sign):
+    m = Mesh()
+    root, tip = RUDDER_UP if sign > 0 else RUDDER_DN
+    fin(m, root, tip, vertical(sign), part=(RUDDER_HINGE, None), cap_root=True)
+    return m
+
+
+def build_stern_plane(side):
+    m = Mesh()
+    fin(m, *STERN_PLANE, horizontal(side), part=(STERN_HINGE, None), cap_root=True)
+    return m
+
+
+def build_bow_plane(side):
+    m = Mesh()
+    fin(m, *BOW_PLANE, horizontal(side, BOW_PLANE_H), t=0.14)
+    return m
+
+
+def bow_plane_pivot(side):
+    """Root hinge of a bow plane: on the hull surface at the plane's height."""
+    r = hull_r(BOW_PLANE_PIVOT_D)
+    w = math.sqrt(max(0.0, r * r - BOW_PLANE_H * BOW_PLANE_H))
+    return P(BOW_PLANE_PIVOT_D, AXIS_H + BOW_PLANE_H, side * w)
+
+
+# ══ Pump-jet propulsor ═════════════════════════════════════════════════════════
+# Shrouded pump-jet: a ducted rotor between the hub and the duct, with fixed stator vanes
+# aft of it. Drawing: duct x 12-46 (outer radius 2.94 m at its fullest), hub spike to x 1.
+DUCT = [  # (d, r) around the duct's section: leading edge, outer surface aft, inner surface forward
+    (109.8, 2.58), (110.1, 2.82), (110.6, 2.93), (111.4, 2.94), (112.3, 2.80), (113.1, 2.52), (113.6, 2.30),
+    (113.6, 2.22), (113.0, 2.27), (112.2, 2.33), (111.3, 2.38), (110.5, 2.40), (110.0, 2.45),
+]
+HUB = [(HULL_END, hull_r(HULL_END)), (110.5, 1.50), (111.5, 1.36), (112.5, 1.16), (113.3, 0.92),
+       (113.8, 0.60), (114.2, 0.40), (114.6, 0.24), (114.9, 0.0)]
+ROTOR_D = (110.65, 111.35)     # axial extent of the rotor blades
+ROTOR_BLADES = 7
+STATOR_D = (112.15, 112.85)
+STATOR_VANES = 11
+
+
+def revolve(m, profile, closed, n=RING):
+    rings = [ring(d, r, n) for d, r in profile]
+    if closed:
+        rings.append(rings[0])
+    centre_d = sum(d for d, _ in profile) / len(profile)
+    for a, b, (da, ra), (db, rb) in zip(rings, rings[1:], profile, profile[1:] + profile[:1]):
+        for k in range(n):
+            q = [a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]]
+            c = [sum(p[i] for p in q) / 4 for i in range(3)]
+            # outward: away from the profile's own centre in the (d, r) plane
+            ang = 2 * math.pi * (k + 0.5) / n
+            rmid, dmid = (ra + rb) / 2, (da + db) / 2
+            r_c = sum(r for _, r in profile) / len(profile)
+            nd, nr = dmid - centre_d, rmid - r_c
+            out = [math.sin(ang) * nr * PX, math.cos(ang) * nr * PX, nd * PX]
+            m.face(*q, out=out)
+
+
+def build_duct():
+    m = Mesh()
+    revolve(m, DUCT, closed=True)
+    return m
+
+
+def build_hub():
+    m = Mesh()
+    rings = [ring(d, r) for d, r in HUB]
+    loft(m, rings, axis_point_px)
+    return m
+
+
+def hub_r(d):
+    return interp(HUB, d)
+
+
+def duct_inner_r(d):
+    inner = sorted(DUCT[7:])
+    return interp(inner, d)
+
+
+def blade(m, d0, d1, ang, pitch_deg, thick, r_in_fn, r_out_fn, steps=3):
+    """A thin twisted blade between the hub and the duct: chord from d0 to d1 at angle ``ang``
+    round the axis, set at ``pitch_deg`` to the axis."""
+    dm = (d0 + d1) / 2
+    secs = []
+    for j in range(steps + 1):
+        f = j / steps
+        r = lerp(r_in_fn(dm) - 0.05, r_out_fn(dm) - 0.03, f)
+        pitch = math.radians(pitch_deg + 12 * f)            # more twist toward the tip
+        half = (d1 - d0) / 2 / max(0.2, math.cos(pitch))
+        sec = []
+        for sd, st in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            da = sd * half * math.cos(pitch) + st * thick / 2 * math.sin(pitch)
+            dt = sd * half * math.sin(pitch) - st * thick / 2 * math.cos(pitch)
+            a = ang + dt / r
+            sec.append(P(dm + da, AXIS_H + r * math.cos(a), r * math.sin(a)))
+        secs.append(sec)
+    pts = [p for sec in secs for p in sec]
+    bc = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    for a, b in zip(secs, secs[1:]):
+        for k in range(4):
+            q = [a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]]
+            c = [sum(p[i] for p in q) / 4 for i in range(3)]
+            m.face(*q, out=[c[i] - bc[i] for i in range(3)])
+    tip = secs[-1]
+    c = [sum(p[i] for p in tip) / 4 for i in range(3)]
+    m.face(*tip, out=[c[i] - bc[i] for i in range(3)])
+
+
+def build_stators():
+    m = Mesh()
+    for k in range(STATOR_VANES):
+        blade(m, *STATOR_D, 2 * math.pi * (k + 0.5) / STATOR_VANES, 8, 0.10, hub_r, duct_inner_r, steps=1)
+    return m
+
+
+def build_rotor():
+    m = Mesh()
+    for k in range(ROTOR_BLADES):
+        blade(m, *ROTOR_D, 2 * math.pi * k / ROTOR_BLADES, 38, 0.09, hub_r, duct_inner_r)
+    # rotor hub band (turns with the blades)
+    rings = [ring(d, hub_r(d) + 0.04) for d in (ROTOR_D[0] - 0.1, ROTOR_D[1] + 0.1)]
+    loft(m, rings, axis_point_px)
+    return m
+
+
 # ══ Assembly ═══════════════════════════════════════════════════════════════════
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
@@ -217,6 +428,17 @@ def build():
         bone("root"),
         bone("hull", "root", mesh=build_hull()),
         bone("sail", "hull", mesh=build_sail()),
+        bone("stern", "hull", mesh=build_stern_fixed()),
+        bone("propulsor", "stern", mesh=build_duct()),
+        bone("propulsor_hub", "propulsor", mesh=build_hub()),
+        bone("propulsor_stators", "propulsor", mesh=build_stators()),
+        bone("move_rotor", "root", pivot=P(sum(ROTOR_D) / 2, AXIS_H), mesh=build_rotor()),
+        bone("move_rudderUpper", "root", pivot=P(RUDDER_HINGE, AXIS_H), mesh=build_rudder(1)),
+        bone("move_rudderLower", "root", pivot=P(RUDDER_HINGE, AXIS_H), mesh=build_rudder(-1)),
+        bone("move_sternPlaneL", "root", pivot=P(STERN_HINGE, AXIS_H), mesh=build_stern_plane(1)),
+        bone("move_sternPlaneR", "root", pivot=P(STERN_HINGE, AXIS_H), mesh=build_stern_plane(-1)),
+        bone("move_bowPlaneL", "root", pivot=bow_plane_pivot(1), mesh=build_bow_plane(1)),
+        bone("move_bowPlaneR", "root", pivot=bow_plane_pivot(-1), mesh=build_bow_plane(-1)),
     ]
     for b in bones:
         m = b.pop("_mesh", None)
