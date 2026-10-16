@@ -19,6 +19,15 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
     - Seat 4: light anti-aircraft guns with a fast rate of fire; they overheat after about 15 s of continuous fire.
   - The anti-aircraft seats lock on like SBW's CIWS: hold the seek key on a target until it locks, and the guns lead it. They use SBW's CIWS crosshair, zoom sight and a HUD with bearing, elevation and range.
   - Guns only fire from mounts that can bear on the target and won't hit the ship; if none can, nothing fires. Barrels recoil and smoke, and the kill feed shows which gun scored the kill.
+- Added the Virginia-class attack submarine, a 77-block boat for four crew.
+  - Crafted on the vehicle assembling table (water category) from 96 steel blocks, a large propeller, a radar module, 6 heavy armament modules, 8 large battery packs and 2 large motors, or taken from the creative tab as a crate.
+  - Dives and surfaces: the helm holds Shift to dive and Space to come up. The ordered depth moves while the key is held and the boat follows it, tilting bow-down as it dives and bow-up as it rises, then holds that depth. It settles on the sea bottom instead of diving into it, and comes back up on its own if everyone leaves.
+  - Depth gauge on the right of the screen: a moving depth scale with the surface and the sea bottom drawn on it, the boat's depth and the ordered depth, the rate of climb or dive, the water under the keel, and whether the boat is surfaced, at periscope depth, diving, surfacing, submerged or on the bottom.
+  - The crew never run out of air. Every seat's camera orbits above the boat and follows it under the surface when it is submerged.
+  - The masts are raised at periscope depth and above, and slide down into the sail when the boat goes deeper.
+  - Seat 1 (helm): steers, dives and fires 4 Mk 48 torpedoes from the bow tubes. Locked on (hold the seek key), a torpedo homes on the target, runs below the surface and goes off under its hull; unlocked, it runs to the point under the crosshair.
+  - Seat 2: 12 Tomahawks from the vertical launch tubes, fired even while submerged: the hatch opens, the missile rises through the water in a trail of bubbles and its motor lights as it breaks the surface.
+  - New ammunition: the Mk 48 ADCAP torpedo, crafted from a seeker, high-energy explosives, TNT, a missile engine and steel ingots.
 
 ### Zumwalt
 - Stealth Mode: the driver (seat 1) presses the flare key to hide the ship for 60 s. Seekers and radars can't find or lock onto it, missiles already chasing it lose track, and it disappears from other ships' and helicopters' radar screens. It recharges for 400 s afterwards; the driver's HUD shows READY, ACTIVE or RELOADING with a countdown.

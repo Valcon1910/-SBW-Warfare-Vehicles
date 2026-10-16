@@ -73,13 +73,14 @@ public class VirginiaRenderer extends BasicVehicleRenderer {
             if (bone != null) bone.visible = i < ammo;
         }
 
-        // masts run down into the sail below periscope depth (to 0.3 m under the roof)
+        // masts run down into the sail below periscope depth (to 0.3 m under the roof); bone
+        // positions are offsets from the bone's bind position (its pivot)
         float up = boat.getMasts(partialTicks);
         for (int i = 0; i < MASTS.length; i++) {
             BoneState bone = instance.getBone(MASTS[i]);
-            if (bone != null) bone.y = -(MAST_H[i] + 0.3f) * PX * (1f - up);
+            if (bone != null) bone.y = bone.definition().bindY() - (MAST_H[i] + 0.3f) * PX * (1f - up);
         }
         BoneState radar = instance.getBone("move_mastRadar");
-        if (radar != null) radar.y = (RADAR_H + 0.3f) * PX * boat.getRadarMast(partialTicks);
+        if (radar != null) radar.y = radar.definition().bindY() + (RADAR_H + 0.3f) * PX * boat.getRadarMast(partialTicks);
     }
 }

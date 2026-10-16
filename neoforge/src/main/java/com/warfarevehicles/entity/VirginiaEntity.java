@@ -16,11 +16,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * USS Virginia (SSN-774), model and data from tools/virginia. WarshipEntity gives it the ship
  * handling and the solid hull; this class makes it a submarine:
  * <ul>
+ *   <li>the helm fires the torpedoes and the weapons officer the Tomahawks; locked, they home on
+ *       the target, otherwise they run to the point under the crosshair;</li>
  *   <li>the helm orders a depth: Shift dives, Space comes up. The ordered depth moves while the
  *       key is held and the boat follows it (buoyancy holds it at the ordered depth instead of
  *       the waterline), trimming bow-down as it dives and bow-up as it rises;</li>
@@ -57,6 +62,9 @@ public class VirginiaEntity extends WarshipEntity {
             SynchedEntityData.defineId(VirginiaEntity.class, EntityDataSerializers.FLOAT);
 
     private float trim;
+    /** Who was at the helm last tick (its input flags are cleared when that changes). */
+    @Nullable
+    private Entity lastHelm;
 
     public VirginiaEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -153,9 +161,17 @@ public class VirginiaEntity extends WarshipEntity {
     private void orderDepth() {
         float order = getOrderedDepth();
         double now = getDepth();
-        if (this.getFirstPassenger() == null) {
+        Entity helm = this.getNthEntity(0);
+        if (helm != lastHelm) {
+            // SBW keeps the seat's input flags when its occupant leaves (Shift is also the
+            // change-seat key): whoever takes the helm next starts with the keys released
+            lastHelm = helm;
+            this.setDownInputDown(false);
+            this.setUpInputDown(false);
+        }
+        if (this.getPassengers().isEmpty()) {
             order = Math.max(0f, order - DEPTH_RATE * 0.5f);         // abandoned: blows its tanks
-        } else {
+        } else if (helm instanceof Player) {                         // only a player at the helm orders a depth
             boolean dive = this.downInputDown(), rise = this.upInputDown();
             if (dive && !rise && this.getEnergy() > 0) order = Math.min(order + DEPTH_RATE, (float) now + ORDER_LEAD);
             else if (rise && !dive) order -= DEPTH_RATE;
@@ -186,6 +202,44 @@ public class VirginiaEntity extends WarshipEntity {
                 this.getX() + 2.5, this.getY() + HULL_TOP, this.getZ() + 2.5);
     }
 
+    // ── Weapons ─────────────────────────────────────────────────────────────
+
+    /** Where the helm (torpedoes) and the weapons officer (Tomahawks) aim: sent by their clients. */
+    private final Vec3[] seatAim = new Vec3[2];
+
+    @Override
+    public boolean wantsAim(int seat) {
+        return seat == 0 || seat == 1;
+    }
+
+    @Override
+    public void setSeatAim(int seat, Vec3 aim) {
+        if (wantsAim(seat)) seatAim[seat] = aim;
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        super.vehicleShoot(living, weaponName, aimIfNone(living, null, targetPos));
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        super.vehicleShoot(living, weaponName, uuid, aimIfNone(living, uuid, targetPos));
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        super.vehicleShoot(living, uuid, aimIfNone(living, uuid, targetPos));
+    }
+
+    /** Fired without a lock, a torpedo or Tomahawk runs to the point under the shooter's crosshair. */
+    @Nullable
+    private Vec3 aimIfNone(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (living == null || uuid != null) return targetPos;
+        int seat = this.getSeatIndex(living);
+        return wantsAim(seat) && seatAim[seat] != null ? seatAim[seat] : targetPos;
+    }
+
     // ── Crew ────────────────────────────────────────────────────────────────
 
     @Override
@@ -198,15 +252,24 @@ public class VirginiaEntity extends WarshipEntity {
     /** Point above the sail that the crew's camera orbits (blocks above the origin). */
     private static final double ORBIT_HEIGHT = 9.0;
     /** How far the camera stands off that point, along the line of sight. */
-    private static final double ORBIT_DISTANCE = 60.0;
+    private static final double ORBIT_DISTANCE = 45.0;
 
-    /** Every seat's camera orbits a point over the sail and looks through it, as on the Yamato. */
+    /**
+     * Every seat's camera orbits a point over the sail and looks through it, as on the Yamato.
+     * Submerged, it stays under the surface with the boat (seen from above, the water hides it).
+     */
     @Override
     public Vec3 getCameraPosition(float partialTicks, Player player, boolean zoom, boolean isFirstPerson) {
         if (zoom) return super.getCameraPosition(partialTicks, player, true, isFirstPerson);
-        Vec3 pivot = this.getPosition(partialTicks).add(0, ORBIT_HEIGHT, 0);
-        return pivot.subtract(player.getViewVector(partialTicks).scale(ORBIT_DISTANCE));
+        Vec3 at = this.getPosition(partialTicks);
+        Vec3 cam = at.add(0, ORBIT_HEIGHT, 0).subtract(player.getViewVector(partialTicks).scale(ORBIT_DISTANCE));
+        double depth = getDepth();
+        if (depth > CAMERA_UNDER_DEPTH) cam = new Vec3(cam.x, Math.min(cam.y, at.y + depth - 1.0), cam.z);
+        return cam;
     }
+
+    /** Deeper than this (blocks) the camera keeps below the surface. */
+    private static final double CAMERA_UNDER_DEPTH = 4.0;
 
     // ── Client ──────────────────────────────────────────────────────────────
 

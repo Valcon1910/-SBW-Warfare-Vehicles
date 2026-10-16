@@ -24,10 +24,16 @@ public final class VirginiaDepthOverlay {
             render(graphics, partialTick, screenWidth, screenHeight);
 
     private static final double M_PER_BLOCK = 1.5;
+    /** The keel's depth below the origin (metres), and how far down the bottom is looked for (blocks). */
+    private static final float KEEL_M = 8.4f;
+    private static final int SCAN_BLOCKS = 64;
     /** Half the tape's span (metres) and half its height (GUI units). */
-    private static final float SPAN_M = 25f, HALF_H = 80f;
+    private static final float SPAN_M = 25f, HALF_H = 70f;
     private static final int TEAL = 0xFF5FE3D0, TEAL_DIM = 0x995FE3D0, AMBER = 0xFFFFB347, RED = 0xFFFF5040,
             WHITE = 0xFFFFFFFF, PANEL = 0x88000000, SKY = 0x405FB8E3, BOTTOM = 0xAA6B4A2B, BOTTOM_LINE = 0xFFC08A50;
+
+    /** Panel size in its own units: tape span plus two text lines above and below. */
+    private static final float PANEL_W = 120f, HEADER = 26f, FOOTER = 26f;
 
     private static void render(GuiGraphics g, float pt, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
@@ -39,33 +45,40 @@ public final class VirginiaDepthOverlay {
         float depth = (float) ((boat.getDepth() + boat.getY() - lerpY) * M_PER_BLOCK);
         float order = (float) (boat.getOrderedDepth() * M_PER_BLOCK);
         float rate = (float) ((boat.getY() - boat.yo) * -20 * M_PER_BLOCK);             // m/s, + = descending
-        float clearance = (float) (boat.bottomClearance(48) * M_PER_BLOCK);
-        boolean seen = clearance < 48 * M_PER_BLOCK;
-        float k = HALF_H / SPAN_M;                                                      // GUI units per metre
+        float clearance = (float) (boat.bottomClearance(SCAN_BLOCKS) * M_PER_BLOCK);
+        boolean seen = clearance < SCAN_BLOCKS * M_PER_BLOCK;
+        boolean helm = boat.getSeatIndex(mc.player) == 0;
 
-        float x = w - 64, cy = h / 2f, top = cy - HALF_H, bot = cy + HALF_H;
+        // the panel, scaled down to fit a small window, top right
+        float panelH = HEADER + 2 * HALF_H + FOOTER + (helm ? 11 : 0);
+        float scale = Math.min(1f, (h - 16f) / panelH);
+        g.pose().pushPose();
+        g.pose().translate(w - 6 - PANEL_W * scale, 6, 0);
+        g.pose().scale(scale, scale, 1f);
         RenderSystem.enableBlend();
-        g.fill((int) x - 50, (int) top - 26, (int) x + 54, (int) bot + 50, PANEL);
+        g.fill(0, 0, (int) PANEL_W, (int) panelH, PANEL);
+
+        float x = 44, top = HEADER, cy = top + HALF_H, bot = cy + HALF_H, k = HALF_H / SPAN_M;   // GUI units per metre
+        float x1 = PANEL_W - 4;
 
         // water above the surface line, and the bottom below the keel
         float surfaceY = cy - depth * k;
-        if (surfaceY > top) g.fill((int) x - 4, (int) top, (int) x + 50, (int) Math.min(bot, surfaceY), SKY);
+        if (surfaceY > top) g.fill((int) x, (int) top, (int) x1, (int) Math.min(bot, surfaceY), SKY);
         if (seen) {
-            float bottomM = depth + 8.8f + clearance;                                   // keel is 8.8 m down
-            float by = cy + (bottomM - depth) * k;
+            float by = cy + (KEEL_M + clearance) * k;                                   // the keel is KEEL_M under the origin
             if (by < bot) {
-                g.fill((int) x - 4, (int) Math.max(top, by), (int) x + 50, (int) bot, BOTTOM);
                 float y0 = Math.max(top, by);
-                for (float s = -4 - (bot - y0); s < 50; s += 6) {                       // 45° hatching
-                    float t0 = Math.max(0, -4 - s), t1 = Math.min(bot - y0, 50 - s);
-                    if (t1 > t0) RadarGfx.line(g, x + s + t0, bot - t0, x + s + t1, bot - t1, RadarGfx.px(), 0x55C08A50);
+                g.fill((int) x, (int) y0, (int) x1, (int) bot, BOTTOM);
+                for (float s = x - (bot - y0); s < x1; s += 6) {                        // 45° hatching
+                    float t0 = Math.max(0, x - s), t1 = Math.min(bot - y0, x1 - s);
+                    if (t1 > t0) RadarGfx.line(g, s + t0, bot - t0, s + t1, bot - t1, RadarGfx.px(), 0x55C08A50);
                 }
-                RadarGfx.line(g, x - 4, by, x + 50, by, 1f, BOTTOM_LINE);
+                if (by >= top) RadarGfx.line(g, x, by, x1, by, 1f, BOTTOM_LINE);
             }
         }
         if (surfaceY >= top && surfaceY <= bot) {
-            RadarGfx.line(g, x - 4, surfaceY, x + 50, surfaceY, 1f, 0xFF9AD8FF);
-            g.drawString(font, "SURFACE", (int) x + 8, (int) surfaceY - 9, 0xFF9AD8FF, false);
+            RadarGfx.line(g, x, surfaceY, x1, surfaceY, 1f, 0xFF9AD8FF);
+            g.drawString(font, "SURFACE", (int) x1 - font.width("SURFACE"), (int) surfaceY - 9, 0xFF9AD8FF, false);
         }
 
         // the tape: spine, a tick every 5 m, labels every 10 m
@@ -82,39 +95,35 @@ public final class VirginiaDepthOverlay {
         float oy = cy + (order - depth) * k;
         boolean off = oy < top || oy > bot;
         oy = Mth.clamp(oy, top, bot);
-        RadarGfx.triangle(g, x + 34, oy, x + 44, oy - 5, x + 44, oy + 5, AMBER);
-        RadarGfx.line(g, x + 1, oy, x + 34, oy, RadarGfx.px() * 2, AMBER);
+        RadarGfx.triangle(g, x1 - 10, oy, x1, oy - 5, x1, oy + 5, AMBER);
+        RadarGfx.line(g, x + 1, oy, x1 - 10, oy, RadarGfx.px() * 2, AMBER);
         if (off) {
-            float dir = oy <= top ? -1 : 1;
-            RadarGfx.triangle(g, x + 39, oy + dir * 12, x + 35, oy + dir * 6, x + 43, oy + dir * 6, AMBER);
+            float dir = oy <= top ? 1 : -1;                                             // arrow points off the tape
+            RadarGfx.triangle(g, x1 - 5, oy - dir * 12, x1 - 9, oy - dir * 6, x1 - 1, oy - dir * 6, AMBER);
         }
 
         // the boat's depth at the fixed pointer
-        RadarGfx.triangle(g, x - 1, cy, x - 9, cy - 5, x - 9, cy + 5, WHITE);
+        RadarGfx.triangle(g, x - 1, cy, x - 8, cy - 5, x - 8, cy + 5, WHITE);
         String now = String.format("%.0f m", depth);
-        g.fill((int) x - 48, (int) cy - 7, (int) x - 10, (int) cy + 7, 0xCC000000);
-        g.drawString(font, now, (int) x - 12 - font.width(now), (int) cy - 4, WHITE, false);
+        g.fill(2, (int) cy - 7, (int) x - 9, (int) cy + 7, 0xCC000000);
+        g.drawString(font, now, (int) x - 11 - font.width(now), (int) cy - 4, WHITE, false);
 
-        // header: ordered depth and the rate
-        g.drawString(font, "DEPTH", (int) x - 46, (int) top - 22, TEAL, false);
-        String ord = String.format("ORDER %.0f m", order);
-        g.drawString(font, ord, (int) x + 52 - font.width(ord), (int) top - 22, AMBER, false);
-        String r = Math.abs(rate) < 0.05f ? "STEADY" : String.format("%s %.1f m/s", rate > 0 ? "DOWN" : "UP", Math.abs(rate));
-        g.drawString(font, r, (int) x - 46, (int) top - 11, TEAL_DIM, false);
-
-        // footer: state, water under the keel, masts, keys
+        // header: the boat's state and the ordered depth; its rate of descent
         String state = state(boat, depth, order, clearance);
         int stateColor = state.equals("ON THE BOTTOM") ? RED : state.equals("SURFACED") ? 0xFF9AD8FF : TEAL;
-        g.drawString(font, state, (int) x + 2 - font.width(state) / 2, (int) bot + 6, stateColor, false);
+        g.drawString(font, state, 4, 4, stateColor, false);
+        String ord = String.format("ORDER %.0f m", order);
+        g.drawString(font, ord, 4, 14, AMBER, false);
+        String r = Math.abs(rate) < 0.05f ? "" : String.format("%s%.1f", rate > 0 ? "\u25bc" : "\u25b2", Math.abs(rate));
+        g.drawString(font, r, (int) PANEL_W - 4 - font.width(r), 14, TEAL_DIM, false);
+
+        // footer: water under the keel, masts, the helm's keys
         String keel = seen ? String.format("UNDER KEEL %.0f m", clearance) : "UNDER KEEL --";
-        g.drawString(font, keel, (int) x + 2 - font.width(keel) / 2, (int) bot + 17,
-                seen && clearance < 6 ? RED : TEAL_DIM, false);
-        String masts = boat.mastsUp() ? "MASTS RAISED" : "MASTS HOUSED";
-        g.drawString(font, masts, (int) x + 2 - font.width(masts) / 2, (int) bot + 28, TEAL_DIM, false);
-        if (boat.getSeatIndex(mc.player) == 0) {
-            String keys = "[SHIFT] DIVE  [SPACE] UP";
-            g.drawString(font, keys, (int) x + 2 - font.width(keys) / 2, (int) bot + 39, 0x88FFFFFF, false);
-        }
+        g.drawString(font, keel, 4, (int) bot + 4, seen && clearance < 6 ? RED : TEAL_DIM, false);
+        g.drawString(font, boat.mastsUp() ? "MASTS RAISED" : "MASTS HOUSED", 4, (int) bot + 14, TEAL_DIM, false);
+        String keys = "SHIFT dive  SPACE up";
+        if (helm) g.drawString(font, keys, (int) (PANEL_W - font.width(keys)) / 2, (int) bot + 26, 0x99FFFFFF, false);
+        g.pose().popPose();
         RenderSystem.disableBlend();
     }
 

@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 public class Mk48TorpedoEntity extends MissileProjectile implements BasicGeoProjectileEntity {
 
     /** Cruising speed (blocks / tick: 55 knots at 1:1.5) and how fast it gets there. */
-    private static final double MAX_SPEED = 0.95, ACCEL = 0.02;
+    private static final double MAX_SPEED = 0.95, ACCEL = 0.02, LAUNCH_SPEED = 0.3;
     /** Ticks it runs straight out of the tube before it steers. */
     private static final int STRAIGHT_TICKS = 12;
     /** Steering rate (degrees per tick) toward the target, sideways and in depth. */
@@ -66,13 +66,14 @@ public class Mk48TorpedoEntity extends MissileProjectile implements BasicGeoProj
             this.setDeltaMovement(vel.x * 0.98, vel.y - 0.05, vel.z * 0.98);
             return;
         }
-        if (runTicks == 1) speed = Math.max(vel.length(), 0.2);
+        if (runTicks == 1) speed = LAUNCH_SPEED;                    // swims out of the tube
         speed = Math.min(MAX_SPEED, speed + ACCEL);
         Vec3 heading = vel.lengthSqr() < 1e-8 ? Vec3.directionFromRotation(this.getXRot(), this.getYRot()) : vel.normalize();
 
         if (runTicks % 5 == 1 || Double.isNaN(surfaceY)) surfaceY = surface();
         Entity target = targetEntity();
-        if (target != null && closeTo(target)) {
+        if (target != null && closeTo(target)) {                  // under or beside the hull: the
+            this.performDamage(target, this.getDamage(), false);  // warhead breaks its back
             this.causeExplode(this.position());
             this.discard();
             return;

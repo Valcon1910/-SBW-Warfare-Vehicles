@@ -13,6 +13,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
@@ -77,7 +78,9 @@ public final class ZumwaltClientEvents {
         if (ship instanceof WarshipEntity w) {
             for (int i = 0; i < 300 && w.distanceToHull(from) < 0.5; i++) from = from.add(dir);
         }
-        HitResult hit = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mc.player));
+        // from under water (a submerged camera) the ray goes through it; else it stops on the surface
+        ClipContext.Fluid fluid = cam.getFluidInCamera() == FogType.WATER ? ClipContext.Fluid.NONE : ClipContext.Fluid.ANY;
+        HitResult hit = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, fluid, mc.player));
         Vec3 end = hit.getType() == HitResult.Type.MISS ? to : hit.getLocation();
         if (entities) {
             Vec3 near = from.distanceToSqr(end) > ENTITY_AIM_RANGE * ENTITY_AIM_RANGE ? from.add(dir.scale(ENTITY_AIM_RANGE)) : end;
