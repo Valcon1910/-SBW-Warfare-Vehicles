@@ -32,6 +32,7 @@ MID = LENGTH / 2
 ASSETS = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'warfare_vehicles'))
 OUT_DIR = os.path.join(HERE, 'out')
 PREVIEW = "OUT_NAME" in os.environ
+OPEN = os.environ.get("OPEN") == "1"          # preview only: bind hatches and shutters open
 OUT = (os.path.join(OUT_DIR, os.environ.get('OUT_NAME', 'virginia.geo.json')) if PREVIEW
        else os.path.join(ASSETS, 'models', 'bedrock', 'vehicle', 'virginia.geo.json'))
 
@@ -117,10 +118,12 @@ def ring(d, r, n=RING, h0=AXIS_H, phase=0.0):
             for k in range(n)]
 
 
-def loft(m, rings, inside):
+def loft(m, rings, inside, skip=None):
     n = len(rings[0])
-    for a, b in zip(rings, rings[1:]):
+    for j, (a, b) in enumerate(zip(rings, rings[1:])):
         for k in range(n):
+            if skip and skip(j, k):
+                continue
             q = [a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]]
             c = [sum(p[i] for p in q) / 4 for i in range(3)]
             m.face(*q, out=[c[i] - inside(c)[i] for i in range(3)])
@@ -135,7 +138,10 @@ def build_hull():
     m = Mesh()
     ds = hull_stations()
     rings = [ring(d, hull_r(d)) for d in ds]
-    loft(m, rings, axis_point_px)
+    # the VLS block takes the top of the hull between VLS_D0 and VLS_D1 (segments either side
+    # of the centreline: k = 0 is 0..15 deg to port, k = RING-1 the same to starboard)
+    loft(m, rings, axis_point_px,
+         skip=lambda j, k: VLS_D0 - 1e-6 <= ds[j] and ds[j + 1] <= VLS_D1 + 1e-6 and k in (0, RING - 1))
     # aft face of the hull cone (hidden inside the propulsor hub, closed for a solid look)
     end = rings[-1]
     c = P(HULL_END, AXIS_H)
@@ -268,9 +274,9 @@ STERN_PLANE = ((1.6, 100.9, 105.8), (6.6, 102.0, 105.4))
 STERN_HINGE = 104.0
 ENDPLATE = ((0.6, 101.0, 104.6), (-3.2, 101.6, 104.0))
 # Retractable bow planes, low on the hull sides forward (drawing outline at x 827-883)
-BOW_PLANE_H = -1.0             # height of the plane off the axis
-BOW_PLANE = ((4.2, 11.0, 14.4), (7.6, 11.6, 13.9))
-BOW_PLANE_PIVOT_D = 12.6
+BOW_PLANE_H = 1.6              # height of the plane off the axis (drawing: recess at x 807-835, y 130-144)
+BOW_PLANE = ((4.6, 14.8, 18.1), (7.8, 15.4, 17.7))
+BOW_PLANE_PIVOT_D = 16.2
 
 
 def build_stern_fixed():
@@ -413,6 +419,408 @@ def build_rotor():
     return m
 
 
+# ══ Hull-surface helpers ═════════════════════════════════════════════════════════
+# th = angle round the hull from the top (0), positive to port.
+
+def hull_pt(d, th, off=0.0):
+    r = hull_r(d) + off
+    return P(d, AXIS_H + r * math.cos(th), r * math.sin(th))
+
+
+def vsub(a, b):
+    return [a[i] - b[i] for i in range(3)]
+
+
+def vadd(a, b):
+    return [a[i] + b[i] for i in range(3)]
+
+
+def vmul(a, k):
+    return [a[i] * k for i in range(3)]
+
+
+def vcross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def vnorm(a):
+    n = math.sqrt(sum(c * c for c in a)) or 1.0
+    return [c / n for c in a]
+
+
+def surface_frame(d, th):
+    """(point, normal, along, across) of the hull surface at (d, th), in model px / unit vectors:
+    along = toward the stern, across = toward increasing th."""
+    p = hull_pt(d, th)
+    along = vnorm(vsub(hull_pt(d + 0.05, th), p))
+    across = vnorm(vsub(hull_pt(d, th + 0.01), p))
+    n = vnorm(vcross(across, along))
+    out = vsub(p, axis_point_px(p))
+    if sum(n[i] * out[i] for i in range(3)) < 0:
+        n = vmul(n, -1)
+    return p, n, along, across
+
+
+def patch(m, d0, d1, th_range, off, nd=6, nt=4, walls=True, ds=None):
+    """A raised panel on the hull: from station d0 to d1 (or through the stations ``ds``), between
+    the angles th_range(d), standing ``off`` metres proud of the skin, with side walls down to it."""
+    ds = ds or [lerp(d0, d1, i / nd) for i in range(nd + 1)]
+    nd = len(ds) - 1
+    grid = []
+    for d in ds:
+        t0, t1 = th_range(d)
+        grid.append([(d, lerp(t0, t1, j / nt)) for j in range(nt + 1)])
+    top = [[hull_pt(d, th, off) for d, th in row] for row in grid]
+    base = [[hull_pt(d, th, 0.0) for d, th in row] for row in grid]
+    for a, b in zip(top, top[1:]):
+        for j in range(nt):
+            q = [a[j], a[j + 1], b[j + 1], b[j]]
+            c = [sum(p[i] for p in q) / 4 for i in range(3)]
+            m.face(*q, out=vsub(c, axis_point_px(c)))
+    if not walls:
+        return
+    edge_t = [row[0] for row in top] + [top[-1][j] for j in range(1, nt + 1)] + \
+             [row[-1] for row in reversed(top[:-1])] + [top[0][j] for j in range(nt - 1, 0, -1)]
+    edge_b = [row[0] for row in base] + [base[-1][j] for j in range(1, nt + 1)] + \
+             [row[-1] for row in reversed(base[:-1])] + [base[0][j] for j in range(nt - 1, 0, -1)]
+    cen = [sum(p[i] for row in top for p in row) / ((nd + 1) * (nt + 1)) for i in range(3)]
+    n = len(edge_t)
+    for k in range(n):
+        q = [edge_b[k], edge_b[(k + 1) % n], edge_t[(k + 1) % n], edge_t[k]]
+        c = [sum(p[i] for p in q) / 4 for i in range(3)]
+        m.face(*q, out=vsub(c, cen))
+
+
+def disc(m, centre, n, u, v, r, h0, h1, sides=12, caps=(False, True)):
+    """Short prism standing on the plane (u, v) with normal n at ``centre`` (px), radius r and
+    heights h0..h1 (metres) along n."""
+    ring0 = [vadd(centre, vadd(vmul(u, r * PX * math.cos(2 * math.pi * k / sides)),
+                               vadd(vmul(v, r * PX * math.sin(2 * math.pi * k / sides)), vmul(n, h0 * PX))))
+             for k in range(sides)]
+    ring1 = [vadd(p, vmul(n, (h1 - h0) * PX)) for p in ring0]
+    c0 = vadd(centre, vmul(n, h0 * PX))
+    for k in range(sides):
+        q = [ring0[k], ring0[(k + 1) % sides], ring1[(k + 1) % sides], ring1[k]]
+        c = [sum(p[i] for p in q) / 4 for i in range(3)]
+        m.face(*q, out=vsub(c, c0))
+    if caps[1]:
+        c1 = vadd(centre, vmul(n, h1 * PX))
+        for k in range(sides):
+            m.face(ring1[k], ring1[(k + 1) % sides], c1, out=n)
+    if caps[0]:
+        for k in range(sides):
+            m.face(ring0[k], ring0[(k + 1) % sides], c0, out=vmul(n, -1))
+
+
+# ══ VLS (Block I: 12 single tubes in the bow, forward of the sail) ═════════════════
+# Two rows of six, one row each side of the centreline, in the top two hull segments (0..15 deg
+# either side) between VLS_D0 and VLS_D1. The deck plate there has a round opening per tube;
+# each tube shows its wall and the Tomahawk's nose when the hatch is open.
+VLS_D0, VLS_D1 = 7.9, 15.4
+VLS_CELL = (VLS_D1 - VLS_D0) / 6
+VLS_TH = math.radians(15.0)
+VLS_HOLE_R = 0.40              # tube mouth (21 in tube, with its seal ring)
+VLS_HATCH_R = 0.46
+VLS_DEPTH = 1.8
+VLS_HATCH_OPEN = 100.0         # degrees a hatch swings out about its outboard hinge (preview)
+
+
+def vls_cells():
+    """(index, station, angle, side) of each tube; index 1..12, port row first, bow to stern."""
+    out = []
+    for side in (1, -1):
+        for i in range(6):
+            out.append((len(out) + 1, VLS_D0 + VLS_CELL * (i + 0.5), side * VLS_TH / 2, side))
+    return out
+
+
+def cell_point(d, th, rd, rt, off=0.0):
+    """Point of a VLS cell at metric offsets (rd along, rt across) from its centre (d, th)."""
+    r = hull_r(d + rd)
+    return hull_pt(d + rd, th + rt / r, off)
+
+
+def build_vls_block():
+    m = Mesh()
+    sides = 16
+    for _, d, th, side in vls_cells():
+        r = hull_r(d)
+        half_d = VLS_CELL / 2
+        half_t = VLS_TH / 2 * r
+        outer, inner = [], []
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            ca, sa = math.cos(a), math.sin(a)
+            sq = max(abs(ca), abs(sa))
+            outer.append(cell_point(d, th, half_d * ca / sq, half_t * sa / sq, 0.01))
+            inner.append(cell_point(d, th, VLS_HOLE_R * ca, VLS_HOLE_R * sa, 0.01))
+        for k in range(sides):
+            q = [outer[k], outer[(k + 1) % sides], inner[(k + 1) % sides], inner[k]]
+            c = [sum(p[i] for p in q) / 4 for i in range(3)]
+            m.face(*q, out=vsub(c, axis_point_px(c)))
+        # tube wall, seen from inside
+        p, n, along, across = surface_frame(d, th)
+        bottom = [vsub(q, vmul(n, VLS_DEPTH * PX)) for q in inner]
+        for k in range(sides):
+            q = [inner[k], inner[(k + 1) % sides], bottom[(k + 1) % sides], bottom[k]]
+            c = [sum(pp[i] for pp in q) / 4 for i in range(3)]
+            mid = vsub(p, vmul(n, VLS_DEPTH / 2 * PX))
+            m.face(*q, out=vsub(mid, c))
+        cb = vsub(p, vmul(n, VLS_DEPTH * PX))
+        for k in range(sides):
+            m.face(bottom[k], bottom[(k + 1) % sides], cb, out=n)
+    return m
+
+
+def vls_hinge(d, th, side):
+    """Outboard hinge of a hatch (on the hull surface, along the boat)."""
+    return cell_point(d, th, 0.0, side * VLS_HATCH_R, 0.05)
+
+
+def build_vls_hatch(d, th):
+    m = Mesh()
+    p, n, along, across = surface_frame(d, th)
+    disc(m, p, n, along, across, VLS_HATCH_R, 0.0, 0.09, sides=16, caps=(True, True))
+    return m
+
+
+def build_vls_missile(d, th):
+    """Top of the Tomahawk in its tube: body and rounded nose, below the hatch."""
+    m = Mesh()
+    p, n, along, across = surface_frame(d, th)
+    disc(m, p, n, along, across, 0.27, -VLS_DEPTH + 0.1, -0.55, sides=12, caps=(False, False))
+    for (h0, h1, r0, r1) in ((-0.55, -0.38, 0.27, 0.22), (-0.38, -0.27, 0.22, 0.13), (-0.27, -0.22, 0.13, 0.0)):
+        ring0 = [vadd(p, vadd(vmul(along, r0 * PX * math.cos(2 * math.pi * k / 12)),
+                              vadd(vmul(across, r0 * PX * math.sin(2 * math.pi * k / 12)), vmul(n, h0 * PX))))
+                 for k in range(12)]
+        ring1 = [vadd(p, vadd(vmul(along, r1 * PX * math.cos(2 * math.pi * k / 12)),
+                              vadd(vmul(across, r1 * PX * math.sin(2 * math.pi * k / 12)), vmul(n, h1 * PX))))
+                 for k in range(12)]
+        c = vadd(p, vmul(n, (h0 - 0.3) * PX))
+        for k in range(12):
+            q = [ring0[k], ring0[(k + 1) % 12], ring1[(k + 1) % 12], ring1[k]]
+            cc = [sum(pp[i] for pp in q) / 4 for i in range(3)]
+            m.face(*q, out=vsub(cc, c))
+    return m
+
+
+# ══ Torpedo tubes: four 21 in tubes, two per side, with sliding muzzle shutters ═══════
+# Drawing: two long capsules per side, the upper one from x 846 to 884 (centred 1.05 m below the
+# axis), the lower from x 827 to 865 (2.6 m below), rounded at the forward end.
+TORPEDO = [  # (index, d_aft, d_fwd, height off the axis, half height)
+    (1, 13.4, 8.9, -1.05, 0.55), (2, 15.7, 11.2, -2.6, 0.50)]
+TORPEDO_OPEN = 75.0
+
+
+def torpedo_doors():
+    out = []
+    for side in (1, -1):
+        for k, d_aft, d_fwd, h, hh in TORPEDO:
+            out.append((len(out) + 1, side, d_aft, d_fwd, h, hh))
+    return out
+
+
+def door_th_range(d, d_fwd, h, hh, side):
+    """Angles covered by a capsule at station d: full height, rounded off at the forward end."""
+    r = hull_r(d)
+    nose = hh * 1.6
+    k = 1.0 if d - d_fwd >= nose else math.sqrt(max(0.0, 1 - ((nose - (d - d_fwd)) / nose) ** 2))
+    hs = (h - hh * k, h + hh * k)
+    ths = [side * math.acos(max(-1.0, min(1.0, x / r))) for x in hs]
+    return (min(ths), max(ths))
+
+
+def door_stations(d_fwd, d_aft, hh):
+    """Stations along a shutter: close together round the rounded forward end."""
+    nose = hh * 1.6
+    ds = [d_fwd + nose * (1 - math.cos(math.pi / 2 * k / 6)) for k in range(7)]
+    return ds + [lerp(ds[-1], d_aft, k / 4) for k in range(1, 5)]
+
+
+def build_torpedo_recesses():
+    m = Mesh()
+    for i, side, d_aft, d_fwd, h, hh in torpedo_doors():
+        patch(m, d_fwd, d_aft, lambda d, a=d_fwd, b=h, c=hh, s=side: door_th_range(d, a, b, c, s), 0.015,
+              nt=3, walls=False, ds=door_stations(d_fwd, d_aft, hh))
+    return m
+
+
+def build_torpedo_door(i):
+    m = Mesh()
+    _, side, d_aft, d_fwd, h, hh = torpedo_doors()[i - 1]
+    patch(m, d_fwd, d_aft, lambda d: door_th_range(d, d_fwd, h, hh, side), 0.07, nt=3,
+          ds=door_stations(d_fwd, d_aft, hh))
+    return m
+
+
+def torpedo_hinge(i):
+    """Upper edge of a shutter, at mid length (doors swing up and out)."""
+    _, side, d_aft, d_fwd, h, hh = torpedo_doors()[i - 1]
+    dm = (d_aft + d_fwd) / 2
+    r = hull_r(dm)
+    return hull_pt(dm, side * math.acos(max(-1.0, min(1.0, (h + hh) / r))), 0.07)
+
+
+def torpedo_muzzle(i):
+    _, side, d_aft, d_fwd, h, hh = torpedo_doors()[i - 1]
+    d = d_fwd + hh * 1.6
+    r = hull_r(d)
+    return hull_pt(d, side * math.acos(max(-1.0, min(1.0, h / r))), 0.1)
+
+
+# ══ Hull fittings ══════════════════════════════════════════════════════════════════
+# Wide Aperture Array: three flat sonar panels low on each side (drawing: rounded panels at
+# x 252-318, 447-522 and 658-735, from 1.1 m below the axis to near the keel).
+WAA = [(26.8, 36.0), (52.3, 61.4), (76.9, 84.8)]
+WAA_H = (-1.1, -4.9)
+CHIN = (3.7, 8.2)              # chin sonar fairing under the bow (drawing x 890-927)
+# low deck fairings (drawing: humps at x 650-672, 542-563 and 308-330); the first, just aft of
+# the sail, is the lock-in/lock-out trunk
+HUMPS = [(34.3, 37.0, 1.2), (47.4, 49.9, 1.0), (75.4, 78.0, 1.0)]
+HATCHES = [18.2, 35.65, 48.65, 76.7, 92.0]      # deck hatch stations (on the centreline)
+CLEATS = [20.0, 38.0, 56.0, 74.0, 90.0]         # retractable cleats, each side
+
+
+def build_waa():
+    m = Mesh()
+    for d0, d1 in WAA:
+        for side in (1, -1):
+            def rng(d, s=side):
+                r = hull_r(d)
+                ths = [s * math.acos(max(-1.0, min(1.0, h / r))) for h in WAA_H]
+                return (min(ths), max(ths))
+            patch(m, d0, d1, rng, 0.12, nd=4, nt=5)
+    return m
+
+
+def build_chin():
+    """Chin sonar fairing: a low blister under the bow."""
+    m = Mesh()
+    d0, d1 = CHIN
+    rings = []
+    for k in range(9):
+        t = k / 8
+        d = lerp(d0, d1, t)
+        f = math.sin(math.pi * t) ** 0.6
+        r = hull_r(d)
+        # half ellipse under the keel: 0.75 m deep at most (0.45 m below the hull), 1.8 m wide
+        rings.append([P(d, AXIS_H - (r - 0.3) - 0.75 * f * math.cos(a), 0.9 * f * math.sin(a))
+                      for a in [math.pi * (j / 8 - 0.5) for j in range(9)]])
+    for a, b in zip(rings, rings[1:]):
+        for j in range(8):
+            q = [a[j], a[j + 1], b[j + 1], b[j]]
+            c = [sum(p[i] for p in q) / 4 for i in range(3)]
+            m.face(*q, out=[c[0], -1.0, 0.0])
+    return m
+
+
+def build_deck_fittings():
+    m = Mesh()
+    for d0, d1, hw in HUMPS:
+        def rng(d, a=d0, b=d1, w=hw):
+            t = (d - a) / (b - a)
+            k = math.sqrt(max(0.05, 1 - (2 * t - 1) ** 2))
+            th = w * k / hull_r(d)
+            return (-th, th)
+        patch(m, d0, d1, rng, 0.22, nd=6, nt=4)
+    for d in HATCHES:
+        p, n, along, across = surface_frame(d, 0.0)
+        lift = 0.22 if any(a <= d <= b for a, b, _ in HUMPS) else 0.0
+        disc(m, vadd(p, vmul(n, lift * PX)), n, along, across, 0.48, 0.0, 0.06, sides=16)
+    for d in CLEATS:
+        for side in (1, -1):
+            th = side * 1.7 / hull_r(d)
+            p, n, along, across = surface_frame(d, th)
+            disc(m, p, n, along, across, 0.18, 0.0, 0.10, sides=6)
+    return m
+
+
+# ══ Masts: Universal Modular Masts on the sail ═══════════════════════════════════════
+# Drawing (sail top 10.6 m above the axis): a wide fairing at x 717-727 rising 3.4 m, two tall
+# masts with green-tipped heads at x 730 and 744 rising 7.0 m, and two thinner ones at x 736 and
+# 752 rising 4.6 and 4.9 m. Three more are housed in the sail (snorkel, radar, second comms).
+MASTS = [  # (bone, d, w, raised height above the sail roof, kind, raised in the drawing)
+    ("move_mastSatcom", 28.3, 0.0, 3.4, "satcom", True),
+    ("move_mastPhotonics1", 27.4, 0.45, 7.0, "photonics", True),
+    ("move_mastEw", 26.6, -0.45, 4.6, "ew", True),
+    ("move_mastPhotonics2", 25.7, 0.45, 7.0, "photonics", True),
+    ("move_mastComm1", 24.7, -0.45, 4.9, "comm", True),
+    ("move_mastComm2", 23.9, 0.4, 4.4, "comm", False),
+    ("move_mastRadar", 29.4, -0.4, 4.0, "radar", False),
+    ("move_mastSnorkel", 29.6, 0.45, 3.6, "snorkel", False),
+]
+
+
+def vcyl(m, d, w, h0, h1, r, n=10, r1=None, caps=(False, True)):
+    r1 = r if r1 is None else r1
+    a = [P(d + r * math.cos(2 * math.pi * k / n), h0, w + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    b = [P(d + r1 * math.cos(2 * math.pi * k / n), h1, w + r1 * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    c = P(d, (h0 + h1) / 2, w)
+    for k in range(n):
+        q = [a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]]
+        cc = [sum(p[i] for p in q) / 4 for i in range(3)]
+        m.face(*q, out=[cc[0] - c[0], 0.0, cc[2] - c[2]])
+    if caps[1]:
+        for k in range(n):
+            m.face(b[k], b[(k + 1) % n], P(d, h1, w), out=[0, 1, 0])
+    if caps[0]:
+        for k in range(n):
+            m.face(a[k], a[(k + 1) % n], P(d, h0, w), out=[0, -1, 0])
+
+
+def box(m, d0, d1, h0, h1, w0, w1):
+    pts = [P(d, h, w) for d in (d0, d1) for h in (h0, h1) for w in (w0, w1)]
+    c = P((d0 + d1) / 2, (h0 + h1) / 2, (w0 + w1) / 2)
+    for idx in ((0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)):
+        q = [pts[i] for i in idx]
+        cc = [sum(p[i] for p in q) / 4 for i in range(3)]
+        m.face(*q, out=vsub(cc, c))
+
+
+def mast_base_h(raised, height):
+    """Height of the mast's foot: raised masts stand on the roof, housed ones sit inside the sail
+    with only their cap level with the roof."""
+    return SAIL_TOP - 0.3 if raised else SAIL_TOP - height - 0.3
+
+
+def build_mast(d, w, height, kind, raised):
+    m = Mesh()
+    h0 = mast_base_h(raised, height)
+    top = h0 + 0.3 + height
+    if kind == "photonics":       # AN/BVS-1: mast tube with a boxy sensor head and green window
+        vcyl(m, d, w, h0, top - 1.1, 0.19)
+        box(m, d - 0.30, d + 0.26, top - 1.1, top - 0.12, w - 0.24, w + 0.24)
+        box(m, d - 0.18, d + 0.18, top - 0.12, top, w - 0.15, w + 0.15)
+    elif kind == "satcom":        # high-data-rate SATCOM: a wide streamlined fairing
+        sec = [(d - 0.65, 0.0), (d - 0.45, 0.22), (d + 0.2, 0.30), (d + 0.6, 0.12), (d + 0.65, 0.0),
+               (d + 0.6, -0.12), (d + 0.2, -0.30), (d - 0.45, -0.22)]
+        a = [P(dd, h0, w + ww) for dd, ww in sec]
+        b = [P(dd, top, w + ww * 0.85) for dd, ww in sec]
+        c = P(d, (h0 + top) / 2, w)
+        for k in range(len(sec)):
+            q = [a[k], a[(k + 1) % len(sec)], b[(k + 1) % len(sec)], b[k]]
+            cc = [sum(p[i] for p in q) / 4 for i in range(3)]
+            m.face(*q, out=[cc[0] - c[0], 0.0, cc[2] - c[2]])
+        for k in range(len(sec)):
+            m.face(b[k], b[(k + 1) % len(sec)], P(d, top + 0.1, w), out=[0, 1, 0])
+    elif kind == "ew":            # AN/BLQ-10: slim mast with stacked antenna drums
+        vcyl(m, d, w, h0, top - 1.4, 0.15)
+        vcyl(m, d, w, top - 1.4, top - 0.9, 0.24, n=12, caps=(True, True))
+        vcyl(m, d, w, top - 0.9, top - 0.5, 0.12)
+        vcyl(m, d, w, top - 0.5, top, 0.2, n=12, r1=0.08, caps=(True, True))
+    elif kind == "comm":          # multifunction comms mast: thin mast, whip on a cylindrical head
+        vcyl(m, d, w, h0, top - 1.0, 0.13)
+        vcyl(m, d, w, top - 1.0, top - 0.4, 0.17, n=10, caps=(True, True))
+        vcyl(m, d, w, top - 0.4, top, 0.04, n=6)
+    elif kind == "radar":         # AN/BPS-16: mast with a flat antenna box
+        vcyl(m, d, w, h0, top - 0.5, 0.16)
+        box(m, d - 0.55, d + 0.55, top - 0.5, top, w - 0.14, w + 0.14)
+    elif kind == "snorkel":       # induction mast with a rounded intake head
+        vcyl(m, d, w, h0, top - 0.7, 0.2)
+        box(m, d - 0.45, d + 0.3, top - 0.7, top, w - 0.22, w + 0.22)
+    return m
+
+
 # ══ Assembly ═══════════════════════════════════════════════════════════════════
 def bone(name, parent=None, pivot=(0, 0, 0), mesh=None):
     b = {"name": name, "pivot": list(pivot)}
@@ -439,7 +847,33 @@ def build():
         bone("move_sternPlaneR", "root", pivot=P(STERN_HINGE, AXIS_H), mesh=build_stern_plane(-1)),
         bone("move_bowPlaneL", "root", pivot=bow_plane_pivot(1), mesh=build_bow_plane(1)),
         bone("move_bowPlaneR", "root", pivot=bow_plane_pivot(-1), mesh=build_bow_plane(-1)),
+        bone("hull_waa", "hull", mesh=build_waa()),
+        bone("hull_chinSonar", "hull", mesh=build_chin()),
+        bone("hull_fittings", "hull", mesh=build_deck_fittings()),
     ]
+    # VLS: the block (deck plate, tubes) with a launch locator per tube; a hatch and a missile each
+    vls = bone("vls", "hull", mesh=build_vls_block())
+    vls["locators"] = {f"vls{i}": cell_point(d, th, 0.0, 0.0, 0.3) for i, d, th, _ in vls_cells()}
+    bones.append(vls)
+    for i, d, th, side in vls_cells():
+        hb = bone(f"move_vlsHatch{i}", "root", pivot=vls_hinge(d, th, side), mesh=build_vls_hatch(d, th))
+        if OPEN:
+            hb["rotation"] = [0, 0, side * VLS_HATCH_OPEN]
+        bones.append(hb)
+        bones.append(bone(f"move_vlsMissile{i}", "root", mesh=build_vls_missile(d, th)))
+    # torpedo tubes: recesses with a launch locator per muzzle; a shutter each
+    tt = bone("torpedoTubes", "hull", mesh=build_torpedo_recesses())
+    tt["locators"] = {f"torpedo{i}": torpedo_muzzle(i) for i, *_ in torpedo_doors()}
+    bones.append(tt)
+    for i, side, *_ in torpedo_doors():
+        db = bone(f"move_torpedoDoor{i}", "root", pivot=torpedo_hinge(i), mesh=build_torpedo_door(i))
+        if OPEN:
+            db["rotation"] = [0, 0, side * TORPEDO_OPEN]
+        bones.append(db)
+    # masts: each its own bone (raised / lowered by translation), pivot at its foot
+    for name, d, w, height, kind, raised in MASTS:
+        bones.append(bone(name, "root", pivot=P(d, mast_base_h(raised, height), w),
+                          mesh=build_mast(d, w, height, kind, raised)))
     for b in bones:
         m = b.pop("_mesh", None)
         if m is not None:
