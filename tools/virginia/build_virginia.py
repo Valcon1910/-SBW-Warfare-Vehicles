@@ -522,7 +522,7 @@ VLS_TH = math.radians(15.0)
 VLS_HOLE_R = 0.40              # tube mouth (21 in tube, with its seal ring)
 VLS_HATCH_R = 0.46
 VLS_DEPTH = 1.8
-VLS_HATCH_OPEN = 100.0         # degrees a hatch swings out about its outboard hinge (preview)
+VLS_HATCH_OPEN = 105.0         # degrees a hatch swings out about its outboard hinge (preview)
 
 
 def vls_cells():
@@ -572,15 +572,107 @@ def build_vls_block():
     return m
 
 
+# Hatch detail after the Mk 41 style (reference photo): a rectangular plate with a raised inner
+# panel, a heavy hinge barrel along the outboard edge carried by two bearing blocks on the deck,
+# and a raised coaming with bolt studs round the whole block.
+VLS_HATCH_HA = 0.57            # half length (along the boat)
+VLS_HATCH_HC = 0.50            # half width (across)
+VLS_HATCH_T = 0.09             # plate thickness
+VLS_HATCH_LIFT = 0.05          # plate underside above the skin (clears the hull's curve)
+VLS_HINGE_R = 0.11             # hinge barrel radius
+VLS_HINGE_HALF = 0.36          # half length of the barrel
+
+
+def obox(m, c, u, v, n, hu, hv, h0, h1, top_inset=0.0):
+    """Box on the plane (u, v) with normal n at c (px): half sizes hu, hv (m), heights h0..h1 (m)
+    along n; the top face may be inset (chamfered edges)."""
+    def pt(a, b, h, k=0.0):
+        return vadd(c, vadd(vmul(u, (a * (hu - k)) * PX), vadd(vmul(v, (b * (hv - k)) * PX), vmul(n, h * PX))))
+    corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    bot = [pt(a, b, h0) for a, b in corners]
+    top = [pt(a, b, h1, top_inset) for a, b in corners]
+    cen = vadd(c, vmul(n, (h0 + h1) / 2 * PX))
+    for k in range(4):
+        q = [bot[k], bot[(k + 1) % 4], top[(k + 1) % 4], top[k]]
+        cc = [sum(p[i] for p in q) / 4 for i in range(3)]
+        m.face(*q, out=vsub(cc, cen))
+    m.face(*top, out=n)
+    m.face(*bot, out=vmul(n, -1))
+
+
+def ocyl(m, a, b, r, n_sides=10, caps=True):
+    """Cylinder between px points a and b, radius r (m)."""
+    ax = vnorm(vsub(b, a))
+    ref = [0, 1, 0] if abs(ax[1]) < 0.9 else [1, 0, 0]
+    u = vnorm(vcross(ax, ref))
+    v = vcross(ax, u)
+    ra = [vadd(a, vadd(vmul(u, r * PX * math.cos(2 * math.pi * k / n_sides)),
+                       vmul(v, r * PX * math.sin(2 * math.pi * k / n_sides)))) for k in range(n_sides)]
+    rb = [vadd(p, vsub(b, a)) for p in ra]
+    for k in range(n_sides):
+        q = [ra[k], ra[(k + 1) % n_sides], rb[(k + 1) % n_sides], rb[k]]
+        cc = [sum(p[i] for p in q) / 4 for i in range(3)]
+        mid = vmul(vadd(a, b), 0.5)
+        m.face(*q, out=vsub(cc, vadd(mid, vmul(ax, sum((cc[i] - mid[i]) * ax[i] for i in range(3))))))
+    if caps:
+        for ring_pts, c, o in ((ra, a, vmul(ax, -1)), (rb, b, ax)):
+            for k in range(n_sides):
+                m.face(ring_pts[k], ring_pts[(k + 1) % n_sides], c, out=o)
+
+
+def vls_hinge_axis(d, th, side):
+    """Both ends of a hatch's hinge axis (px): along the outboard edge, at the barrel's centre."""
+    p, n, along, across = surface_frame(d, th)
+    base = vadd(p, vadd(vmul(across, side * VLS_HATCH_HC * PX), vmul(n, (VLS_HATCH_LIFT + VLS_HATCH_T / 2) * PX)))
+    return vsub(base, vmul(along, VLS_HINGE_HALF * PX)), vadd(base, vmul(along, VLS_HINGE_HALF * PX))
+
+
 def vls_hinge(d, th, side):
-    """Outboard hinge of a hatch (on the hull surface, along the boat)."""
-    return cell_point(d, th, 0.0, side * VLS_HATCH_R, 0.05)
+    a, b = vls_hinge_axis(d, th, side)
+    return [round(c, 4) for c in vmul(vadd(a, b), 0.5)]
 
 
-def build_vls_hatch(d, th):
+def build_vls_hatch(d, th, side):
     m = Mesh()
     p, n, along, across = surface_frame(d, th)
-    disc(m, p, n, along, across, VLS_HATCH_R, 0.0, 0.09, sides=16, caps=(True, True))
+    lift = VLS_HATCH_LIFT
+    # plate, edges chamfered, with a raised stiffening panel and a lifting lug
+    obox(m, p, along, across, n, VLS_HATCH_HA, VLS_HATCH_HC - 0.06, lift, lift + VLS_HATCH_T, top_inset=0.03)
+    obox(m, p, along, across, n, VLS_HATCH_HA - 0.16, VLS_HATCH_HC - 0.22, lift + VLS_HATCH_T,
+         lift + VLS_HATCH_T + 0.04, top_inset=0.02)
+    lug = vadd(p, vmul(across, -side * (VLS_HATCH_HC - 0.14) * PX))
+    obox(m, lug, along, across, n, 0.08, 0.04, lift + VLS_HATCH_T, lift + VLS_HATCH_T + 0.07)
+    # hinge barrel (turns with the hatch) and its arm onto the plate
+    a, b = vls_hinge_axis(d, th, side)
+    ocyl(m, a, b, VLS_HINGE_R, n_sides=12)
+    mid = vmul(vadd(a, b), 0.5)
+    arm = vadd(mid, vmul(across, -side * 0.12 * PX))
+    obox(m, arm, along, across, n, VLS_HINGE_HALF - 0.04, 0.12, -VLS_HINGE_R * 0.6, VLS_HINGE_R * 0.7)
+    return m
+
+
+def build_vls_fixed():
+    """Bearing blocks under each hinge, the raised coaming round the block and its bolt studs."""
+    m = Mesh()
+    for _, d, th, side in vls_cells():
+        p, n, along, across = surface_frame(d, th)
+        for e in (-1, 1):
+            c = vadd(p, vadd(vmul(across, side * VLS_HATCH_HC * PX), vmul(along, e * (VLS_HINGE_HALF + 0.09) * PX)))
+            obox(m, c, along, across, n, 0.09, 0.15, 0.0, VLS_HATCH_LIFT + VLS_HATCH_T / 2 + VLS_HINGE_R + 0.03,
+                 top_inset=0.02)
+    # coaming: a low wall round the block, along the outer edges and across both ends
+    for side in (1, -1):
+        patch(m, VLS_D0 - 0.12, VLS_D1 + 0.12, lambda d, s=side: tuple(sorted((s * VLS_TH, s * (VLS_TH + 0.1 / hull_r(d))))),
+              0.16, nd=6, nt=1)
+    for d0 in (VLS_D0 - 0.12, VLS_D1):
+        patch(m, d0, d0 + 0.12, lambda d: (-VLS_TH - 0.1 / hull_r(d), VLS_TH + 0.1 / hull_r(d)), 0.16, nd=1, nt=8)
+    # bolt studs along the coaming
+    for k in range(13):
+        d = lerp(VLS_D0, VLS_D1, k / 12)
+        for side in (1, -1):
+            th = side * (VLS_TH + 0.05 / hull_r(d))
+            pp, nn, aa, cc = surface_frame(d, th)
+            disc(m, vadd(pp, vmul(nn, 0.16 * PX)), nn, aa, cc, 0.035, 0.0, 0.04, sides=6)
     return m
 
 
@@ -855,10 +947,11 @@ def build():
     vls = bone("vls", "hull", mesh=build_vls_block())
     vls["locators"] = {f"vls{i}": cell_point(d, th, 0.0, 0.0, 0.3) for i, d, th, _ in vls_cells()}
     bones.append(vls)
+    bones.append(bone("vls_fittings", "vls", mesh=build_vls_fixed()))
     for i, d, th, side in vls_cells():
-        hb = bone(f"move_vlsHatch{i}", "root", pivot=vls_hinge(d, th, side), mesh=build_vls_hatch(d, th))
+        hb = bone(f"move_vlsHatch{i}", "root", pivot=vls_hinge(d, th, side), mesh=build_vls_hatch(d, th, side))
         if OPEN:
-            hb["rotation"] = [0, 0, side * VLS_HATCH_OPEN]
+            hb["rotation"] = [0, 0, side * VLS_HATCH_OPEN]      # geo +rz swings a port hatch up and out
         bones.append(hb)
         bones.append(bone(f"move_vlsMissile{i}", "root", mesh=build_vls_missile(d, th)))
     # torpedo tubes: recesses with a launch locator per muzzle; a shutter each
