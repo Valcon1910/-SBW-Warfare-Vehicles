@@ -81,7 +81,6 @@ public final class GlassPass {
         ResourceLocation texture = texture(vehicle, entry);
         if (texture == null) return;
         RenderType quads = GlassRenderTypes.QUADS.apply(texture);
-        RenderType triangles = GlassRenderTypes.TRIANGLES.apply(texture);
         for (int i = 0; i < pendingCount; i++) {
             int index = pending[i];
             if (!ancestorsVisible(instance, index)) continue;
@@ -94,8 +93,12 @@ public final class GlassPass {
             int layers = frosted ? FROST_LAYERS : 1;
             float tint = frosted ? 0.62f : 1f;
             for (int l = 0; l < layers; l++) {
-                instance.renderSingleBone(poseStack, index, buffer, quads, triangles, packedLight, OverlayTexture.NO_OVERLAY,
-                        tint, tint, tint * 0.95f, 1f, false);
+                // quads as they are, triangles as degenerate quads in the same buffer (see TriangleAsQuads)
+                instance.renderSingleBonePass(poseStack, index, buffer.getBuffer(quads), packedLight,
+                        OverlayTexture.NO_OVERLAY, tint, tint, tint * 0.95f, 1f, true, false);
+                TriangleAsQuads tri = new TriangleAsQuads(buffer.getBuffer(quads));
+                instance.renderSingleBonePass(poseStack, index, tri, packedLight,
+                        OverlayTexture.NO_OVERLAY, tint, tint, tint * 0.95f, 1f, false, false);
             }
             bone.visible = false;              // keep it out of the emissive pass
         }
@@ -145,8 +148,6 @@ public final class GlassPass {
             return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, mode, 256, true, true, state);
         }
 
-        static final Function<ResourceLocation, RenderType> TRIANGLES = Util.memoize(
-                t -> create("warfare_vehicles:vehicle_glass_triangles", VertexFormat.Mode.TRIANGLES, t));
         static final Function<ResourceLocation, RenderType> QUADS = Util.memoize(
                 t -> create("warfare_vehicles:vehicle_glass_quads", VertexFormat.Mode.QUADS, t));
     }

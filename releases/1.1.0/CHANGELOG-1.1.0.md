@@ -47,6 +47,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Hydra rockets now launch slowly out of the pod and speed up, so you can see them leave it.
 - The stub wings are now attached to the fuselage (there was a visible gap).
 - The landing gear well no longer shows through the closed gear doors.
+- Fixed a large dark wedge drawn from the canopy with shader packs such as BSL.
 
 ### Radar
 - Both radar screens (RAH-66 and Zumwalt) are redesigned: a smooth round scope with range rings, bearing ticks, a heading mark and a fading sweep. Contacts show SBW's vehicle category symbols (helicopter, plane, ship...) instead of boxes, glowing red for aircraft and amber for ships.
