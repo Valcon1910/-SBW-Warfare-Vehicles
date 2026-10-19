@@ -19,6 +19,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
     - Seat 4: light anti-aircraft guns with a fast rate of fire; they overheat after about 15 s of continuous fire.
   - The anti-aircraft seats lock on like SBW's CIWS: hold the seek key on a target until it locks, and the guns lead it. They use SBW's CIWS crosshair, zoom sight and a HUD with bearing, elevation and range.
   - Guns only fire from mounts that can bear on the target and won't hit the ship; if none can, nothing fires. Barrels recoil and smoke, and the kill feed shows which gun scored the kill.
+  - Lighter on performance: lighter funnel and gun smoke, no smoke spawned far from the camera, and the guns-bear check runs once per tick.
 - Added the Virginia-class attack submarine, a 77-block boat for four crew.
   - Crafted on the vehicle assembling table (water category) from 96 steel blocks, a large propeller, a radar module, 6 heavy armament modules, 8 large battery packs and 2 large motors, or taken from the creative tab as a crate.
   - Dives and surfaces: the helm holds Shift to dive and Space to come up. The ordered depth moves while the key is held and the boat follows it, tilting bow-down as it dives and bow-up as it rises, then holds that depth. It settles on the sea bottom instead of diving into it, and holds its depth if everyone leaves.

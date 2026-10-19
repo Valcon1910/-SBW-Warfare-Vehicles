@@ -164,6 +164,19 @@ public class YamatoEntity extends WarshipEntity {
         if (!super.canShoot(living)) return false;
         String weapon = this.getGunName(this.getSeatIndex(living));
         if (weapon == null) return true;
+        // SBW asks every frame / tick while the trigger is held; the answer only changes per tick
+        if (weapon.equals(canShootWeapon) && this.tickCount == canShootTick) return canShootResult;
+        canShootWeapon = weapon;
+        canShootTick = this.tickCount;
+        canShootResult = gunsBear(weapon);
+        return canShootResult;
+    }
+
+    private String canShootWeapon;
+    private int canShootTick = -1;
+    private boolean canShootResult;
+
+    private boolean gunsBear(String weapon) {
         boolean mounted = false;
         Mount[] mounts = mounts();
         for (int i = 0; i < mounts.length; i++) {
@@ -306,11 +319,12 @@ public class YamatoEntity extends WarshipEntity {
     private void muzzleSmoke(int i, int b) {
         Mount m = mounts()[i];
         Vec3 p = muzzle(i, b, 1f), dir = barrelDirection(i, 1f);
+        if (tooFarForEffects(p)) return;
         boolean big = m.weapon().equals("Main") || m.weapon().equals("Secondary");
         Level level = this.level();
         if (big) {
             level.addParticle(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 0, 0, 0);
-            int puffs = m.weapon().equals("Main") ? 24 : 10;
+            int puffs = m.weapon().equals("Main") ? 8 : 4;
             for (int k = 0; k < puffs; k++) {
                 double s = 0.15 + 0.6 * this.random.nextDouble();
                 level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z,
@@ -330,13 +344,22 @@ public class YamatoEntity extends WarshipEntity {
         double v = Math.sqrt(shipStep.x * shipStep.x + shipStep.z * shipStep.z);
         float f = (float) Math.min(1.0, v / handling().maxAhead());
         if (f < 0.03f || this.isWreck()) return;
+        // one long-lived puff every other tick at full speed (each lasts ~15 s): a steady plume
+        // without hundreds of large translucent particles to sort and draw
+        if (this.random.nextFloat() > f * 0.5f) return;
         Vec3 top = toWorld(this.getTransformFromString("Vehicle", 1f), local(FUNNEL_D, FUNNEL_H, 0));
-        int n = this.random.nextFloat() < f * 3 % 1 ? (int) (f * 3) + 1 : (int) (f * 3);
-        for (int k = 0; k < Math.max(1, n); k++) {
-            double dx = (this.random.nextDouble() - 0.5) * 3.0, dz = (this.random.nextDouble() - 0.5) * 3.0;
-            this.level().addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, top.x + dx, top.y, top.z + dz,
-                    -shipStep.x * 0.3, 0.07 + 0.05 * f, -shipStep.z * 0.3);
-        }
+        if (tooFarForEffects(top)) return;
+        double dx = (this.random.nextDouble() - 0.5) * 3.0, dz = (this.random.nextDouble() - 0.5) * 3.0;
+        this.level().addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, top.x + dx, top.y, top.z + dz,
+                -shipStep.x * 0.3, 0.07 + 0.05 * f, -shipStep.z * 0.3);
+    }
+
+    /** Smoke further than this from the camera (blocks) isn't spawned. */
+    private static final double EFFECTS_RANGE = 256.0;
+
+    private static boolean tooFarForEffects(Vec3 p) {
+        net.minecraft.client.Camera cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        return cam.getPosition().distanceToSqr(p) > EFFECTS_RANGE * EFFECTS_RANGE;
     }
 
     @Override
