@@ -125,7 +125,39 @@ def hull(g):
         w = bz.waterplane(d) - h * np.tan(bz.TUMBLEHOME)
         m = stamp(g, (side * w, h, d), (0, 0, side), (side, 0, 0), NUMBER_BITMAP)
         col[m] = NUMBER
+    if abs(g.n[0]) > 0.3:
+        draft_marks(g, col)
+        side_openings(g, col)
+        # salt and scum in a soft band above the boot top, a little stronger toward the stern
+        band = np.clip(1 - np.abs(y - 0.55) / 0.5, 0, 1) * (0.5 + 0.5 * z / bz.LENGTH)
+        band = band * (0.6 + 0.8 * vnoise(g.P, (1.2, 0.5, 1.2), 51))
+        col = col + (np.array([150, 150, 138]) - col) * (0.22 * band * (y > 0.35))[..., None]
     return col
+
+
+def draft_marks(g, col):
+    """White draft marks at the bow, amidships and the stern: a tick every 0.5 m."""
+    for d in (12.0, 92.0, 176.0):
+        m = (np.abs(g.z - d) < 0.22) & (g.y > 0.5) & (g.y < 3.1) & (((g.y - 0.5) / 0.5) % 1 < 0.45)
+        col[m] = MARK * 0.92
+
+
+def outline(g, u, v, u0, u1, v0, v1):
+    """One-texel outline of a rectangle."""
+    inside_u, inside_v = (u > u0) & (u < u1), (v > v0) & (v < v1)
+    return (straight(g, u, u0, inside_v) | straight(g, u, u1, inside_v)
+            | straight(g, v, v0, inside_u) | straight(g, v, v1, inside_u))
+
+
+def side_openings(g, col):
+    """The gaps round the flush shell doors in the ship's side: boat and embarkation doors, the
+    torpedo-countermeasure and refuelling panels. Closed they are only thin straight lines."""
+    for d0, d1, h0, h1 in ((104.0, 112.0, 2.4, 6.0), (118.0, 121.0, 3.4, 6.0), (150.0, 156.0, 2.8, 6.2),
+                           (66.0, 69.0, 3.8, 6.0)):
+        gap = outline(g, g.z, g.y, d0, d1, h0, h1)
+        col[gap] *= 0.80
+        inner = (g.z > d0) & (g.z < d1) & (g.y > h0) & (g.y < h1) & ~gap
+        col[inner] *= 0.985
 
 
 def underwater(g):
@@ -298,7 +330,24 @@ def deckhouse(g):
     front = float(g.z.mean()) < bz.upper_d_front(bz.TOWER_H) + 4.0      # not the roof blocks aft
     if n[2] < -0.3 and float(above.mean()) > bz.BAND_H and front:  # upper front face, corner facets
         col = bridge_windows(g, col, above)
+    antenna_tiles(g, col, above)
     return col
+
+
+def antenna_tiles(g, col, above):
+    """Flush antenna tiles in the composite deckhouse walls (the ship has no yards full of
+    aerials): squares a shade darker behind a thin gasket line, high on every tower face."""
+    u = _along(g)
+    mid = float(u.min() + u.max()) / 2
+    if min(abs(g.n[0]), abs(g.n[2])) > 0.3:               # not on the slanted corner facets
+        return
+    if float(above.max()) < bz.TOWER_H - 1.0 or float(u.max() - u.min()) < 8:
+        return
+    for du, h, half in ((-3.4, 13.4, 0.85), (3.4, 13.4, 0.85), (0.0, 11.2, 0.55), (-3.4, 10.6, 0.5), (3.4, 10.6, 0.5)):
+        u0, u1, v0, v1 = mid + du - half, mid + du + half, h - half, h + half
+        tile = (u > u0) & (u < u1) & (above > v0) & (above < v1) & (g.edge_distance() > 0.4)
+        col[tile] *= 0.955
+        col[outline(g, u, above, u0, u1, v0, v1) & (g.edge_distance() > 0.4)] *= 0.84
 
 
 def spy_arrays(g):

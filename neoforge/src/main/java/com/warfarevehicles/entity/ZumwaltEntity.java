@@ -136,8 +136,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     // ── Missile defence ─────────────────────────────────────────────────────
     private static final double INTERCEPT_RANGE = 160.0;
     private static final int SCAN_INTERVAL = 5;
-    private static final double HEADING_RANGE = 64.0;
-    private static final double HEADING_THRESHOLD = 0.9;
+    private static final double HEADING_RANGE = 96.0;
     private final Set<UUID> interceptedMissiles = new HashSet<>();
     private int scanTick;
 
@@ -191,6 +190,23 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
         builder.define(STEALTH_TICKS, 0);
         builder.define(STEALTH_COOLDOWN, 0);
         stealthDataDefined = true;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("StealthTicks", getStealthTicks());
+        tag.putInt("StealthCooldown", getStealthCooldown());
+        tag.putBoolean("SternOpen", this.entityData.get(STERN_OPEN));
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.entityData.set(STEALTH_TICKS, tag.getInt("StealthTicks"));
+        this.entityData.set(STEALTH_COOLDOWN, tag.getInt("StealthCooldown"));
+        this.entityData.set(STEALTH, tag.getInt("StealthTicks") > 0);
+        this.entityData.set(STERN_OPEN, tag.getBoolean("SternOpen"));
     }
 
     // ── Icons ───────────────────────────────────────────────────────────────
@@ -282,7 +298,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
             this.entityData.set(STEALTH_TICKS, ticks - 1);
             if (ticks == 1 || this.isWreck()) this.entityData.set(STEALTH, false);
         }
-        if (isStealthActive()) Stealthy.shakeOffMissiles(this, STEALTH_SHAKE_RANGE);
+        if (isStealthActive() && (ticks == STEALTH_DURATION || this.tickCount % 5 == 0)) Stealthy.shakeOffMissiles(this, STEALTH_SHAKE_RANGE);
         int cooldown = getStealthCooldown();
         if (cooldown > 0) this.entityData.set(STEALTH_COOLDOWN, cooldown - 1);
     }
@@ -586,7 +602,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
                 pad.x + DOCK_RADIUS, pad.y + PARK_HEIGHT, pad.z + DOCK_RADIUS);
         for (VehicleEntity v : this.level().getEntitiesOfClass(VehicleEntity.class, area, v -> v != this
                 && !(v instanceof WarshipEntity) && v.isAlive() && !v.isWreck() && v.getHealth() > 0f
-                && v.getVehicle() == null && v.getEntityData().get(VehicleEntity.POWER) <= 0f)) {
+                && v.getVehicle() == null && stopped(v))) {
             double dx = v.getX() - pad.x, dz = v.getZ() - pad.z;
             if (dx * dx + dz * dz > DOCK_RADIUS * DOCK_RADIUS || Math.abs(v.getY() - pad.y) > PARK_HEIGHT) continue;
             v.setPos(pad.x, pad.y, pad.z);
@@ -595,6 +611,11 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
             pushPose(v);
             return;
         }
+    }
+
+    /** Engine off; a ground vehicle in reverse has negative power. */
+    private static boolean stopped(VehicleEntity v) {
+        return Math.abs(v.getEntityData().get(VehicleEntity.POWER)) < 0.01f;
     }
 
     private void tickAttachedVehicle() {
@@ -611,7 +632,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
         if (parkSettle > 0) {                              // just anchored: rotors spin down
             parkSettle--;
             attached.getEntityData().set(VehicleEntity.POWER, parkSettle == 0 ? 0f : power * 0.8f);
-        } else if (power > 0f) {
+        } else if (isHelicopter(attached) ? power > 0f : !stopped(attached)) {
             if (!isHelicopter(attached)) {                 // a ground vehicle drives off
                 setAttachedVehicle(null);
                 return;
@@ -1047,12 +1068,14 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
         if (!(heli instanceof VehicleEntity vehicle)) return;
         Vec3 pad = padPosition();
         heli.moveTo(pad.x, pad.y, pad.z, this.getYRot(), 0f);
+        // a crate that isn't used up (creative) holds the same helicopter again: it needs its own id
+        if (player.serverLevel().getEntity(heli.getUUID()) != null) heli.setUUID(UUID.randomUUID());
+        if (!this.level().addFreshEntity(heli)) return;
         if (!player.isCreative()) {
             ItemStack left = stack.copy();
             left.shrink(1);
             this.setItem(slot, left);
         }
-        this.level().addFreshEntity(heli);
         setAttachedVehicle(vehicle);
         chargeFromShip(vehicle, Integer.MAX_VALUE);          // spawned fuelled from the ship's own battery
         player.closeContainer();
@@ -1128,6 +1151,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
 
     private boolean isThreat(MissileProjectile missile) {
         if (!missile.isAlive() || interceptedMissiles.contains(missile.getUUID())) return false;
+        if (missile.isInWater()) return false;                   // no missile stops a torpedo
         Entity owner = missile.getOwner();
         if (owner == this || owner != null && owner.getVehicle() == this) return false;
         if (missile instanceof VlsMissileEntity && owner == null) return false;
@@ -1138,9 +1162,8 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
         }
         Vec3 vel = missile.getDeltaMovement();
         if (vel.lengthSqr() < 0.01) return false;
-        Vec3 toShip = this.position().subtract(missile.position());
-        if (toShip.length() > HEADING_RANGE) return false;
-        return vel.normalize().dot(toShip.normalize()) > HEADING_THRESHOLD;
+        // its course runs into the hull (anywhere along it, not just toward the middle)
+        return !clearOfHull(missile.position(), vel.normalize(), HEADING_RANGE);
     }
 
     /** Ticks lost to launch, the short climb and turning onto the target. */

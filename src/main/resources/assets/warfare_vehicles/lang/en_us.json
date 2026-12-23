@@ -61,5 +61,9 @@
   "entity.warfare_vehicles.mk48_torpedo": "Mk 48 Torpedo",
   "weapon.warfare_vehicles.mk48_torpedo": "Mk 48 ADCAP Torpedo",
   "item.warfare_vehicles.mk48_torpedo": "Mk 48 ADCAP Torpedo",
+  "entity.warfare_vehicles.mk54_torpedo": "Mk 54 Torpedo",
+  "entity.warfare_vehicles.hellfire_missile": "AGM-114 Hellfire",
+  "entity.warfare_vehicles.stinger_missile": "AIM-92 Stinger",
+  "tips.warfare_vehicles.too_deep_to_launch": "Too deep to launch Tomahawks - come up to 45 m",
   "item.warfare_vehicles.mk48_torpedo.roles": "Submarine-launched, anti-ship, homing torpedo"
 }

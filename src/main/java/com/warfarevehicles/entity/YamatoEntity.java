@@ -306,7 +306,7 @@ public class YamatoEntity extends WarshipEntity {
         for (EntityDataAccessor<Integer> fired : FIRED) {
             if (!fired.equals(key)) continue;
             int v = this.entityData.get(fired);
-            if (v == 0) return;
+            if (v == 0 || this.tickCount == 0) return;           // 0: its last shot, sent as it comes into view
             int i = (v >> 2) & 0x7F, b = v & 3;
             if (i >= recoil.length || b >= recoil[i].length) return;
             recoil[i][b] = RECOIL_TICKS;

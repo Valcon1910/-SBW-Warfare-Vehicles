@@ -33,6 +33,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.atsuishio.superbwarfare.client.renderer.special.ContainerBlockPreview", remap = false)
 public abstract class ContainerBlockPreviewMixin {
 
+    @org.spongepowered.asm.mixin.Unique
+    private static net.minecraft.core.BlockPos warfare_vehicles$checked;
+    @org.spongepowered.asm.mixin.Unique
+    private static long warfare_vehicles$checkedAt;
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean warfare_vehicles$room;
+
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void warfare_vehicles$render(RenderLevelStageEvent event, CallbackInfo ci) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
@@ -49,7 +56,13 @@ public abstract class ContainerBlockPreviewMixin {
         if (size == null) return;
         ci.cancel();
 
-        boolean room = size.hasRoom(player.level(), crate.getBlockPos());
+        long now = player.level().getGameTime();               // tens of thousands of blocks: twice a second will do
+        if (!crate.getBlockPos().equals(warfare_vehicles$checked) || Math.abs(now - warfare_vehicles$checkedAt) >= 10) {
+            warfare_vehicles$checked = crate.getBlockPos();
+            warfare_vehicles$checkedAt = now;
+            warfare_vehicles$room = size.hasRoom(player.level(), crate.getBlockPos());
+        }
+        boolean room = warfare_vehicles$room;
         AABB box = size.area(player.level(), crate.getBlockPos()).inflate(0.001);
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         PoseStack pose = event.getPoseStack();

@@ -3,6 +3,8 @@ package com.warfarevehicles.client.hud;
 import com.atsuishio.superbwarfare.event.ClientEventHandler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.atsuishio.superbwarfare.tools.VectorToolKt;
+import com.warfarevehicles.entity.VirginiaEntity;
+import com.warfarevehicles.entity.WarshipEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,7 +18,7 @@ import net.minecraft.client.gui.LayeredDraw;
 import java.util.Set;
 
 /**
- * Missile sight for the Zumwalt's driver, in SBW's seek-missile style: the dashed seeker circle
+ * Weapon sight for the Zumwalt's driver and the Virginia's helm and weapons officer, in SBW's seek-missile style: the dashed seeker circle
  * with corner brackets fixed in the middle of the screen, the range to the aim point and the
  * seeker state under it, and SBW's lock frame on a locked target. (SBW's own third-person marker
  * follows the launch direction, which for a vertical launcher is straight up.)
@@ -30,7 +32,8 @@ public final class ZumwaltAimOverlay {
     private static final int SIZE = 72;           // seeker circle texture drawn at this size
     private static final int BRACKET = 22, ARM = 6;
     private static final int COLOR = 0xFFFFFFFF, LOCK_COLOR = 0xFFFF5555;
-    private static final int SM6_COLOR = 0xFF66DDFF, TOMAHAWK_COLOR = 0xFFFFC040, CPS_COLOR = 0xFFFF7A3A;
+    private static final int SM6_COLOR = 0xFF66DDFF, TOMAHAWK_COLOR = 0xFFFFC040, CPS_COLOR = 0xFFFF7A3A,
+            TORPEDO_COLOR = 0xFF5FE3D0;
 
     private ZumwaltAimOverlay() {
     }
@@ -40,9 +43,11 @@ public final class ZumwaltAimOverlay {
         int screenWidth = graphics.guiWidth(), screenHeight = graphics.guiHeight();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
-        if (!(mc.player.getVehicle() instanceof ZumwaltEntity ship)) return;
+        if (!(mc.player.getVehicle() instanceof WarshipEntity ship)) return;
         int seat = ship.getSeatIndex(mc.player);
-        if (seat != ZumwaltEntity.SEAT_DRIVER || !MISSILES.contains(ship.getGunName(seat))) return;
+        String weapon = ship.getGunName(seat);
+        if (weapon == null || !(ship instanceof ZumwaltEntity ? seat == ZumwaltEntity.SEAT_DRIVER && MISSILES.contains(weapon)
+                : ship instanceof VirginiaEntity)) return;
 
         int cx = screenWidth / 2, cy = screenHeight / 2;
         Entity target = ClientEventHandler.seekingEntityVehicle;
@@ -50,24 +55,26 @@ public final class ZumwaltAimOverlay {
         boolean locked = seeking && ClientEventHandler.lockOnVehicle;
         int color = locked ? LOCK_COLOR : COLOR;
 
-        String weapon = ship.getGunName(seat);
         RenderSystem.enableBlend();
         boolean zoomed = ClientEventHandler.zoomVehicle;
         int label = zoomed && ZumwaltEntity.WEAPON_ESSM.equals(weapon) ? drawSimple(graphics, cx, cy, color) : switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> drawSm6(graphics, cx, cy, locked ? LOCK_COLOR : SM6_COLOR);
             case ZumwaltEntity.WEAPON_TOMAHAWK -> drawTomahawk(graphics, cx, cy, locked ? LOCK_COLOR : TOMAHAWK_COLOR);
+            case VirginiaEntity.WEAPON_TORPEDO -> drawTorpedo(graphics, cx, cy, locked ? LOCK_COLOR : TORPEDO_COLOR);
             case ZumwaltEntity.WEAPON_CPS -> drawCps(graphics, cx, cy, locked ? LOCK_COLOR : CPS_COLOR);
             default -> drawEssm(graphics, cx, cy, color);
         };
         color = locked ? LOCK_COLOR : switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> SM6_COLOR;
             case ZumwaltEntity.WEAPON_TOMAHAWK -> TOMAHAWK_COLOR;
+            case VirginiaEntity.WEAPON_TORPEDO -> TORPEDO_COLOR;
             case ZumwaltEntity.WEAPON_CPS -> CPS_COLOR;
             default -> COLOR;
         };
         String name = switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> "SM-6  AAW";
             case ZumwaltEntity.WEAPON_TOMAHAWK -> "TLAM  STRIKE";
+            case VirginiaEntity.WEAPON_TORPEDO -> "MK 48  ADCAP";
             case ZumwaltEntity.WEAPON_CPS -> "CPS  HYPERSONIC";
             default -> "ESSM  SAM";
         };
@@ -87,9 +94,11 @@ public final class ZumwaltAimOverlay {
         graphics.drawString(mc.font, state, cx - mc.font.width(state) / 2, cy + label + 16,
                 locked ? LOCK_COLOR : 0xFFAAAAAA, false);
         // Stealth Mode (flare key): the ship's own HUD has no SBW flare line to show it in
-        String stealth = StealthStatusLine.text(ship);
-        graphics.drawString(mc.font, stealth, cx - mc.font.width(stealth) / 2, cy + label + 26,
-                0xFF000000 | StealthStatusLine.color(ship, color), false);
+        if (ship instanceof ZumwaltEntity) {
+            String stealth = StealthStatusLine.text(ship);
+            graphics.drawString(mc.font, stealth, cx - mc.font.width(stealth) / 2, cy + label + 26,
+                    0xFF000000 | StealthStatusLine.color(ship, color), false);
+        }
 
         if (zoomed) zoomView(mc, graphics, ship, weapon, seeking ? target : null, color);
 
@@ -152,6 +161,20 @@ public final class ZumwaltAimOverlay {
         return h + 8;
     }
 
+    /** Torpedo: a wide bearing bar with ticks and a gapped cross. */
+    private static int drawTorpedo(GuiGraphics g, int cx, int cy, int color) {
+        line(g, cx - 40, cy, cx - 7, cy, color);
+        line(g, cx + 7, cy, cx + 40, cy, color);
+        for (int x = 10; x <= 40; x += 10) {
+            int h = x % 20 == 0 ? 5 : 3;
+            line(g, cx - x, cy - h, cx - x, cy, color);
+            line(g, cx + x, cy - h, cx + x, cy, color);
+        }
+        line(g, cx, cy + 5, cx, cy + 14, color);
+        circle(g, cx, cy, 4, color, 1);
+        return 16;
+    }
+
     /** CPS (hypersonic): two rings and a downward chevron, aimed by the chevron's point. */
     private static int drawCps(GuiGraphics g, int cx, int cy, int color) {
         circle(g, cx, cy, 30, color, 2);
@@ -179,7 +202,7 @@ public final class ZumwaltAimOverlay {
      * explosion radius) and a marker pillar where the missile will come down; the SM-6 marks the
      * lead point its seeker flies to on a tracked target.
      */
-    private static void zoomView(Minecraft mc, GuiGraphics g, ZumwaltEntity ship, String weapon,
+    private static void zoomView(Minecraft mc, GuiGraphics g, WarshipEntity ship, String weapon,
                                  @org.jetbrains.annotations.Nullable Entity target, int color) {
         if (ZumwaltEntity.WEAPON_SM6.equals(weapon)) {
             if (target == null) return;

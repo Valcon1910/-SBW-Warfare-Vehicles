@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WarfareVehicles.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -49,6 +49,44 @@ public final class ModNetwork {
                 .decoder(DockPosition::decode)
                 .consumerMainThread(DockPosition::handle)
                 .add();
+        CHANNEL.messageBuilder(BurstEffect.class, 5)
+                .encoder(BurstEffect::encode)
+                .decoder(BurstEffect::decode)
+                .consumerMainThread(BurstEffect::handle)
+                .add();
+    }
+
+    /** Server -> client: a warhead went off (see GuidedMissileEntity.Burst); the client plays the effect. */
+    public record BurstEffect(int kind, double x, double y, double z, float scale, double surface) {
+        static void encode(BurstEffect msg, FriendlyByteBuf buf) {
+            buf.writeByte(msg.kind);
+            buf.writeDouble(msg.x);
+            buf.writeDouble(msg.y);
+            buf.writeDouble(msg.z);
+            buf.writeFloat(msg.scale);
+            buf.writeDouble(msg.surface);
+        }
+
+        static BurstEffect decode(FriendlyByteBuf buf) {
+            return new BurstEffect(buf.readByte(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readDouble());
+        }
+
+        static void handle(BurstEffect msg, Supplier<NetworkEvent.Context> ctx) {
+            if (ctx.get().getDirection().getReceptionSide().isClient()) {
+                com.warfarevehicles.client.fx.BurstFx.play(msg.kind, msg.x, msg.y, msg.z, msg.scale, msg.surface);
+            }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** How far off a burst is still shown (blocks). */
+    private static final double BURST_RANGE = 480;
+
+    public static void sendBurst(net.minecraft.server.level.ServerLevel level, int kind, net.minecraft.world.phys.Vec3 pos,
+                                 float scale, double surface) {
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.NEAR.with(() ->
+                        new net.minecraftforge.network.PacketDistributor.TargetPoint(pos.x, pos.y, pos.z, BURST_RANGE, level.dimension())),
+                new BurstEffect(kind, pos.x, pos.y, pos.z, scale, surface));
     }
 
     /** Client -> server: where the pilot's client has flown a docking helicopter this tick. */
@@ -90,7 +128,7 @@ public final class ModNetwork {
             ServerPlayer player = ctx.get().getSender();
             if (player != null && player.getVehicle() instanceof com.warfarevehicles.entity.WarshipEntity ship
                     && ship.wantsAim(ship.getSeatIndex(player))
-                    && Double.isFinite(msg.x) && Double.isFinite(msg.y) && Double.isFinite(msg.z)) {
+                    && ship.position().distanceToSqr(msg.x, msg.y, msg.z) < 2048 * 2048) {
                 ship.setSeatAim(ship.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
             }
             ctx.get().setPacketHandled(true);
@@ -155,10 +193,10 @@ public final class ModNetwork {
 
         static void handle(InteractShip msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && !player.isPassenger()
+            if (player != null && player.isAlive() && !player.isSpectator() && !player.isPassenger()
                     && player.level().getEntity(msg.shipId) instanceof com.warfarevehicles.entity.WarshipEntity ship
                     && ship.distanceToHull(player.getEyePosition()) <= MAX_GAP) {
-                InteractionResult result = ship.interact(player, InteractionHand.MAIN_HAND);
+                InteractionResult result = player.interactOn(ship, InteractionHand.MAIN_HAND);
                 if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND, true);
             }
             ctx.get().setPacketHandled(true);

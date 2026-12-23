@@ -34,6 +34,7 @@ public class ZumwaltRadarHudOverlay {
     private static float sweepAngle = 0f;
     private static long lastFrameNanos = System.nanoTime();
     private static final Map<Integer, Long> blipTimes = new HashMap<>();
+    private static net.minecraft.world.level.Level blipLevel;
     private static float radarAlpha = 0f;
     private static final RadarDrawing.ContactCache CONTACTS = new RadarDrawing.ContactCache();
 
@@ -69,12 +70,16 @@ public class ZumwaltRadarHudOverlay {
         long nowMs = System.currentTimeMillis();
         float maxDist = RADAR_RADIUS - 5f;                // keeps the badge inside the bezel
 
+        if (blipLevel != mc.level) {                        // another world: its entity ids mean nothing here
+            blipLevel = mc.level;
+            blipTimes.clear();
+        }
         var passengers = vehicle.getPassengers();
         var entities = CONTACTS.get(mc.level, () -> mc.level.getEntities(mc.player,
                 mc.player.getBoundingBox().inflate(RADAR_RANGE),
                 e -> e instanceof VehicleEntity ve
                         && DETECTED.contains(ve.getVehicleType())
-                        && !(e instanceof Stealthy st && st.isStealthActive())
+                        && !Stealthy.hidden(e)
                         && e != vehicle && !passengers.contains(e)));
 
         for (Entity entity : entities) {
@@ -82,7 +87,7 @@ public class ZumwaltRadarHudOverlay {
             double dz = entity.getZ() - pz;
             if (dx * dx + dz * dz > RADAR_RANGE * RADAR_RANGE) continue;
 
-            float radarX = (float) (dx * cos + dz * sin);
+            float radarX = (float) -(dx * cos + dz * sin);     // + = to the right of the heading
             float radarZ = (float) (-dx * sin + dz * cos);
 
             float entityAngle = (float) Math.toDegrees(Math.atan2(radarX, radarZ));

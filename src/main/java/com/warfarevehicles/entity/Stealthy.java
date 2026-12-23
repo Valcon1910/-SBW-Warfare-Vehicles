@@ -12,6 +12,11 @@ public interface Stealthy {
 
     boolean isStealthActive();
 
+    /** Nothing shows ``e`` on radar or locks on to it: Stealth Mode is on, or it is a submerged submarine. */
+    static boolean hidden(Entity e) {
+        return e instanceof Stealthy s && s.isStealthActive() || e instanceof VirginiaEntity boat && boat.isHidden();
+    }
+
     /** Ticks of stealth left while active. */
     int getStealthTicks();
 

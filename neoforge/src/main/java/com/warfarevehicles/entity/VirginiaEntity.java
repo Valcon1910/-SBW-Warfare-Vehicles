@@ -28,7 +28,10 @@ import java.util.UUID;
  *       the target, otherwise they run to the point under the crosshair;</li>
  *   <li>the helm orders a depth: Shift dives, Space comes up. The ordered depth moves while the
  *       key is held and the boat follows it (buoyancy holds it at the ordered depth instead of
- *       the waterline), trimming bow-down as it dives and bow-up as it rises;</li>
+ *       the waterline), trimming bow-down as it dives and bow-up as it rises: slowly when stopped, much faster
+ *       with way on;</li>
+ *   <li>deeper than its masts it is hidden from radar and seekers, and a badly damaged hull no
+ *       longer stands the full depth and brings it up;</li>
  *   <li>it settles on the bottom rather than diving into it, and the crew never run out of air;</li>
  *   <li>left without a crew it holds the depth it was at.</li>
  * </ul>
@@ -39,22 +42,35 @@ public class VirginiaEntity extends WarshipEntity {
     public static final String WEAPON_TOMAHAWK = "Tomahawk";
     public static final String WEAPON_TORPEDO = "Torpedo";
 
-    /** 25+ knots submerged; game speed kept in proportion to the Zumwalt's (31 kn = 0.8 b/t). */
-    private static final Handling HANDLING = new Handling(0.65, 0.2, 0.0014, 0.001, 0.002,
+    /**
+     * 25+ knots submerged; game speed kept in proportion to the Zumwalt's (31 kn = 0.8 b/t). On the
+     * surface the round hull pushes a wall of water ahead of it: slower, and slower to answer.
+     */
+    private static final Handling SUBMERGED = new Handling(0.65, 0.2, 0.0014, 0.001, 0.002,
             0.012f, 0.015f, 0.45f, 0.03f, 0.35, 0.35, 60);
+    private static final Handling SURFACED = new Handling(0.42, 0.15, 0.0011, 0.0016, 0.002,
+            0.012f, 0.015f, 0.32f, 0.025f, 0.35, 0.35, 60);
     /** 114.9 m x 10.4 m hull (planes 15.6 m across), keel 8.8 m down, masts 14 m up (1.5 m per block). */
     private static final Hull HULL = new Hull(38.5, 5.3, 6.4, 9.6);
 
-    /** Ordered depth change per tick while Shift / Space is held (blocks: 1.8 m/s). */
-    private static final float DEPTH_RATE = 0.06f;
+    /** Ordered depth change per tick while Shift / Space is held (blocks). */
+    private static final float DEPTH_RATE = 0.12f;
+    /** Vertical speed (blocks / tick) on the ballast tanks alone, and what the planes add at full speed. */
+    private static final double BALLAST_RATE = 0.035, PLANES_RATE = 0.11;
+    /** Change of vertical speed per tick: 11,000 tonnes don't start or stop sinking at once. */
+    private static final float VERTICAL_ACCEL = 0.0022f;
+    /** Tomahawks can be launched from no deeper than this (blocks: 45 m). */
+    public static final double LAUNCH_DEPTH = 30;
+    /** Below this fraction of its health the pressure hull no longer stands the full test depth. */
+    private static final float SOUND_HULL = 0.6f;
     /** Deepest order (blocks): 180 m, about the test depth at this scale. */
     public static final float MAX_DEPTH = 120f;
     /** The order may run this far ahead of the boat's actual depth (blocks). */
-    private static final float ORDER_LEAD = 6f;
+    private static final float ORDER_LEAD = 10f;
     /** Shallowest depth that counts as submerged, and the deepest with the masts raised (blocks). */
     public static final float SURFACED_DEPTH = 0.6f, PERISCOPE_DEPTH = 7.5f;
     /** Bow-down trim (degrees) per block/tick of descent, and its limit. */
-    private static final float TRIM_GAIN = 50f, TRIM_MAX = 6f;
+    private static final float TRIM_GAIN = 55f, TRIM_MAX = 8f;
     /** Keel and the top of the pressure hull below / above the origin (blocks). */
     private static final double KEEL = 5.6, HULL_TOP = 1.2;
 
@@ -100,7 +116,7 @@ public class VirginiaEntity extends WarshipEntity {
 
     @Override
     protected Handling handling() {
-        return HANDLING;
+        return getDepth() < SURFACED_DEPTH ? SURFACED : SUBMERGED;
     }
 
     @Override
@@ -128,6 +144,19 @@ public class VirginiaEntity extends WarshipEntity {
     /** The depth the boat is at now (blocks of water over the origin). */
     public double getDepth() {
         return submergedDepth();
+    }
+
+    /** The deepest the hull stands right now: the test depth, less when it is badly damaged. */
+    public float safeDepth() {
+        return MAX_DEPTH * Mth.clamp(this.getHealth() / (this.getMaxHealth() * SOUND_HULL), 0f, 1f);
+    }
+
+    /**
+     * Fully under with the masts down: radar can't see it and nothing in the air or on a surface
+     * ship can lock on to it. Only sonar finds it (another submarine, or a torpedo in the water).
+     */
+    public boolean isHidden() {
+        return getDepth() > PERISCOPE_DEPTH;
     }
 
     /** Clear water under the keel (blocks), up to ``max``. */
@@ -176,14 +205,24 @@ public class VirginiaEntity extends WarshipEntity {
             else if (rise && !dive) order -= DEPTH_RATE;
         }
         if (this.onGround() && order > now) order = (float) now;      // resting on the bottom
-        order = Mth.clamp(order, 0f, MAX_DEPTH);
+        order = Mth.clamp(order, 0f, safeDepth());                  // a holed hull has to come up
         if (order != getOrderedDepth()) this.entityData.set(ORDERED_DEPTH, order);
     }
 
-    /** Buoyancy holds the boat at the ordered depth instead of the waterline; it may push down too. */
+    /** SBW pulls every vehicle down by this much a tick, after travel() and before the move. */
+    private static final double GRAVITY = 0.06;
+
+    /**
+     * Brings the boat to the ordered depth: slowly on its ballast tanks when stopped, several
+     * times faster with way on, when the planes can drive it up or down.
+     */
     @Override
     protected double buoyancyLift(Handling h, double submerged) {
-        return Mth.clamp(h.buoyancy() * (submerged - getOrderedDepth()), -0.05, 0.12);
+        double rate = BALLAST_RATE + PLANES_RATE * Math.min(1, Math.abs(speed) / SUBMERGED.maxAhead());
+        double now = this.getDeltaMovement().y;
+        double want = Mth.clamp((submerged - getOrderedDepth()) * 0.03, -rate, rate);
+        double next = Mth.approach((float) now, (float) want, VERTICAL_ACCEL);
+        return (next + GRAVITY) / 0.7 - now;                         // undoes the hull's damping and gravity (WarshipEntity.travel)
     }
 
     /** Bow-down while diving, bow-up while rising, level at a steady depth. */
@@ -218,17 +257,29 @@ public class VirginiaEntity extends WarshipEntity {
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        if (refuse(living, weaponName)) return;
         super.vehicleShoot(living, weaponName, aimIfNone(living, null, targetPos));
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (refuse(living, weaponName)) return;
         super.vehicleShoot(living, weaponName, uuid, aimIfNone(living, uuid, targetPos));
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (refuse(living, living == null ? null : this.getGunName(this.getSeatIndex(living)))) return;
         super.vehicleShoot(living, uuid, aimIfNone(living, uuid, targetPos));
+    }
+
+    /** The gas charge can only push a Tomahawk up to the surface from launch depth or shallower. */
+    private boolean refuse(@Nullable LivingEntity living, @Nullable String weaponName) {
+        if (!WEAPON_TOMAHAWK.equals(weaponName) || getDepth() <= LAUNCH_DEPTH) return false;
+        if (living instanceof Player p) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("tips.warfare_vehicles.too_deep_to_launch"), true);
+        }
+        return true;
     }
 
     /** Fired without a lock, a torpedo or Tomahawk runs to the point under the shooter's crosshair. */
@@ -279,7 +330,7 @@ public class VirginiaEntity extends WarshipEntity {
     // ── Client ──────────────────────────────────────────────────────────────
 
     /** How far the masts (and the radar mast, raised only on the surface) are run up: 0 housed .. 1 raised. */
-    private float masts = 1f, mastsO = 1f, radar = 1f, radarO = 1f;
+    private float masts = 1f, mastsO = 1f, radar = 1f, radarO = 1f, bowPlanes = 0f, bowPlanesO = 0f;
     private static final float MAST_RATE = 1f / 40f;
 
     public float getMasts(float pt) {
@@ -290,11 +341,18 @@ public class VirginiaEntity extends WarshipEntity {
         return Mth.lerp(pt, radarO, radar);
     }
 
+    /** How far the bow planes are run out of the hull: 0 on the surface .. 1 submerged. */
+    public float getBowPlanes(float pt) {
+        return Mth.lerp(pt, bowPlanesO, bowPlanes);
+    }
+
     /** Runs the masts up or down, and vents the ballast tanks as the boat dives off the surface. */
     @Override
     protected void clientTick() {
         mastsO = masts;
         radarO = radar;
+        bowPlanesO = bowPlanes;
+        bowPlanes = Mth.approach(bowPlanes, getDepth() < SURFACED_DEPTH && getOrderedDepth() < SURFACED_DEPTH ? 0f : 1f, MAST_RATE);
         masts = Mth.approach(masts, mastsUp() ? 1f : 0f, MAST_RATE);
         radar = Mth.approach(radar, getDepth() < SURFACED_DEPTH && getOrderedDepth() < SURFACED_DEPTH ? 1f : 0f, MAST_RATE);
         double depth = getDepth();

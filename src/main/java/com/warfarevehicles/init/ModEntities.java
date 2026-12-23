@@ -7,9 +7,11 @@ import com.warfarevehicles.entity.VirginiaEntity;
 import com.warfarevehicles.entity.YamatoEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import com.warfarevehicles.entity.projectile.AaShellEntity;
+import com.warfarevehicles.entity.projectile.AirMissileEntity;
 import com.warfarevehicles.entity.projectile.HydraRocketEntity;
 import com.warfarevehicles.entity.projectile.CpsMissileEntity;
 import com.warfarevehicles.entity.projectile.Mk48TorpedoEntity;
+import com.warfarevehicles.entity.projectile.Mk54TorpedoEntity;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
 import com.warfarevehicles.entity.projectile.TomahawkMissileEntity;
@@ -103,6 +105,30 @@ public class ModEntities {
                             .clientTrackingRange(16)
                             .updateInterval(1)
                             .build("mk48_torpedo"));
+
+    public static final RegistryObject<EntityType<Mk54TorpedoEntity>> MK54_TORPEDO =
+            ENTITY_TYPES.register("mk54_torpedo", () ->
+                    EntityType.Builder.<Mk54TorpedoEntity>of(Mk54TorpedoEntity::new, MobCategory.MISC)
+                            .sized(0.4f, 0.4f)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("mk54_torpedo"));
+
+    public static final RegistryObject<EntityType<AirMissileEntity>> HELLFIRE =
+            ENTITY_TYPES.register("hellfire_missile", () ->
+                    EntityType.Builder.<AirMissileEntity>of((t, l) -> new AirMissileEntity(t, l, AirMissileEntity.HELLFIRE), MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("hellfire_missile"));
+
+    public static final RegistryObject<EntityType<AirMissileEntity>> STINGER =
+            ENTITY_TYPES.register("stinger_missile", () ->
+                    EntityType.Builder.<AirMissileEntity>of((t, l) -> new AirMissileEntity(t, l, AirMissileEntity.STINGER), MobCategory.MISC)
+                            .sized(0.25f, 0.25f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("stinger_missile"));
 
     public static final RegistryObject<EntityType<Rim174MissileEntity>> RIM_174 =
             ENTITY_TYPES.register("rim_174_missile", () ->

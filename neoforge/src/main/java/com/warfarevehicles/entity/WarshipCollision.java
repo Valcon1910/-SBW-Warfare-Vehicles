@@ -37,6 +37,11 @@ public final class WarshipCollision {
         SHIPS.computeIfAbsent(ship.level(), l -> ConcurrentHashMap.newKeySet()).add(ship);
     }
 
+    /** Drops a level that is being unloaded (its ships would keep it in memory). */
+    public static void forget(Object level) {
+        SHIPS.remove(level);
+    }
+
     static void untrack(WarshipEntity ship) {
         Set<WarshipEntity> ships = SHIPS.get(ship.level());
         if (ships != null) ships.remove(ship);
@@ -45,7 +50,9 @@ public final class WarshipCollision {
     /** The live warships of ``level`` (each one registers itself as it ticks). */
     public static Iterable<WarshipEntity> ships(Level level) {
         Set<WarshipEntity> ships = SHIPS.get(level);
-        return ships == null ? List.of() : ships;
+        if (ships == null) return List.of();
+        ships.removeIf(WarshipEntity::isRemoved);              // unloaded with their chunk
+        return ships;
     }
 
     /** ``shapes`` (the level's own entity collisions in ``box``) plus any warship hull in it. */

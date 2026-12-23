@@ -371,12 +371,30 @@ def shade_hull(g):
     # non-skid in the footwells
     well = (g.n[1] > 0.9) & (g.y < yd - 0.03) & (s > WELL[0]) & (s < WELL[1])
     col[well] = GREY_DARK
+    t = 1.0 / g.D
+    # raised diamond pads on the footwell mats: staggered texel rows
+    a, b = np.floor(g.z / t).astype(int), np.floor(g.x / t).astype(int)
+    col[well & (a % 4 == 0) & ((b + (a // 4 % 2) * 2) % 4 < 2)] *= 1.35
+    for sgn in (1, -1):                               # hull number, both sides
+        col[stencil(g, "J07", 2.35, float(deck_y(2.35)) - 0.13, sgn)] = STENCIL
     col = wear(g, col)
     return col
 
 
 def shade_hood(g):
     col = np.broadcast_to(OLIVE, g.P.shape).copy()
+    t = 1.0 / g.D
+    x, z = np.abs(g.x), g.z
+    top = g.n[1] > 0.35
+    # storage lid: a straight panel gap with two latches, and the darker anti-glare strip ahead of the rider
+    lid = top & (z > 0.62) & (z < 1.02) & (x < 0.17)
+    gap = lid & ((x > 0.17 - t) | (z < 0.62 + t) | (z > 1.02 - t))
+    col[lid & (x < 0.09)] = OLIVE_DARK
+    col[gap] *= 0.55
+    col[top & (np.abs(x - 0.11) < 0.8 * t) & (np.abs(z - 1.0) < 1.6 * t)] = METAL_DARK
+    # air intake louvres on the flanks
+    vent = (np.abs(g.n[0]) > 0.5) & (z > 0.95) & (z < 1.2) & (g.y > 0.52) & (g.y < 0.66)
+    col[vent & (np.floor(g.y / t).astype(int) % 2 == 0)] = GREY_DARK * 0.6
     col = wear(g, col)
     return col
 

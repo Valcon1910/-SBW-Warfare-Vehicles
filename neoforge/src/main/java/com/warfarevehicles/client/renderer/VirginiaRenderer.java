@@ -24,6 +24,8 @@ public class VirginiaRenderer extends BasicVehicleRenderer {
     private static final float RUDDER_MAX = (float) Math.toRadians(30);
     /** Plane angle per metre between the ordered and actual depth, and its limit. */
     private static final float PLANE_GAIN = (float) Math.toRadians(4), PLANE_MAX = (float) Math.toRadians(22);
+    /** How far the bow planes stand out of the hull (metres). */
+    private static final float BOW_PLANE_SPAN = 2.4f;
     /** Model pixels per metre (1.5 m per block). */
     private static final float PX = 16f / 1.5f;
     private static final int VLS_TUBES = 12;
@@ -58,12 +60,20 @@ public class VirginiaRenderer extends BasicVehicleRenderer {
             if (bone != null) bone.rotation.rotationY(rudder);
         }
 
-        // planes: leading edges down to dive, up to rise
+        // to dive, the bow planes push the bow down (leading edge down) and the stern planes push the
+        // stern up (leading edge up); on the surface the bow planes are drawn into the hull
         float err = (float) ((boat.getOrderedDepth() - boat.getDepth()) * 1.5);
-        float plane = -Mth.clamp(err * PLANE_GAIN, -PLANE_MAX, PLANE_MAX);
-        for (String name : new String[]{"move_sternPlaneL", "move_sternPlaneR", "move_bowPlaneL", "move_bowPlaneR"}) {
+        float plane = Mth.clamp(err * PLANE_GAIN, -PLANE_MAX, PLANE_MAX);
+        float out = boat.getBowPlanes(partialTicks);
+        for (String name : new String[]{"move_sternPlaneL", "move_sternPlaneR"}) {
             BoneState bone = instance.getBone(name);
             if (bone != null) bone.rotation.rotationX(plane);
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            BoneState bone = instance.getBone(side < 0 ? "move_bowPlaneL" : "move_bowPlaneR");   // port is -x here
+            if (bone == null) continue;
+            bone.rotation.rotationX(-plane * out);
+            bone.x = bone.definition().bindX() - side * BOW_PLANE_SPAN * PX * (1f - out);
         }
 
         // SBW launches position (ammo - 1) first: the Tomahawk in tube i + 1 is still there while i < ammo
@@ -73,14 +83,14 @@ public class VirginiaRenderer extends BasicVehicleRenderer {
             if (bone != null) bone.visible = i < ammo;
         }
 
-        // masts run down into the sail below periscope depth (to 0.3 m under the roof); bone
+        // masts run down into the sail below periscope depth (to 0.45 m under the roof); bone
         // positions are offsets from the bone's bind position (its pivot)
         float up = boat.getMasts(partialTicks);
         for (int i = 0; i < MASTS.length; i++) {
             BoneState bone = instance.getBone(MASTS[i]);
-            if (bone != null) bone.y = bone.definition().bindY() - (MAST_H[i] + 0.3f) * PX * (1f - up);
+            if (bone != null) bone.y = bone.definition().bindY() - (MAST_H[i] + 0.45f) * PX * (1f - up);
         }
         BoneState radar = instance.getBone("move_mastRadar");
-        if (radar != null) radar.y = radar.definition().bindY() + (RADAR_H + 0.3f) * PX * boat.getRadarMast(partialTicks);
+        if (radar != null) radar.y = radar.definition().bindY() + (RADAR_H + 0.45f) * PX * boat.getRadarMast(partialTicks);
     }
 }

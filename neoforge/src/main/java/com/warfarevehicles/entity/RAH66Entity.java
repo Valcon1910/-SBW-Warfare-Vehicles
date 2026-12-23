@@ -132,6 +132,9 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         super.readAdditionalSaveData(tag);
         this.entityData.set(MAST_RADAR, tag.getBoolean("MastRadar"));
         this.entityData.set(EFAMS, !tag.getBoolean("NoEfams"));
+        this.entityData.set(STEALTH_TICKS, tag.getInt("StealthTicks"));
+        this.entityData.set(STEALTH_COOLDOWN, tag.getInt("StealthCooldown"));
+        this.entityData.set(STEALTH, tag.getInt("StealthTicks") > 0);
     }
 
     @Override
@@ -139,6 +142,8 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("MastRadar", hasMastRadar());
         tag.putBoolean("NoEfams", !hasEfams());
+        tag.putInt("StealthTicks", getStealthTicks());
+        tag.putInt("StealthCooldown", getStealthCooldown());
     }
 
     @Override
@@ -181,7 +186,7 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
             this.entityData.set(STEALTH_TICKS, ticks - 1);
             if (ticks == 1) this.entityData.set(STEALTH, false);
         }
-        if (isStealthActive()) shakeOffMissiles();
+        if (isStealthActive() && (ticks == STEALTH_DURATION || this.tickCount % 5 == 0)) shakeOffMissiles();
         int cooldown = getStealthCooldown();
         if (cooldown > 0) this.entityData.set(STEALTH_COOLDOWN, cooldown - 1);
     }

@@ -7,7 +7,6 @@ import com.warfarevehicles.network.ModNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -20,8 +19,8 @@ import net.neoforged.fml.common.Mod;
 
 /**
  * Right-clicking anywhere on a warship boards it. Vanilla picks entities by their bounding box,
- * which for the ship is only a small box around its origin, so the click is ray-tested here
- * against every one of the ship's hull boxes and sent to the server, which
+ * which for a ship is a huge box mostly full of air, so rays ignore it (ProjectileUtilMixin) and the
+ * click is ray-tested here against the ship's hull boxes and sent to the server, which
  * treats it as a normal right-click on the ship (board, crowbar, ...).
  */
 @EventBusSubscriber(modid = WarfareVehicles.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
@@ -51,9 +50,7 @@ public final class WarshipPicking {
             best = Math.min(best, eye.distanceToSqr(hit.getLocation()));
         }
         WarshipEntity target = null;
-        // (the ship's own bounding box is only its small entity box, so search by distance)
-        AABB around = player.getBoundingBox().inflate(reach + WarshipEntity.MAX_HALF_LENGTH);
-        for (WarshipEntity ship : mc.level.getEntitiesOfClass(WarshipEntity.class, around)) {
+        for (WarshipEntity ship : com.warfarevehicles.entity.WarshipCollision.ships(mc.level)) {
             for (OBB obb : ship.getOBBs()) {
                 Vec3 at = OBB.Companion.rayIntersect(obb, eye, end);
                 if (at == null) continue;

@@ -53,7 +53,7 @@ public class AaShellEntity extends CannonShellEntity {
             return (t == VehicleType.HELICOPTER || t == VehicleType.AIRPLANE || t == VehicleType.DRONE
                     || t == VehicleType.AIRSHIP) && !v.onGround();
         }
-        if (e instanceof MissileProjectile) return true;
+        if (e instanceof MissileProjectile) return !e.isInWater();       // not a torpedo
         if (e instanceof Phantom) return true;
         if (e instanceof Player p) return p.isFallFlying();
         return e instanceof LivingEntity l && l.isNoGravity() && !l.onGround() && !l.isPassenger();

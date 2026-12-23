@@ -363,6 +363,7 @@ public abstract class WarshipEntity extends VehicleEntity {
 
     @Override
     protected AABB makeBoundingBox() {
+        if (moving) return this.getType().getDimensions().makeBoundingBox(this.position());
         Hull hull = hull();
         double yaw = Math.toRadians(this.getYRot());
         double s = Math.abs(Math.sin(yaw)), c = Math.abs(Math.cos(yaw));
@@ -370,6 +371,26 @@ public abstract class WarshipEntity extends VehicleEntity {
         double hz = c * hull.halfLength() + s * hull.halfBeam();
         return new AABB(this.getX() - hx, this.getY() - hull.down(), this.getZ() - hz,
                 this.getX() + hx, this.getY() + hull.up(), this.getZ() + hz);
+    }
+
+    /** Set while the ship moves: its box is then the small one round the origin (see move). */
+    private boolean moving;
+
+    /**
+     * Vanilla checks every block inside a moving entity's box for fire and lava each tick. With the
+     * hull-sized box that is 60,000 blocks for a Zumwalt and up to 770,000 for a turned Yamato, on
+     * the server and on every client in range, so the ship moves with the small box.
+     */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, Vec3 movement) {
+        moving = true;
+        this.setBoundingBox(makeBoundingBox());
+        try {
+            super.move(type, movement);
+        } finally {
+            moving = false;
+            this.setBoundingBox(makeBoundingBox());
+        }
     }
 
     @Override
@@ -396,12 +417,11 @@ public abstract class WarshipEntity extends VehicleEntity {
      */
     @Override
     public void baseTick() {
-        AABB hull = this.getBoundingBox();
         this.setBoundingBox(this.getType().getDimensions().makeBoundingBox(this.position()));
         try {
             super.baseTick();
         } finally {
-            this.setBoundingBox(hull);
+            this.setBoundingBox(makeBoundingBox());      // where it is now, not where it was
         }
     }
 

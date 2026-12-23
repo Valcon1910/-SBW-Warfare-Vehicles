@@ -327,7 +327,7 @@
       "Projectile": "warfare_vehicles:mk48_torpedo",
       "Name": "weapon.warfare_vehicles.mk48_torpedo",
       "Damage": 600,
-      "ExplosionDamage": 700,
+      "ExplosionDamage": 1800,
       "ExplosionRadius": 9,
       "Velocity": 0.4,
       "RPM": 60,

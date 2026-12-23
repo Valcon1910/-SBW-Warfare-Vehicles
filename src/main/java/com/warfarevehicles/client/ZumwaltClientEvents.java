@@ -87,6 +87,14 @@ public final class ZumwaltClientEvents {
             EntityHitResult e = ProjectileUtil.getEntityHitResult(mc.level, mc.player, from, near,
                     new AABB(from, near).inflate(2.0), t -> t != ship && t.getRootVehicle() != ship && !t.isSpectator() && t.isPickable(), 0.5f);
             if (e != null) return e.getEntity().getBoundingBox().getCenter();
+            // big ships by their hull boxes: the exact spot under the crosshair
+            for (WarshipEntity other : com.warfarevehicles.entity.WarshipCollision.ships(mc.level)) {
+                if (other == ship) continue;
+                for (com.atsuishio.superbwarfare.tools.OBB obb : other.getOBBs()) {
+                    Vec3 at = com.atsuishio.superbwarfare.tools.OBB.Companion.rayIntersect(obb, from, near);
+                    if (at != null && from.distanceToSqr(at) < from.distanceToSqr(near)) near = end = at;
+                }
+            }
         }
         return end;
     }

@@ -120,7 +120,14 @@ public final class VirginiaDepthOverlay {
         // footer: water under the keel, masts, the helm's keys
         String keel = seen ? String.format("UNDER KEEL %.0f m", clearance) : "UNDER KEEL --";
         g.drawString(font, keel, 4, (int) bot + 4, seen && clearance < 6 ? RED : TEAL_DIM, false);
-        g.drawString(font, boat.mastsUp() ? "MASTS RAISED" : "MASTS HOUSED", 4, (int) bot + 14, TEAL_DIM, false);
+        g.drawString(font, boat.mastsUp() ? "MASTS UP" : "HIDDEN", 4, (int) bot + 14, boat.mastsUp() ? TEAL_DIM : TEAL, false);
+        if (boat.safeDepth() < VirginiaEntity.MAX_DEPTH) {
+            String max = String.format("HULL DAMAGED  MAX %.0f m", boat.safeDepth() * M_PER_BLOCK);
+            g.drawString(font, max, (int) PANEL_W - 4 - font.width(max), (int) panelH + 3, RED, false);
+        }
+        boolean canLaunch = boat.getDepth() <= VirginiaEntity.LAUNCH_DEPTH;
+        String vls = canLaunch ? "VLS READY" : "VLS TOO DEEP";
+        g.drawString(font, vls, (int) PANEL_W - 4 - font.width(vls), (int) bot + 14, canLaunch ? TEAL_DIM : AMBER, false);
         String keys = "SHIFT dive  SPACE up";
         if (helm) g.drawString(font, keys, (int) (PANEL_W - font.width(keys)) / 2, (int) bot + 26, 0x99FFFFFF, false);
         g.pose().popPose();

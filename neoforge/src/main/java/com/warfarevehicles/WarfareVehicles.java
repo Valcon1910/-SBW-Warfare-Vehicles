@@ -7,11 +7,6 @@ import com.warfarevehicles.client.hud.ZumwaltRadarHudOverlay;
 import com.warfarevehicles.client.renderer.JetskiRenderer;
 import com.warfarevehicles.client.renderer.RAH66Renderer;
 import com.warfarevehicles.client.renderer.ZumwaltRenderer;
-import com.warfarevehicles.client.renderer.projectile.Rim162MissileRenderer;
-import com.warfarevehicles.client.renderer.projectile.CpsMissileRenderer;
-import com.warfarevehicles.client.renderer.projectile.Rim174MissileRenderer;
-import com.warfarevehicles.client.renderer.projectile.TomahawkMissileRenderer;
-import com.warfarevehicles.client.renderer.projectile.VlAsrocMissileRenderer;
 import com.warfarevehicles.init.ModCreativeTabs;
 import com.warfarevehicles.init.ModEntities;
 import com.warfarevehicles.init.ModItems;
@@ -28,6 +23,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.atsuishio.superbwarfare.resource.vehicle.VehicleResource;
+import com.warfarevehicles.client.renderer.projectile.GuidedMissileRenderer;
 import com.warfarevehicles.client.animation.RAH66AnimationInstance;
 import com.warfarevehicles.entity.RAH66Entity;
 import net.minecraft.resources.ResourceLocation;
@@ -45,11 +41,14 @@ public class WarfareVehicles {
 
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        com.warfarevehicles.init.ModParticles.PARTICLES.register(modEventBus);
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
         ModMenuTypes.MENUS.register(modEventBus);
 
         modEventBus.addListener(this::registerContainers);
         modEventBus.addListener(com.warfarevehicles.network.ModNetwork::register);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) ->
+                com.warfarevehicles.entity.WarshipCollision.forget(e.getLevel()));
     }
 
     private void registerContainers(RegisterContainersEvent event) {
@@ -57,6 +56,7 @@ public class WarfareVehicles {
         event.add(ModEntities.RAH66);
         event.add(ModEntities.ZUMWALT);
         event.add(ModEntities.YAMATO);
+        event.add(ModEntities.VIRGINIA);
     }
 
     @SuppressWarnings({"SpellCheckingInspection", "unused"})
@@ -70,6 +70,7 @@ public class WarfareVehicles {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_aim"), com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "yamato_aa"), com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_depth"), com.warfarevehicles.client.hud.VirginiaDepthOverlay.DEPTH);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_sonar"), com.warfarevehicles.client.hud.VirginiaSonarOverlay.SONAR);
         }
 
         @SubscribeEvent
@@ -84,18 +85,31 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.ZUMWALT.get(), ZumwaltRenderer::new);
             event.registerEntityRenderer(ModEntities.YAMATO.get(), com.warfarevehicles.client.renderer.YamatoRenderer::new);
             event.registerEntityRenderer(ModEntities.VIRGINIA.get(), com.warfarevehicles.client.renderer.VirginiaRenderer::new);
-            event.registerEntityRenderer(ModEntities.MK48_TORPEDO.get(),
-                    com.warfarevehicles.client.renderer.projectile.Mk48TorpedoRenderer::new);
-            event.registerEntityRenderer(ModEntities.AA_SHELL.get(),
-                    com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer::new);
-            event.registerEntityRenderer(ModEntities.HYDRA_ROCKET.get(),
-                    com.atsuishio.superbwarfare.client.renderer.projectile.BasicProjectileRenderer::new);
-            // Missiles
-            event.registerEntityRenderer(ModEntities.RIM_162.get(), Rim162MissileRenderer::new);
-            event.registerEntityRenderer(ModEntities.TOMAHAWK.get(), TomahawkMissileRenderer::new);
-            event.registerEntityRenderer(ModEntities.RIM_174.get(), Rim174MissileRenderer::new);
-            event.registerEntityRenderer(ModEntities.CPS.get(), CpsMissileRenderer::new);
-            event.registerEntityRenderer(ModEntities.VL_ASROC.get(), VlAsrocMissileRenderer::new);
+            // missiles, rockets, shells and torpedoes: one renderer, a model each
+            event.registerEntityRenderer(ModEntities.RIM_162.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.RIM_174.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.TOMAHAWK.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.CPS.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.VL_ASROC.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.MK48_TORPEDO.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.MK54_TORPEDO.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.HELLFIRE.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.STINGER.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.HYDRA_ROCKET.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.AA_SHELL.get(), GuidedMissileRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+            var types = java.util.List.of(com.warfarevehicles.init.ModParticles.PLUME, com.warfarevehicles.init.ModParticles.FIRE,
+                    com.warfarevehicles.init.ModParticles.SPRAY);
+            for (int i = 0; i < types.size(); i++) {
+                int sheet = i;                      // the effects spawn these themselves; only the sprites are needed
+                event.registerSpriteSet(types.get(i).get(), sprites -> {
+                    com.warfarevehicles.client.fx.Fx.sprites(sheet, sprites);
+                    return (type, level, x, y, z, vx, vy, vz) -> null;
+                });
+            }
         }
 
         @SubscribeEvent

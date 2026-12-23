@@ -91,7 +91,31 @@ def hull(g):
     for d in (11.0, 247.0):
         m = side & (np.abs(z - d) < 0.15) & (y > 0.2) & (y < 2.8) & (periodic(y, 0.6, 0.0, g) | (np.abs(((y / 0.6) % 1) - 0.25) < 0.2))
         col[m] = (205, 205, 200)
-    return col
+    return weathered(g, col, side)
+
+
+RUST = np.array([112.0, 66.0, 42.0])
+
+
+def weathered(g, col, side):
+    """Months at Kure and at sea: rust runs straight down from the scuppers and the hawse pipe,
+    paler salt streaks between them, and a scum line above the boot top. Every streak keeps one
+    width and fades toward its foot."""
+    y, z = g.y, g.z
+    pitch, half = 5.25, 0.14
+    k = np.round((z - 2.0) / pitch)
+    r = hash2(k, np.sign(g.x), 41)
+    top = np.where(r > 0.5, 5.9, 4.2)
+    length = 1.2 + 2.6 * hash2(k, np.sign(g.x), 42)
+    run = side & (np.abs(z - (2.0 + k * pitch)) < half) & (y < top) & (y > top - length) & (z > 20) & (z < 256)
+    fade = np.clip((y - (top - length)) / length, 0, 1)
+    rusty = r > 0.35
+    tint = np.where(rusty[..., None], RUST, np.array([146.0, 148.0, 146.0]))
+    col = np.where(run[..., None], col + (tint - col) * (np.where(rusty, 0.42, 0.25) * fade)[..., None], col)
+    hawse = side & (np.abs(z - 13.5) < 0.4) & (y > 1.2) & (y < 6.8)
+    col = np.where(hawse[..., None], col + (RUST - col) * (0.5 * np.clip((y - 1.2) / 5.6, 0, 1))[..., None], col)
+    band = np.clip(1 - np.abs(y - 0.7) / 0.6, 0, 1) * (0.5 + vnoise(g.P, (1.5, 0.5, 1.5), 43)) * side * (y > 0.3)
+    return col + (np.array([126.0, 122.0, 108.0]) - col) * (0.28 * band)[..., None]
 
 
 def wood(g):

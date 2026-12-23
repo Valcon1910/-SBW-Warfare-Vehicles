@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
 
     /** Kept so call sites read the same as on Forge: {@code CHANNEL.sendToServer(packet)}. */
     public static final Channel CHANNEL = new Channel();
@@ -37,11 +37,45 @@ public final class ModNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar(VERSION);
+        r.playToClient(BurstEffect.TYPE, BurstEffect.CODEC, BurstEffect::handle);
         r.playToServer(ToggleSternDoor.TYPE, ToggleSternDoor.CODEC, ToggleSternDoor::handle);
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
         r.playToServer(DockPosition.TYPE, DockPosition.CODEC, DockPosition::handle);
+    }
+
+    /** Server -> client: a warhead went off (see GuidedMissileEntity.Burst); the client plays the effect. */
+    public record BurstEffect(int kind, double x, double y, double z, float scale, double surface) implements CustomPacketPayload {
+        public static final Type<BurstEffect> TYPE = payloadType("burst");
+        public static final StreamCodec<FriendlyByteBuf, BurstEffect> CODEC = StreamCodec.of(
+                (buf, msg) -> {
+                    buf.writeByte(msg.kind);
+                    buf.writeDouble(msg.x);
+                    buf.writeDouble(msg.y);
+                    buf.writeDouble(msg.z);
+                    buf.writeFloat(msg.scale);
+                    buf.writeDouble(msg.surface);
+                },
+                buf -> new BurstEffect(buf.readByte(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readDouble()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(BurstEffect msg, IPayloadContext ctx) {
+            com.warfarevehicles.client.fx.BurstFx.play(msg.kind, msg.x, msg.y, msg.z, msg.scale, msg.surface);
+        }
+    }
+
+    /** How far off a burst is still shown (blocks). */
+    private static final double BURST_RANGE = 480;
+
+    public static void sendBurst(net.minecraft.server.level.ServerLevel level, int kind, net.minecraft.world.phys.Vec3 pos,
+                                 float scale, double surface) {
+        PacketDistributor.sendToPlayersNear(level, null, pos.x, pos.y, pos.z, BURST_RANGE,
+                new BurstEffect(kind, pos.x, pos.y, pos.z, scale, surface));
     }
 
     /** Client -> server: where the pilot's client has flown a docking helicopter this tick. */
@@ -88,7 +122,7 @@ public final class ModNetwork {
         static void handle(AimPoint msg, IPayloadContext ctx) {
             if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof com.warfarevehicles.entity.WarshipEntity ship
                     && ship.wantsAim(ship.getSeatIndex(player))
-                    && Double.isFinite(msg.x) && Double.isFinite(msg.y) && Double.isFinite(msg.z)) {
+                    && ship.position().distanceToSqr(msg.x, msg.y, msg.z) < 2048 * 2048) {
                 ship.setSeatAim(ship.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
             }
         }
@@ -153,10 +187,10 @@ public final class ModNetwork {
         }
 
         static void handle(InteractShip msg, IPayloadContext ctx) {
-            if (ctx.player() instanceof ServerPlayer player && !player.isPassenger()
+            if (ctx.player() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator() && !player.isPassenger()
                     && player.level().getEntity(msg.shipId) instanceof com.warfarevehicles.entity.WarshipEntity ship
                     && ship.distanceToHull(player.getEyePosition()) <= MAX_GAP) {
-                InteractionResult result = ship.interact(player, InteractionHand.MAIN_HAND);
+                InteractionResult result = player.interactOn(ship, InteractionHand.MAIN_HAND);
                 if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND, true);
             }
         }

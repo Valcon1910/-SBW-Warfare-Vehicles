@@ -1,20 +1,20 @@
 package com.warfarevehicles.entity.projectile;
 
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * RIM-162 Evolved SeaSparrow (ESSM): small and quick to launch, a little weaker than a Hydra
- * rocket. Pure pursuit with a low turn rate and some wander, so a manoeuvring target can dodge
- * it; the proximity fuse lets the ship's automatic defence kill incoming missiles with it.
+ * RIM-162 Evolved SeaSparrow: short range, quick off the rail and agile. It burns out early and
+ * bleeds speed in turns after that, so a target near the edge of its range can outrun it. The
+ * ship's automatic defence fires it at incoming missiles with a shorter climb.
  */
 public class Rim162MissileEntity extends VlsMissileEntity {
 
-    private static final Flight FLIGHT = new Flight(10, 12, 5.5, 0.25, 4.5, 0.0, 1.5, 3.0, 200, true);   // air targets only
-    /** Point-defence shot: barely climbs, burns hard to a higher top speed and leads its target. */
-    public static final Flight INTERCEPT = new Flight(3, 35, 7.5, 0.6, 12.0, 1.0, 0.0, 4.0, 140, true);
+    private static final Flight FLIGHT = new Flight(Path.INTERCEPT, 9, 15, 28, 0.26, 6.0, 0, 0.012,
+            7.0, 3.5, 3.0, 200, true);
+    /** Point-defence shot: barely climbs and burns harder. */
+    public static final Flight INTERCEPT = new Flight(Path.INTERCEPT, 3, 35, 30, 0.6, 7.5, 0, 0.010,
+            16.0, 4.5, 4.0, 140, true);
 
     private boolean interceptor;
 
@@ -33,17 +33,7 @@ public class Rim162MissileEntity extends VlsMissileEntity {
     }
 
     @Override
-    protected ParticleOptions trail() {
-        return ParticleTypes.SMOKE;
-    }
-
-    @Override
-    protected int trailCount() {
-        return 2;
-    }
-
-    @Override
     protected float effectScale() {
-        return 0.55f;
+        return 0.6f;
     }
 }

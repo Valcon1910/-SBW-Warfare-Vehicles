@@ -37,17 +37,21 @@ public final class ModKeys {
 
     @EventBusSubscriber(modid = WarfareVehicles.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
     public static final class Handler {
+        private static boolean wasFirstPerson;
+
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
-            // driver, helipad and boarding seats have no first-person view of their own
-            if (mc.player != null && mc.player.getVehicle() instanceof ZumwaltEntity ship
-                    && mc.options.getCameraType().isFirstPerson()) {
-                int seat = ship.getSeatIndex(mc.player);
-                if (seat == ZumwaltEntity.SEAT_DRIVER || seat == ZumwaltEntity.SEAT_SPAWNER
-                        || seat == ZumwaltEntity.SEAT_AUTOMOUNT) {
-                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                }
+            // driver, helipad and boarding seats have no first-person view of their own; the
+            // player's own choice comes back when they leave the seat
+            int seat = mc.player != null && mc.player.getVehicle() instanceof ZumwaltEntity ship ? ship.getSeatIndex(mc.player) : -1;
+            boolean outside = seat == ZumwaltEntity.SEAT_DRIVER || seat == ZumwaltEntity.SEAT_SPAWNER || seat == ZumwaltEntity.SEAT_AUTOMOUNT;
+            if (outside && mc.options.getCameraType().isFirstPerson()) {
+                wasFirstPerson = true;
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            } else if (!outside && wasFirstPerson) {
+                wasFirstPerson = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
             }
             while (STERN_DOOR.consumeClick()) {
                 if (mc.player != null && mc.player.getVehicle() instanceof ZumwaltEntity ship
