@@ -22,9 +22,11 @@ sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
 from paint import Grid, crisp, straight, vnoise  # noqa: E402
 from uv_atlas import SOLID  # noqa: E402
 
-HULL = np.array([40, 41, 43], float)            # matte near-black anechoic coating
-SAIL = np.array([46, 47, 50], float)            # the sail reads a shade lighter in the photos
-HATCH = np.array([47, 48, 51], float)           # smooth steel hatches (no tiles)
+HULL = np.array([46, 47, 49], float)            # matte near-black anechoic coating
+DOME = np.array([37, 38, 41], float)            # smooth GRP sonar dome
+FOUL = np.array([92, 47, 41], float)            # red-brown anti-fouling under the waterline
+SAIL = np.array([50, 51, 54], float)            # the sail reads a shade lighter in the photos
+HATCH = np.array([56, 57, 60], float)           # smooth steel hatches (no tiles)
 WAA = np.array([52, 54, 57], float)             # flat sonar array faces
 MAST = np.array([86, 89, 93], float)
 WHITE = np.array([206, 206, 200], float)
@@ -40,7 +42,7 @@ SOLID_RGBA = {
 AXIS_H = 0.0
 R_HULL = 5.18
 SAIL_TOP = 0.0
-TILE = 0.68                    # anechoic tile size along the boat (m): square with the tiles round it
+TILE = 1.0                     # anechoic tile size along the boat (m): square with the tiles round it
 
 
 def hash2(a, b, seed=0):
@@ -65,8 +67,10 @@ def hull_coords(g):
     return g.z, th * R_HULL
 
 
-RING = 24
-TILE_TH = 2 * math.pi / (2 * RING)        # two tiles across each hull facet
+RING = 32
+DOME_END = 6.1                 # aft edge of the bow dome
+WATERLINE = -0.15              # top of the anti-fouling paint (just under the surfaced waterline)
+TILE_TH = 2 * math.pi / RING              # a tile across each hull facet
 
 
 def tiles(g, base, keep=None, size=TILE, seed=0):
@@ -81,7 +85,7 @@ def tiles(g, base, keep=None, size=TILE, seed=0):
     col = np.broadcast_to(base, g.P.shape) * tone[..., None]
     col = col * (1 + 0.025 * (vnoise(g.P, 0.6, seed + 3) - 0.5))[..., None]
     seams = periodic(g, u, size, keep=keep) | periodic(g, th, TILE_TH, keep=keep)
-    col[seams] *= 0.72
+    col[seams] *= 0.86
     return col
 
 
@@ -93,7 +97,7 @@ def wall_tiles(g, base, size, seed=0):
     col = np.broadcast_to(base, g.P.shape) * tone[..., None]
     col = col * (1 + 0.025 * (vnoise(g.P, 0.6, seed + 3) - 0.5))[..., None]
     seams = periodic(g, u, size) | periodic(g, g.y, size)
-    col[seams] *= 0.72
+    col[seams] *= 0.86
     return col
 
 
@@ -116,9 +120,8 @@ def side_marks(g, col):
     v_wl = arc_at(0.0)
     for d in (7.4, 101.5):
         band = side & (av > arc_at(1.3)) & (av < v_wl + 3.0)
-        rail = band & (np.abs(u - (d - 0.32)) < 0.05)
-        q = (av - v_wl) / 0.3
-        rungs = band & (np.abs(u - d) < 0.32) & (np.abs(q - np.round(q)) * 0.3 < 0.05)
+        rail = straight(g, u, d - 0.32, band)
+        rungs = periodic(g, av - v_wl, 0.5, keep=band & (np.abs(u - d) < 0.32))
         col[rail | rungs] = WHITE
     return col
 
@@ -132,11 +135,48 @@ def safety_track(g, col):
     return col
 
 
+def finish(g, col):
+    """Paint boundaries and wear shared by everything on the hull: the smooth sonar dome, red
+    anti-fouling with a scummed, salt-streaked band at the waterline, and grime running aft."""
+    dome = g.z < DOME_END
+    if dome.any():
+        smooth = np.broadcast_to(DOME, g.P.shape) * (1 + 0.03 * (vnoise(g.P, 1.5, 21) - 0.5))[..., None]
+        col[dome] = smooth[dome]
+        col[straight(g, g.z, DOME_END)] = DOME * 0.7
+    # long soft streaks along the hull: water marks and scuffed coating
+    st = vnoise(g.P, (0.7, 0.5, 9.0), 31)
+    col *= (1 + 0.13 * (st - 0.5))[..., None]
+    low = g.y < WATERLINE
+    k = np.clip((WATERLINE - g.y) / 5.0, 0, 1)
+    red = np.broadcast_to(FOUL, g.P.shape) * (0.92 - 0.14 * k + 0.22 * (vnoise(g.P, (0.9, 0.6, 5.0), 33) - 0.5))[..., None]
+    seams = periodic(g, g.z, TILE, keep=low) | periodic(g, np.arctan2(g.x, g.y - AXIS_H), TILE_TH, keep=low)
+    red[seams] *= 0.92
+    col[low] = red[low]
+    # weed and salt at the waterline
+    f = np.clip(1 - np.abs(g.y - WATERLINE) / 0.45, 0, 1) * vnoise(g.P, (0.4, 0.3, 1.2), 35) * 0.45
+    col[...] = col * (1 - f[..., None]) + np.array([70, 72, 62]) * f[..., None]
+    return col
+
+
+def rescue_rings(g, col):
+    """Seats of the escape trunks: the ring a rescue vehicle mates to, worn white."""
+    if g.n[1] < 0.9:
+        return col
+    for d in ESCAPE:
+        r = np.hypot(g.z - d, g.x)
+        m = crisp(r, 1.05) & (vnoise(g.P, 0.3, 41) > 0.25)
+        col[m] = col[m] * 0.55 + WHITE * 0.45
+    return col
+
+
+ESCAPE = (35.65, 76.7)
+
+
 def hull(g):
-    col = tiles(g, HULL)
+    col = finish(g, tiles(g, HULL))
     col = side_marks(g, col)
     col = safety_track(g, col)
-    return col
+    return rescue_rings(g, col)
 
 
 def sail(g):
@@ -146,24 +186,45 @@ def sail(g):
     h = g.y - (AXIS_H + R_HULL)
     panel = side & (g.z > 22.8) & (g.z < 28.6) & (h > 1.4) & (h < 4.3)
     col[panel] = col[panel] * 1.08
+    col *= (1 + 0.12 * (vnoise(g.P, (0.6, 5.0, 0.6), 37) - 0.5))[..., None]      # rain and salt runs
+    # access doors: the bridge trunk door low on each side aft, and the mast doors in the roof
+    door = side & (g.z > 28.9) & (g.z < 29.7) & (h > 0.7) & (h < 2.3)
+    col[door & ((g.z < 28.9 + 1.1 / g.D) | (g.z > 29.7 - 1.1 / g.D) | (h < 0.7 + 1.1 / g.D) | (h > 2.3 - 1.1 / g.D))] *= 0.62
     edge = side & (straight(g, g.z, 22.8, (h > 1.4) & (h < 4.3)) | straight(g, g.z, 28.6, (h > 1.4) & (h < 4.3))
                    | straight(g, h, 1.4, (g.z > 22.8) & (g.z < 28.6)) | straight(g, h, 4.3, (g.z > 22.8) & (g.z < 28.6)))
     col[edge] *= 0.7
-    roof = g.n[1] > 0.9
-    col[roof] *= 0.9
+    if g.n[1] > 0.9:
+        col = col * 0.92
+        rim = 1.1 / g.D
+        for d0, d1, w0, w1 in ROOF_DOORS:
+            inside = (g.z > d0) & (g.z < d1) & (g.x > w0) & (g.x < w1)
+            line = inside & ((g.z < d0 + rim) | (g.z > d1 - rim) | (g.x < w0 + rim) | (g.x > w1 - rim))
+            col[inside] *= 0.94
+            col[line] *= 0.62
     return col
+
+
+ROOF_DOORS = [(22.0, 23.3, -0.75, 0.75)] + [(d, d + 0.75, w, w + 0.75) for d in (23.6, 24.45, 25.3, 26.15, 27.0, 27.85, 28.7)
+                                            for w in (-0.8, 0.05)]      # bridge clamshell, then the mast doors
 
 
 def hatch(g):
     col = np.broadcast_to(HATCH, g.P.shape) * (1 + 0.03 * (vnoise(g.P, 0.4, 5) - 0.5))[..., None]
     d = g.edge_distance()
     col[d < 0.03] *= 0.8
+    low = g.y < WATERLINE
+    if low.any():                                   # torpedo shutters and planes under the waterline
+        col[low] = (np.broadcast_to(FOUL, g.P.shape) * 0.9)[low]
     return col
 
 
 def waa(g):
     col = np.broadcast_to(WAA, g.P.shape) * (1 + 0.02 * (vnoise(g.P, 0.5, 9) - 0.5))[..., None]
+    # the array face: three staves wide panels behind a smooth cover
     d = g.edge_distance()
+    low = g.y < WATERLINE
+    col[low] = col[low] * 0.35 + FOUL * 0.55
+    col[periodic(g, g.z, 3.0)] *= 0.85
     col[d < 0.05] *= 0.75
     return col
 

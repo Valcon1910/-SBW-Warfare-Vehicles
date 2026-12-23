@@ -1,26 +1,36 @@
 #!/usr/bin/env python3
 """
-Generates the Zumwalt's missile models for SBW's Bedrock projectile renderer
-(models/bedrock/projectile/<id>.geo.json + textures/bedrock/projectile/<id>.png):
+Generates every missile, rocket, shell and torpedo model of the mod for SBW's Bedrock projectile
+renderer (models/bedrock/projectile/<id>.geo.json + textures/bedrock/projectile/<id>.png).
 
-  rim_162_missile   RIM-162 ESSM       white, slender, long strakes, small tail fins
-  rim_174_missile   RIM-174 SM-6       dark grey with a grey radome, strakes, finned Mk 72 booster
-  tomahawk_missile  BGM-109 Tomahawk   white, rounded nose, orange pop-out wings and tail fins
-  cps_missile       CPS (Dark Eagle)   two-stage booster with a black biconic glide body
-  mk48_torpedo      Mk 48 ADCAP        dark grey, blunt black seeker nose, cruciform fins, pump-jet shroud
+Dimensions are the real weapons' (metres), at the scale of the vehicle that fires them: ship and
+submarine weapons at 1:1.5 like the ships, helicopter weapons at 1:1 like the RAH-66.
 
-Sizes are game sizes, not to the ship's scale: the ESSM is a little smaller than SBW's Hydra
-rocket and the others grow from there. Model frame: px (16 per block), nose toward +z, centred
-on the body's mid-length. Every model has a "flare" bone at the tail that SBW draws with its
-exhaust flare texture (flame on the left half, glow disc top right); the torpedo has none.
+  rim_162_missile    RIM-162 ESSM          3.66 m, 0.254 m motor / 0.203 m forebody, long strakes, tail control
+  rim_174_missile    RIM-174 SM-6          6.55 m with its Mk 72 booster, 0.34 m, 1.57 m span
+  tomahawk_missile   BGM-109 Tomahawk      5.56 m + 0.69 m booster, 0.52 m, wings 2.67 m
+  cps_missile        CPS / C-HGB           10.1 m two-stage booster 0.88 m, finned cone glide body
+  vl_asroc_missile   RUM-139 VL-ASROC      4.9 m, 0.36 m: booster and its Mk 54 torpedo
+  mk54_torpedo       Mk 54                 2.71 m, 0.324 m
+  mk48_torpedo       Mk 48 ADCAP           5.79 m, 0.533 m, pump-jet, cruciform fins
+  hellfire_missile   AGM-114 Hellfire II   1.63 m, 0.178 m, 0.33 m span
+  stinger_missile    AIM-92 Stinger        1.52 m, 0.070 m
+  hydra_rocket       Hydra 70, M151        1.40 m, 0.070 m, wrap-around fins
+  aa_shell           12.7 cm / 46 cm shell
 
-Run:  python3 tools/missiles/build_missiles.py
+Model frame: px (16 per block), nose toward +z, centred on mid-length. Bones the renderers switch:
+"booster" (dropped at burn-out) and "wings" (folded until then); "flare" is SBW's exhaust flame.
+Texture (128 x 64): the top 48 rows are the body's skin unrolled (u along the length, tail at
+the left; v round it), below them one 8 x 8 cell per flat part.
+
+Run:  python3 tools/missiles/build_missiles.py [id ...]
 """
 import json
 import math
 import os
 import sys
 
+import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,252 +38,370 @@ sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
 from build_rah66 import Mesh  # noqa: E402
 
 ASSETS = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'warfare_vehicles'))
-TEX = 32
-CELL = 4
-COLOURS = {                      # one solid cell per material
-    "white": (226, 228, 224), "offwhite": (206, 208, 204), "orange": (232, 92, 34),
-    "black": (30, 31, 33), "dgrey": (58, 61, 66), "mgrey": (98, 102, 107),
-    "lgrey": (160, 164, 168), "radome": (196, 196, 186), "nozzle": (44, 41, 38),
-}
-CELLS = {name: (i % (TEX // CELL), i // (TEX // CELL)) for i, name in enumerate(COLOURS)}
+TW, TH, WRAP = 128, 64, 48
 SIDES = 12
+SHIP, AIR = 16 / 1.5, 16.0                       # px per metre
+
+WHITE, GREY, LGREY, DGREY = (222, 224, 221), (150, 154, 157), (184, 187, 188), (74, 77, 81)
+BLACK, STEEL, NOZZLE, ORANGE = (34, 35, 37), (120, 121, 122), (46, 43, 41), (214, 92, 38)
+YELLOW, BROWN, OLIVE, GREEN = (206, 172, 52), (116, 78, 46), (84, 88, 58), (52, 66, 54)
+GLASS, RADOME, RED = (58, 70, 84), (208, 206, 194), (168, 42, 36)
 
 
-class Part(Mesh):
-    """Mesh whose faces carry the UV of their material's solid cell."""
+class Missile:
+    """One weapon: metres in, px out; ``length`` spans z = -length/2 (tail) .. +length/2 (nose)."""
 
-    def mat(self, name):
-        cx, cy = CELLS[name]
-        self.uv = ((cx * CELL + CELL / 2) / TEX, (cy * CELL + CELL / 2) / TEX)
-        return self
+    def __init__(self, length, scale, base):
+        self.L, self.k = length, scale
+        rng = np.random.default_rng(7)
+        self.skin = np.ones((WRAP, TW, 3)) * np.array(base, float)
+        self.grain = 1 + 0.05 * (rng.random((WRAP, TW, 1)) - 0.5) + \
+            0.05 * (np.repeat(rng.random((1, TW, 1)), WRAP, 0) - 0.5)
+        self.cells = np.zeros((TH - WRAP, TW, 3))
+        self.names = {}
+        self.bones = {}
+
+    # ── skin painting (z in metres from the tail) ──
+    def px_z(self, z):
+        return int(round(z / self.L * TW))
+
+    def band(self, z0, z1, col, v0=0.0, v1=1.0):
+        a, b = self.px_z(z0), max(self.px_z(z0) + 1, self.px_z(z1))
+        self.skin[int(round(v0 * WRAP)):max(int(round(v0 * WRAP)) + 1, int(round(v1 * WRAP))), a:b] = col
+
+    def seam(self, *zs, k=0.72):
+        for z in zs:
+            x = min(TW - 1, self.px_z(z))
+            self.skin[:, x] *= k
+
+    def line(self, v, z0, z1, k=0.78):
+        self.skin[int(v * WRAP) % WRAP, self.px_z(z0):self.px_z(z1)] *= k
+
+    def bolts(self, z, every=4, k=0.6):
+        self.skin[::every, min(TW - 1, self.px_z(z))] *= k
+
+    def stencil(self, z0, z1, v, col, seed=1):
+        """A line of lettering too small to read: broken strokes, two texels high."""
+        rng = np.random.default_rng(seed)
+        y = int(v * WRAP)
+        for x in range(self.px_z(z0), self.px_z(z1)):
+            if rng.random() < 0.68:
+                self.skin[(y + rng.integers(0, 2)) % WRAP, x] = col
+
+    def cell(self, name, col, edge=0.75):
+        if name not in self.names:
+            i = len(self.names)
+            assert i < 32
+            x, y = (i % 16) * 8, (i // 16) * 8
+            self.names[name] = (x, y)
+            c = np.ones((8, 8, 3)) * np.array(col, float)
+            c[:, 7] *= edge                          # leading edge
+            c[:, 2] *= 0.88                          # hinge / spar line
+            c[0] *= 0.92
+            self.cells[y:y + 8, x:x + 8] = c
+        return self.names[name]
+
+    # ── geometry ──
+    def mesh(self, bone):
+        return self.bones.setdefault(bone, Mesh())
+
+    def z(self, m):
+        return (m - self.L / 2) * self.k
+
+    def quad(self, m, pts, uvs, out):
+        """A face with a UV per corner (texels), turned to look along ``out``."""
+        n = Mesh._normal(pts)
+        if sum(n[i] * out[i] for i in range(3)) < 0:
+            pts, uvs = pts[::-1], uvs[::-1]
+        keep = [i for i in range(len(pts)) if any(abs(a - b) > 1e-5 for a, b in zip(pts[i], pts[i - 1]))]
+        if len(keep) < 3:
+            return
+        ni = len(m.normals)
+        m.normals.append(Mesh._normal([pts[i] for i in keep]))
+        poly = []
+        for i in keep:
+            u, v = uvs[i]
+            m.uvs.append([round(u / TW, 6), round(1 - v / TH, 6)])
+            poly.append([m._pos(pts[i]), ni, len(m.uvs) - 1])
+        if len(poly) == 3:
+            poly.append(poly[2])
+        m.polys.append(poly)
+        m.mats.append("skin")
+
+    def lathe(self, profile, bone="root", sides=SIDES, x=0.0, y=0.0, close=(True, True), end_col=NOZZLE):
+        """Body of revolution through profile = [(z, r)] in metres, tail first, wearing the skin."""
+        m = self.mesh(bone)
+        n = sides
+
+        def pt(z, r, j):
+            a = 2 * math.pi * (j + 0.5) / n
+            return [x * self.k + r * self.k * math.cos(a), y * self.k + r * self.k * math.sin(a), self.z(z)]
+        for (z0, r0), (z1, r1) in zip(profile, profile[1:]):
+            u0, u1 = z0 / self.L * TW, z1 / self.L * TW
+            dz = max(z1 - z0, 1e-6)
+            for j in range(n):
+                v0, v1 = j / n * WRAP, (j + 1) / n * WRAP
+                a = 2 * math.pi * (j + 1) / n
+                out = [math.cos(a), math.sin(a), -(r1 - r0) / dz]
+                self.quad(m, [pt(z0, r0, j), pt(z0, r0, j + 1), pt(z1, r1, j + 1), pt(z1, r1, j)],
+                          [(u0, v0), (u0, v1), (u1, v1), (u1, v0)], out)
+        for idx, sign, on in ((0, -1, close[0]), (-1, 1, close[1])):
+            z, r = profile[idx]
+            if on and r > 0.005:
+                cx, cy = self.cell("end" if idx == 0 else "tip", end_col if idx == 0 else BLACK, 1.0)
+                ring = [pt(z, r, j) for j in range(n)]
+                uv = (cx + 4, WRAP + cy + 4)
+                for i in range((n - 1) // 2):
+                    self.quad(m, [ring[i], ring[i + 1], ring[n - 2 - i], ring[n - 1 - i]], [uv] * 4, [0, 0, sign])
+
+    def fin(self, name, col, root, tip, r_root, r_tip, angle, t, bone="root", y=0.0, sweep_t=0.5):
+        """Tapered fin: root chord (z0, z1) at radius r_root, tip chord at r_tip, thickness t at the root."""
+        m = self.mesh(bone)
+        cx, cy = self.cell(name, col)
+        cy += WRAP
+        ca, sa = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+
+        def p(z, r, s):
+            return [(r * ca - s * sa) * self.k, (r * sa + s * ca + y) * self.k, self.z(z)]
+        o = [(root[0], r_root, t / 2), (root[1], r_root, t / 2), (tip[1], r_tip, t / 2 * sweep_t), (tip[0], r_tip, t / 2 * sweep_t)]
+        uv = [(cx + .2, cy + 7.8), (cx + 7.8, cy + 7.8), (cx + 7.8, cy + .2), (cx + .2, cy + .2)]
+        for s in (1, -1):
+            self.quad(m, [p(z, r, s * h) for z, r, h in o], uv, [-s * sa, s * ca, 0])
+        c = [sum(p(z, r, 0)[i] for z, r, _ in o) / 4 for i in range(3)]
+        for i in (1, 2, 3):                                      # leading edge, tip, trailing edge
+            a, b = o[i], o[(i + 1) % 4]
+            q = [p(a[0], a[1], a[2]), p(b[0], b[1], b[2]), p(b[0], b[1], -b[2]), p(a[0], a[1], -a[2])]
+            mid = [sum(v[k] for v in q) / 4 - c[k] for k in range(3)]
+            self.quad(m, q, [(cx + 7.5, cy + 4)] * 4, mid)
+
+    def cross(self, name, col, root, tip, r_root, r_tip, t, n=4, phase=0, **kw):
+        for i in range(n):
+            self.fin(name, col, root, tip, r_root, r_tip, phase + 360 * i / n, t, **kw)
+
+    def box(self, name, col, x, y, z, bone="root"):
+        """Box between (x0, x1), (y0, y1), (z0, z1) metres."""
+        m = self.mesh(bone)
+        cx, cy = self.cell(name, col)
+        X, Y, Z = [a * self.k for a in x], [a * self.k for a in y], [self.z(a) for a in z]
+        uv = [(cx + .5, WRAP + cy + .5), (cx + 6.5, WRAP + cy + .5), (cx + 6.5, WRAP + cy + 7.5), (cx + .5, WRAP + cy + 7.5)]
+        for ax in range(3):
+            for s in (0, 1):
+                q = []
+                for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                    i = [a, b]
+                    i.insert(ax, s)
+                    q.append([X[i[0]], Y[i[1]], Z[i[2]]])
+                out = [0, 0, 0]
+                out[ax] = 1 if s else -1
+                self.quad(m, q, uv, out)
+
+    def flare(self, z, length, width):
+        """Exhaust flame at the tail: crossed quads and a glow disc on SBW's flare texture
+        (flame u 0..0.5, nozzle end v = 1; disc top right), seen from both sides."""
+        m = self.mesh("flare")
+        h, z0, z1 = width / 2 * self.k, self.z(z), self.z(z) - length * self.k
+        quads = [([[a * -h, b * -h, z0], [a * h, b * h, z0], [a * h, b * h, z1], [a * -h, b * -h, z1]],
+                  [(0, 1), (.5, 1), (.5, 0), (0, 0)]) for a, b in ((1, 0), (0, 1))]
+        d = h * 0.8
+        quads.append(([[-d, -d, z0 - .3], [d, -d, z0 - .3], [d, d, z0 - .3], [-d, d, z0 - .3]],
+                      [(.5, .5), (1, .5), (1, 0), (.5, 0)]))
+        for pts, uv in quads:
+            for s in (1, -1):
+                ni = len(m.normals)
+                m.normals.append(Mesh._normal(pts[::s]))
+                poly = []
+                for p, (u, v) in zip(pts[::s], uv[::s]):
+                    m.uvs.append([u, round(1 - v, 6)])
+                    poly.append([m._pos(p), ni, len(m.uvs) - 1])
+                m.polys.append(poly)
+                m.mats.append("flare")
+
+    # ── output ──
+    def write(self, name):
+        img = np.zeros((TH, TW, 4))
+        img[:WRAP, :, :3] = self.skin * self.grain
+        img[WRAP:, :, :3] = self.cells
+        img[..., 3] = 255
+        Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").save(
+            os.path.join(ASSETS, 'textures', 'bedrock', 'projectile', name + '.png'))
+        reach = max(abs(c) for b in self.bones.values() for p in b.positions for c in p)
+        order = ["root"] + sorted(b for b in self.bones if b not in ("root", "flare")) + (["flare"] if "flare" in self.bones else [])
+        geo = {"format_version": "1.12.0", "minecraft:geometry": [{
+            "description": {"identifier": f"geometry.{name}", "texture_width": TW, "texture_height": TH,
+                            "visible_bounds_width": round(reach / 8 + 1, 1), "visible_bounds_height": round(reach / 8 + 1, 1),
+                            "visible_bounds_offset": [0, 0, 0]},
+            "bones": [dict({"name": b, "pivot": [0, 0, 0], "poly_mesh": self.bones[b].to_json()},
+                           **({"parent": "root"} if b not in ("root",) else {})) for b in order]}]}
+        with open(os.path.join(ASSETS, 'models', 'bedrock', 'projectile', name + '.geo.json'), 'w') as f:
+            json.dump(geo, f, separators=(',', ':'))
+        print(f"{name}: {sum(len(b.polys) for b in self.bones.values())} polys, {self.L * self.k / 16:.2f} blocks, bones {order}")
 
 
-def ring(z, r, n=SIDES, phase=0.5):
-    return [[r * math.cos(2 * math.pi * (i + phase) / n), r * math.sin(2 * math.pi * (i + phase) / n), z]
-            for i in range(n)]
+def ogive(z0, z1, r, n=4, tip=0.0):
+    """Tangent-ogive nose from radius r at z0 to ``tip`` at z1."""
+    return [(z0 + (z1 - z0) * i / n, max(tip, r * math.cos(math.pi / 2 * (i / n) ** 1.45))) for i in range(1, n + 1)]
 
 
-def lathe(m, profile):
-    """Body of revolution along z. ``profile`` = [(z, r, material of the band from here to the
-    next point)], tail first; r = 0 at either end closes it to a point, else it is capped."""
-    rings = [ring(z, max(r, 1e-3)) for z, r, _ in profile]
-    for i in range(len(profile) - 1):
-        m.mat(profile[i][2])
-        a, b = rings[i], rings[i + 1]
-        zc = (profile[i][0] + profile[i + 1][0]) / 2
-        for j in range(SIDES):
-            k = (j + 1) % SIDES
-            m.face_from([0, 0, zc], a[j], a[k], b[k], b[j])
-    for idx, sign in ((0, -1), (-1, 1)):
-        z, r, mat = profile[idx]
-        if r > 1e-3:
-            m.mat(profile[0][2] if idx == 0 else profile[-2][2])
-            c = [0, 0, z]
-            for j in range(SIDES):
-                m.face(c, rings[idx][j], rings[idx][(j + 1) % SIDES], out=[0, 0, sign])
+def dome(z0, z1, r, n=4, flat=0.0):
+    return [(z0 + (z1 - z0) * math.sin(math.pi / 2 * i / n), flat + (r - flat) * math.cos(math.pi / 2 * i / n))
+            for i in range(1, n + 1)]
 
 
-def fin(m, mat, root0, root1, tip0, tip1, r_root, span, angle, t, y_off=0.0):
-    """Flat fin: root chord root0..root1 (z) on the body at radius r_root, tip chord tip0..tip1
-    ``span`` further out, rotated ``angle`` degrees about z, ``t`` thick."""
-    m.mat(mat)
-    ca, sa = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-
-    def p(z, r, side):                  # side: -1/+1 half-thickness offset
-        x, y = r, side * t / 2
-        return [x * ca - y * sa, x * sa + y * ca + y_off, z]
-    outline = [(root0, r_root), (root1, r_root), (tip1, r_root + span), (tip0, r_root + span)]
-    lo = [p(z, r, -1) for z, r in outline]
-    hi = [p(z, r, 1) for z, r in outline]
-    inside = [sum(q[k] for q in lo + hi) / 8 for k in range(3)]
-    m.face_from(inside, *lo)
-    m.face_from(inside, *hi)
-    for j in range(4):
-        k = (j + 1) % 4
-        m.face_from(inside, lo[j], lo[k], hi[k], hi[j])
-
-
-def band(m, mat, z0, z1, r, n=SIDES):
-    """A thin painted ring standing just proud of the body."""
-    lathe_part = [(z0, r, mat), (z1, r, mat)]
-    m.mat(mat)
-    a, b = ring(z0, r, n), ring(z1, r, n)
-    for j in range(n):
-        k = (j + 1) % n
-        m.face_from([0, 0, (z0 + z1) / 2], a[j], a[k], b[k], b[j])
-    return lathe_part
-
-
-def flare(z_tail, length, width):
-    """Exhaust flare at the tail: two crossed flame quads trailing back from the nozzle and a
-    glow disc, UV-mapped onto SBW's flare texture (flame: u 0-0.5, nozzle end at v = 1)."""
-    m = Mesh()
-    h = width / 2
-    z1 = z_tail - length
-    flame = [((0.0, 1.0), (0.5, 1.0), (0.5, 0.0), (0.0, 0.0))]
-    quads = []
-    for ax in ((1, 0), (0, 1)):                      # in the xz and yz planes
-        a = [ax[0] * -h, ax[1] * -h]
-        b = [ax[0] * h, ax[1] * h]
-        quads.append(([a + [z_tail], b + [z_tail], b + [z1], a + [z1]], flame[0]))
-    disc = [[-h * 0.8, -h * 0.8, z_tail - 0.3], [h * 0.8, -h * 0.8, z_tail - 0.3],
-            [h * 0.8, h * 0.8, z_tail - 0.3], [-h * 0.8, h * 0.8, z_tail - 0.3]]
-    quads.append((disc, ((0.5, 0.5), (1.0, 0.5), (1.0, 0.0), (0.5, 0.0))))
-    for pts, uv in quads:                            # both sides of every quad
-        for flip in (False, True):
-            ps = list(reversed(pts)) if flip else pts
-            us = list(reversed(uv)) if flip else uv
-            n_idx = len(m.normals)
-            m.normals.append(Mesh._normal(ps))
-            poly = []
-            for p, (u, v) in zip(ps, us):
-                m.uvs.append([u, round(1.0 - v, 6)])
-                poly.append([m._pos(p), n_idx, len(m.uvs) - 1])
-            m.polys.append(poly)
+# ── the weapons ───────────────────────────────────────────────────────────────
+def essm():
+    m = Missile(3.66, SHIP, LGREY)
+    m.band(0, .12, NOZZLE), m.band(3.02, 3.66, RADOME), m.band(1.86, 1.94, BROWN), m.band(2.36, 2.42, YELLOW)
+    m.seam(.42, 1.8, 2.0, 2.34, 2.7, 3.02), m.bolts(.44), m.bolts(2.02), m.line(.12, .5, 1.8), m.line(.62, .5, 1.8)
+    m.stencil(.8, 1.6, .3, BLACK), m.stencil(2.05, 2.3, .8, BLACK, 3)
+    m.lathe([(0, .09), (.05, .127), (1.92, .127), (2.06, .1015), (3.02, .1015)] + ogive(3.02, 3.66, .1015))
+    m.cross("strake", LGREY, (.62, 2.0), (.72, 1.9), .12, .20, .022, phase=45)
+    m.cross("tail", GREY, (.06, .40), (.06, .22), .12, .34, .034, phase=45)
+    m.flare(0, 2.0, .5)
     return m
 
 
-# ── the four missiles ──────────────────────────────────────────────────────────
-def essm():
-    m = Part()
-    L, R = 18.0, 0.9
-    z0 = -L / 2
-    lathe(m, [(z0, 0.55, "nozzle"), (z0 + 0.3, R, "white"), (L / 2 - 4.2, R, "white"),
-              (L / 2 - 1.6, 0.55, "radome"), (L / 2, 0.0, "radome")])
-    for a in (0, 90, 180, 270):
-        fin(m, "white", -3.2, 3.6, -2.4, 3.0, R * 0.9, 0.75, a, 0.14)                 # long strakes
-        fin(m, "offwhite", z0 + 0.4, z0 + 2.4, z0 + 0.4, z0 + 1.2, R * 0.9, 1.25, a, 0.16)   # tail fins
-    return m, flare(z0, 9.0, 3.2)
-
-
 def sm6():
-    m = Part()
-    L = 42.0
-    z0 = -L / 2
-    rb, rm = 1.7, 1.1                                 # Mk 72 booster / missile radii
-    zb = z0 + 12.0                                    # booster / missile joint
-    lathe(m, [(z0, 1.2, "nozzle"), (z0 + 0.5, rb, "dgrey"), (zb - 0.8, rb, "mgrey"), (zb, rb, "dgrey"),
-              (zb + 0.6, rm, "dgrey"), (L / 2 - 7.0, rm, "dgrey"), (L / 2 - 5.5, rm, "mgrey"),
-              (L / 2 - 2.0, 0.6, "lgrey"), (L / 2, 0.0, "lgrey")])
-    for a in (45, 135, 225, 315):
-        fin(m, "dgrey", z0 + 0.6, z0 + 4.2, z0 + 0.6, z0 + 2.6, rb * 0.95, 2.4, a, 0.22)   # booster fins
-        fin(m, "dgrey", zb + 0.8, zb + 3.6, zb + 0.8, zb + 2.2, rm * 0.95, 1.6, a, 0.18)   # control fins
-        fin(m, "dgrey", zb + 6.0, L / 2 - 8.0, zb + 7.0, L / 2 - 9.0, rm * 0.95, 0.55, a, 0.14)  # strakes
-    return m, flare(z0, 16.0, 6.0)
+    m = Missile(6.55, SHIP, WHITE)
+    m.band(0, .1, NOZZLE), m.band(.1, 1.72, GREY), m.band(1.72, 1.86, DGREY), m.band(5.75, 6.55, RADOME)
+    m.band(2.05, 2.13, BROWN), m.band(4.55, 4.63, YELLOW), m.band(6.42, 6.55, STEEL)
+    m.seam(.1, .5, 1.3, 1.72, 1.86, 2.5, 3.9, 4.5, 5.1, 5.75), m.bolts(1.74), m.bolts(1.84), m.bolts(5.12), m.bolts(.52)
+    m.line(.08, 1.9, 5.1), m.line(.58, 1.9, 5.1), m.stencil(2.7, 3.7, .33, BLACK), m.stencil(.6, 1.2, .3, BLACK, 5)
+    m.lathe([(0, .19), (.06, .267), (1.68, .267), (1.74, .235)], "booster", close=(True, True))
+    m.cross("bfin", GREY, (.08, .62), (.08, .40), .25, .62, .05, phase=45, bone="booster")
+    m.lathe([(1.74, .150), (1.80, .1715), (5.75, .1715)] + ogive(5.75, 6.55, .1715, 4, .012))
+    m.cross("tail", LGREY, (1.86, 2.34), (1.86, 2.16), .165, .55, .035, phase=45)
+    m.cross("dorsal", LGREY, (2.7, 4.5), (2.95, 4.4), .165, .31, .028, phase=45)
+    m.flare(0, 4.2, 1.1)
+    return m
 
 
 def tomahawk():
-    m = Part()
-    L, R = 48.0, 2.3
-    z0 = -L / 2
-    nose = [(L / 2 - 4.0 + 4.0 * math.sin(math.radians(a)), R * math.cos(math.radians(a)))
-            for a in (20, 40, 60, 75, 90)]
-    prof = [(z0, 1.1, "nozzle"), (z0 + 0.6, 1.5, "lgrey"), (z0 + 3.0, R, "white"),
-            (L / 2 - 12.0, R, "black"), (L / 2 - 11.0, R, "white"), (L / 2 - 9.5, R, "black"),
-            (L / 2 - 8.5, R, "white"), (L / 2 - 4.0, R, "white")]
-    prof += [(z, r, "white") for z, r in nose]
-    prof[-1] = (L / 2, 0.0, "white")
-    lathe(m, prof)
-    # pop-out wings (orange, as on the test rounds) slightly below the body centreline
-    for side in (1, -1):
-        fin(m, "orange", -3.0, 0.4, -2.2, 0.2, R * 0.9, 9.5, 0 if side > 0 else 180, 0.28, y_off=-0.8)
-    for a in (0, 90, 180, 270):                       # cruciform tail fins
-        fin(m, "orange", z0 + 0.8, z0 + 4.0, z0 + 0.4, z0 + 2.0, 1.6, 2.6, a, 0.24)
-    # engine inlet scoop under the belly
-    m.mat("lgrey")
-    lathe_inlet = [[-0.7, -R, -6.0], [0.7, -R, -6.0], [0.7, -R - 0.7, -3.0], [-0.7, -R - 0.7, -3.0]]
-    m.face(*lathe_inlet, out=[0, -1, 0])
-    m.face([-0.7, -R, -6.0], [-0.7, -R - 0.7, -3.0], [-0.7, -R, -3.0], out=[-1, 0, 0])
-    m.face([0.7, -R, -6.0], [0.7, -R - 0.7, -3.0], [0.7, -R, -3.0], out=[1, 0, 0])
-    m.mat("black")
-    m.face([-0.7, -R, -3.0], [0.7, -R, -3.0], [0.7, -R - 0.7, -3.0], [-0.7, -R - 0.7, -3.0], out=[0, 0, 1])
-    return m, flare(z0, 12.0, 4.0)
+    m = Missile(6.25, SHIP, LGREY)
+    b = .69                                              # booster length
+    m.band(0, .1, NOZZLE), m.band(.1, b, WHITE), m.band(b, .82, DGREY), m.band(1.95, 2.0, BLACK)
+    m.band(4.6, 4.66, YELLOW), m.band(5.72, 6.25, GREY)
+    m.seam(b, 1.5, 2.4, 3.3, 4.2, 5.1, 5.72), m.bolts(1.52, 3), m.bolts(5.12, 3), m.bolts(3.32, 3)
+    m.line(.25, .8, 5.7, .85), m.line(.75, .8, 5.7, .85), m.band(5.0, 5.3, BLACK, .70, .80)      # DSMAC window underneath
+    m.stencil(2.6, 3.2, .1, BLACK), m.stencil(4.3, 4.55, .4, RED, 4), m.stencil(3.5, 4.1, .6, BLACK, 6)
+    m.lathe([(0, .17), (.05, .255), (.60, .255), (b, .20)], "booster")
+    m.lathe([(b, .16), (.80, .19), (1.45, .26), (5.72, .26)] + dome(5.72, 6.25, .26, 4))
+    for a in (90, 180, 270, 0):
+        m.fin("tail", GREY, (.86, 1.34), (.82, 1.12), .19, .58, a, .04, bone="wings")
+    for a in (0, 180):
+        m.fin("wing", LGREY, (3.02, 3.46), (3.0, 3.30), .22, 1.335, a, .055, bone="wings", y=-.03)
+    m.box("inlet", DGREY, (-.13, .13), (-.40, -.24), (2.0, 2.62), "wings")
+    m.flare(0, 2.6, .8)
+    return m
 
 
 def cps():
-    m = Part()
-    L, R = 64.0, 2.8
-    z0 = -L / 2
-    zg = L / 2 - 18.0                                 # glide body base
-    lathe(m, [(z0, 1.8, "nozzle"), (z0 + 0.8, R, "offwhite"), (z0 + 20.0, R, "black"), (z0 + 21.0, R, "offwhite"),
-              (zg - 1.0, R, "mgrey"), (zg, R, "black"), (zg + 9.0, 1.6, "black"), (L / 2 - 0.6, 0.35, "black"),
-              (L / 2, 0.0, "black")])
-    for a in (45, 135, 225, 315):                     # small first-stage fins
-        fin(m, "mgrey", z0 + 1.0, z0 + 4.0, z0 + 0.6, z0 + 2.0, R * 0.95, 1.4, a, 0.24)
-    for a in (45, 135, 225, 315):                     # glide body flaps
-        fin(m, "black", zg + 0.2, zg + 3.0, zg + 0.2, zg + 1.2, R * 0.98, 0.9, a, 0.2)
-    return m, flare(z0, 20.0, 7.0)
+    m = Missile(10.1, SHIP, WHITE)
+    m.band(0, .15, NOZZLE), m.band(4.55, 4.85, BLACK), m.band(6.9, 7.1, BLACK), m.band(7.1, 10.1, (52, 52, 55))
+    m.band(9.3, 10.1, (38, 37, 38)), m.band(1.1, 1.2, DGREY), m.band(6.3, 6.4, YELLOW)
+    m.seam(.15, 1.1, 2.3, 3.4, 4.55, 4.85, 5.8, 6.9, 7.1, 8.3, 9.3), m.bolts(4.57, 3), m.bolts(4.83, 3), m.bolts(1.12, 3)
+    m.line(.0, .3, 6.9), m.line(.5, .3, 6.9), m.stencil(2.6, 3.3, .2, BLACK), m.stencil(5.0, 5.7, .7, BLACK, 8)
+    m.lathe([(0, .30), (.1, .44), (4.55, .44), (4.85, .44)], "booster", 16)
+    m.lathe([(4.85, .44), (6.9, .44), (7.1, .42)], "booster", 16, close=(False, True))
+    for a in (45, 135, 225, 315):
+        m.fin("grid", DGREY, (.1, .75), (.1, .55), .42, .80, a, .09, bone="booster", sweep_t=.8)
+    m.lathe([(7.1, .40), (8.3, .315), (9.3, .16), (9.85, .06), (10.1, .008)], "root", 16, end_col=DGREY)
+    for a in (45, 135, 225, 315):
+        m.fin("vane", (60, 60, 63), (7.12, 8.0), (7.12, 7.42), .36, .66, a, .05)
+    m.flare(0, 7.0, 1.9)
+    return m
+
+
+def asroc():
+    m = Missile(4.9, SHIP, WHITE)
+    m.band(0, .1, NOZZLE), m.band(2.05, 2.2, DGREY), m.band(4.2, 4.9, GREY), m.band(.7, .78, BROWN), m.band(3.7, 3.78, YELLOW)
+    m.seam(.1, .6, 1.4, 2.05, 2.2, 3.1, 4.2), m.bolts(2.07), m.bolts(2.18), m.line(.0, 2.2, 4.9), m.line(.5, 2.2, 4.9)
+    m.stencil(2.4, 3.0, .25, BLACK), m.stencil(1.0, 1.35, .75, BLACK, 2)
+    m.lathe([(0, .12), (.05, .179), (2.2, .179)], close=(True, False))
+    m.lathe([(2.2, .179), (4.2, .179)] + dome(4.2, 4.9, .179, 4), close=(False, True))
+    m.cross("tail", LGREY, (.08, .48), (.08, .32), .17, .42, .04, phase=45)
+    m.flare(0, 3.0, .8)
+    return m
+
+
+def torpedo(length, r, base, shroud, nose_col, bands, scale=SHIP):
+    m = Missile(length, scale, base)
+    f = length
+    m.band(f - r * 2.2, f, nose_col), m.seam(f - r * 2.2, f * .22, f * .40, f * .58, f * .74, f * .86)
+    for z, w, c in bands:
+        m.band(z, z + w, c)
+    m.bolts(f * .22 + .02, 3), m.bolts(f * .58 + .02, 3), m.bolts(f * .86 + .02, 3)
+    m.band(f * .47, f * .50, BLACK, .46, .54), m.line(.25, f * .22, f * .85, .86)      # guidance hatch
+    m.stencil(f * .60, f * .72, .2, WHITE), m.stencil(f * .26, f * .36, .7, WHITE, 5)
+    m.lathe([(.02, r * .22), (shroud * .9, r * .5), (f * .13, r * .72), (f * .2, r), (f - r * 1.2, r)]
+            + dome(f - r * 1.2, f, r, 4, r * .45), end_col=BLACK)
+    # pump-jet: control fins into an open duct round the tail cone
+    m.cross("fin", DGREY, (shroud * .55, f * .165), (shroud * .55, f * .13), r * .45, r * 1.06, .05, phase=45)
+    duct = [(shroud * .1, r * .72), (shroud * .35, r * .84), (shroud, r * .82)]
+    m.lathe(duct, close=(False, False))
+    root = m.mesh("root")
+    n0 = len(root.polys)
+    m.lathe([(z, q * .97) for z, q in duct], close=(False, False))          # the duct's inside
+    for i in range(n0, len(root.polys)):
+        root.polys[i] = root.polys[i][::-1]
+        ni = root.polys[i][0][1]
+        root.normals[ni] = [-c for c in root.normals[ni]]
+    return m
 
 
 def mk48():
-    m = Part()
-    L, R = 34.0, 1.7
-    z0 = -L / 2
-    nose = [(L / 2 - 2.2 + 2.2 * math.sin(math.radians(a)), R * (0.35 + 0.65 * math.cos(math.radians(a))))
-            for a in (25, 50, 70, 90)]
-    prof = [(z0, 0.35, "nozzle"), (z0 + 0.4, 0.7, "dgrey"), (z0 + 3.4, 1.25, "dgrey"), (z0 + 6.0, R, "mgrey"),
-            (z0 + 6.4, R, "dgrey"), (L / 2 - 9.0, R, "mgrey"), (L / 2 - 8.6, R, "dgrey"),
-            (L / 2 - 2.2, R, "black")]
-    prof += [(z, r, "black") for z, r in nose]
-    prof[-1] = (L / 2, 0.0, "black")
-    lathe(m, prof)
-    for a in (45, 135, 225, 315):                     # cruciform control fins inside the shroud
-        fin(m, "dgrey", z0 + 0.8, z0 + 3.0, z0 + 0.8, z0 + 2.4, 0.8, 0.9, a, 0.16)
-    # pump-jet shroud: a short duct round the tail, open at both ends
-    m.mat("nozzle")
-    ro, ri = 1.75, 1.6
-    for zA, zB, r in ((z0 + 0.6, z0 + 2.6, ro), (z0 + 2.6, z0 + 0.6, ri)):
-        a, b = ring(zA, r), ring(zB, r)
-        for j in range(SIDES):
-            k = (j + 1) % SIDES
-            mid = [0, 0, (zA + zB) / 2]
-            if r == ro:
-                m.face_from(mid, a[j], a[k], b[k], b[j])
-            else:                                     # inner wall faces the axis
-                m.face(a[j], a[k], b[k], b[j], out=[-(a[j][0] + a[k][0]), -(a[j][1] + a[k][1]), 0])
-    for z, sign in ((z0 + 0.6, -1), (z0 + 2.6, 1)):    # duct lips
-        a, b = ring(z, ro), ring(z, ri)
-        for j in range(SIDES):
-            k = (j + 1) % SIDES
-            m.face(a[j], a[k], b[k], b[j], out=[0, 0, sign])
-    return m, None
+    return torpedo(5.79, .2665, GREEN, .34, BLACK, [(4.55, .10, YELLOW), (2.35, .06, BROWN)])
+
+
+def mk54():
+    return torpedo(2.71, .162, GREY, .20, DGREY, [(2.02, .06, YELLOW)])
+
+
+def hellfire():
+    m = Missile(1.63, AIR, (58, 62, 60))
+    m.band(0, .03, NOZZLE), m.band(.50, .53, BROWN), m.band(1.12, 1.15, YELLOW), m.band(1.44, 1.63, GLASS)
+    m.band(1.40, 1.44, STEEL)
+    m.seam(.17, .62, .98, 1.27, 1.40), m.bolts(.64), m.bolts(1.0), m.bolts(1.29), m.line(0, .2, 1.25), m.line(.5, .2, 1.25)
+    m.stencil(.66, .95, .25, YELLOW), m.stencil(.24, .46, .75, WHITE, 3)
+    m.lathe([(0, .06), (.02, .089), (1.36, .089), (1.44, .080)] + dome(1.44, 1.63, .080, 3))
+    m.cross("fin", (64, 68, 66), (.03, .34), (.03, .17), .085, .165, .016, phase=45)
+    m.cross("canard", (64, 68, 66), (1.13, 1.25), (1.13, 1.19), .085, .13, .012, phase=45)
+    m.flare(0, 1.1, .30)
+    return m
+
+
+def stinger():
+    m = Missile(1.52, AIR, (92, 98, 78))
+    m.band(0, .02, NOZZLE), m.band(1.44, 1.52, GLASS), m.band(.95, .97, YELLOW), m.band(.30, .32, BROWN), m.band(1.22, 1.44, DGREY)
+    m.seam(.1, .62, 1.0, 1.22), m.stencil(.66, .9, .25, BLACK)
+    m.lathe([(0, .028), (.01, .035), (1.38, .035), (1.44, .030)] + dome(1.44, 1.52, .030, 2), sides=8)
+    m.cross("fin", DGREY, (.01, .10), (.0, .06), .032, .095, .006, phase=45)
+    m.cross("canard", DGREY, (1.27, 1.32), (1.27, 1.30), .032, .075, .005, phase=45)
+    m.flare(0, .7, .16)
+    return m
+
+
+def hydra():
+    m = Missile(1.40, AIR, (72, 78, 58))
+    m.band(0, .02, NOZZLE), m.band(0, 1.0, LGREY), m.band(0, .04, NOZZLE), m.band(1.05, 1.07, YELLOW), m.band(1.33, 1.40, STEEL)
+    m.seam(.12, 1.0, 1.33), m.stencil(.3, .8, .25, BLACK), m.stencil(1.1, 1.25, .5, YELLOW, 2)
+    m.lathe([(0, .026), (.01, .033), (1.0, .033), (1.06, .035), (1.24, .034), (1.33, .022), (1.38, .014), (1.40, .008)], sides=8)
+    for i in range(3):                                      # Mk 66 wrap-around fins
+        m.fin("fin", STEEL, (.02, .10), (.0, .07), .030, .093, 90 + 120 * i, .006)
+    m.flare(0, .75, .16)
+    return m
+
+
+def shell():
+    m = Missile(.92, AIR, (78, 82, 74))
+    m.band(.14, .19, (176, 118, 62)), m.band(.52, .56, RED), m.band(.80, .92, STEEL), m.seam(.80, .5)
+    m.lathe([(0, .055), (.10, .0675), (.48, .0675)] + ogive(.48, .92, .0675, 4, .01), sides=10, end_col=DGREY)
+    return m
 
 
 MISSILES = {"rim_162_missile": essm, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "cps_missile": cps,
-            "mk48_torpedo": mk48}
-
-
-def build_one(name, fn):
-    body, fl = fn()
-    for mesh in (body, fl):
-        if mesh is not None:
-            mesh.mats = ["solid"] * len(mesh.polys)
-    xs = [abs(p[0]) for p in body.positions] + [abs(p[1]) for p in body.positions]
-    zs = [abs(p[2]) for p in body.positions]
-    geo = {"format_version": "1.12.0", "minecraft:geometry": [{
-        "description": {"identifier": f"geometry.{name}", "texture_width": TEX, "texture_height": TEX,
-                        "visible_bounds_width": round(2 * max(max(xs), max(zs)) / 16 + 2, 1),
-                        "visible_bounds_height": round(2 * max(xs) / 16 + 2, 1),
-                        "visible_bounds_offset": [0, 0, 0]},
-        "bones": [{"name": "root", "pivot": [0, 0, 0], "poly_mesh": body.to_json()}]
-                 + ([{"name": "flare", "pivot": [0, 0, 0], "poly_mesh": fl.to_json()}] if fl is not None else [])}]}
-    out = os.path.join(ASSETS, 'models', 'bedrock', 'projectile', f'{name}.geo.json')
-    with open(out, 'w') as f:
-        json.dump(geo, f, separators=(',', ':'))
-    print(f"wrote {os.path.relpath(out)}: {len(body.polys)} polys, {max(zs) * 2 / 16:.2f} blocks long")
-
-
-def build_texture():
-    img = Image.new("RGBA", (TEX, TEX), (0, 0, 0, 0))
-    for name, (cx, cy) in CELLS.items():
-        for y in range(cy * CELL, cy * CELL + CELL):
-            for x in range(cx * CELL, cx * CELL + CELL):
-                img.putpixel((x, y), COLOURS[name] + (255,))
-    for name in MISSILES:
-        img.save(os.path.join(ASSETS, 'textures', 'bedrock', 'projectile', f'{name}.png'))
-
+            "vl_asroc_missile": asroc, "mk54_torpedo": mk54, "mk48_torpedo": mk48, "hellfire_missile": hellfire,
+            "stinger_missile": stinger, "hydra_rocket": hydra, "aa_shell": shell}
 
 if __name__ == '__main__':
-    for n, f in MISSILES.items():
-        build_one(n, f)
-    build_texture()
+    for n in sys.argv[1:] or MISSILES:
+        MISSILES[n]().write(n)
