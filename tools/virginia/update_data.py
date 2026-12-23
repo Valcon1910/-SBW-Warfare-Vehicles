@@ -102,7 +102,7 @@ def weapons():
             "Projectile": "warfare_vehicles:mk48_torpedo",
             "Name": "weapon.warfare_vehicles.mk48_torpedo",
             # 295 kg of explosive under the keel breaks a ship's back: a salvo of four sinks a destroyer
-            "Damage": 600, "ExplosionDamage": 1800, "ExplosionRadius": 9,
+            "Damage": 600, "ExplosionDamage": 2150, "ExplosionRadius": 9,
             "Velocity": 0.4, "RPM": 60, "ProjectileLife": 1400, "DefaultZoom": 1.4,
             "SeekWeaponInfo": {"SeekDirection": "ClientCamera", "SeekRange": 260, "SeekAngle": 30,
                                "SeekTime": 30, "OnlyLockEntity": True, "MinTargetSize": 0.9},

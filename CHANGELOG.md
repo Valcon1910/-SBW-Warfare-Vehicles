@@ -30,6 +30,38 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Seat 2: 12 Tomahawks from the vertical launch tubes, fired even while submerged: the hatch opens, the missile rises through the water in a trail of bubbles and its motor lights as it breaks the surface.
   - New ammunition: the Mk 48 ADCAP torpedo, crafted from a seeker, high-energy explosives, TNT, a missile engine and steel ingots.
 
+### Missiles, torpedoes and explosions
+- All missiles, rockets, shells and torpedoes have new models at true scale, with their real boosters, folding fins, wings and markings.
+- They fly like the real ones:
+  - Tomahawks climb out on a booster, spread their wings, cruise low over the sea or ground and dive onto the target.
+  - Conventional Prompt Strike lofts high and comes down at very high speed.
+  - ESSM and SM-6 lead their target, burn their motor out and coast, and burst beside aircraft and missiles.
+  - Mk 48 torpedoes search at the end of their run, come around again after a miss, and sink when the fuel runs out. They hit much harder: a salvo of four is meant to sink a destroyer.
+  - The RAH-66 fires its own Hellfires and Stingers.
+- New smoke trails, launch clouds and motor flames. Explosions differ on the ground, on a hull, in the air, on the water and under water, and distant ones are heard late.
+- Blast damage to ships is measured from the hull instead of from the middle of the ship.
+
+### Virginia (realism)
+- New model after the real Block I boat, with fewer polygons than before.
+- Dives slowly when stopped and faster under way, as the planes start to bite. The bow planes slide in when they aren't needed.
+- Below 60% health the damaged hull limits how deep it can go.
+- Hidden from radar and seekers once deeper than its masts reach.
+- Tomahawks can't be launched from deeper than 45 m on the gauge.
+- New passive sonar scope (top left) and a torpedo sight.
+
+### Model detail
+- Zumwalt: draft marks, side doors, antenna tiles and salt at the waterline. Yamato: rust and salt streaks. Jet ski: hull number, storage lid, air vents and grip pads. No parts were added.
+
+### Fixes
+- Clicks, crosshairs and arrows no longer stop at the empty space around a ship.
+- Ships cost the server much less to move.
+- Radar screens are no longer mirrored left to right.
+- The Zumwalt's missile defence no longer shoots at torpedoes under water.
+- Ground vehicles can reverse off the helipad.
+- Stealth Mode and the stern door keep their state when the world is reloaded.
+- The camera returns to normal after leaving a Zumwalt seat.
+- A Virginia dropped into the water no longer sinks far below its ordered depth first.
+
 ### Zumwalt
 - Stealth Mode: the driver (seat 1) presses the flare key to hide the ship for 60 s. Seekers and radars can't find or lock onto it, missiles already chasing it lose track, and it disappears from other ships' and helicopters' radar screens. It recharges for 400 s afterwards; the driver's HUD shows READY, ACTIVE or RELOADING with a countdown.
 - Boarding: right-click anywhere on the hull to board the ship; right-click a vehicle parked on the deck to board that vehicle instead.

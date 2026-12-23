@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(value = ProjectileUtil.class, remap = false)
 public abstract class ProjectileUtilMixin {
 
-    @Redirect(method = "getEntityHitResult*", require = 0,
+    @Redirect(method = "getEntityHitResult*", require = 2,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getBoundingBox()Lnet/minecraft/world/phys/AABB;"))
     private static AABB warfare_vehicles$shipBox(Entity e) {
         return e instanceof WarshipEntity ? new AABB(e.position(), e.position()) : e.getBoundingBox();

@@ -221,7 +221,9 @@ public class VirginiaEntity extends WarshipEntity {
         double rate = BALLAST_RATE + PLANES_RATE * Math.min(1, Math.abs(speed) / SUBMERGED.maxAhead());
         double now = this.getDeltaMovement().y;
         double want = Mth.clamp((submerged - getOrderedDepth()) * 0.03, -rate, rate);
-        double next = Mth.approach((float) now, (float) want, VERTICAL_ACCEL);
+        // faster than it could ever sink by itself (dropped in, or its water loaded late): caught at once
+        double drop = Math.max(0, Math.abs(now) - rate);
+        double next = Mth.approach((float) now, (float) want, VERTICAL_ACCEL + (float) drop * 0.5f);
         return (next + GRAVITY) / 0.7 - now;                         // undoes the hull's damping and gravity (WarshipEntity.travel)
     }
 
