@@ -19,13 +19,13 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
-from paint import Grid, straight, vnoise  # noqa: E402
+from paint import Grid, relief, straight, vnoise  # noqa: E402
 from uv_atlas import SOLID  # noqa: E402
 
 KURE = np.array([108, 112, 116], float)         # Kure arsenal grey
 KURE_DARK = np.array([88, 92, 96], float)
 STEEL_DECK = np.array([96, 100, 104], float)
-HINOKI = np.array([200, 184, 146], float)        # pale hinoki planking
+HINOKI = np.array([192, 162, 114], float)        # oiled hinoki planking (1/10 model, Kure)
 LINO = np.array([132, 74, 58], float)            # red-brown linoleum strips (aircraft deck)
 RAIL = np.array([46, 48, 50], float)
 DARK = np.array([36, 38, 40], float)
@@ -36,7 +36,7 @@ SOLID_RGBA = {
     "red": (128, 48, 42, 255), "metal": (66, 69, 72, 255), "bronze": (176, 142, 78, 255),
     "canvas": (176, 160, 116, 255), "gold": (214, 172, 58, 255), "dark": (34, 36, 38, 255),
     "gun": (86, 90, 94, 255), "green": (52, 78, 52, 255), "paint": (108, 112, 116, 255),
-    "wood": (200, 184, 146, 255), "tub": (104, 108, 112, 255), "steel": (96, 100, 104, 255), "glass": (40, 48, 56, 255),
+    "wood": (192, 162, 114, 255), "tub": (104, 108, 112, 255), "steel": (96, 100, 104, 255), "glass": (40, 48, 56, 255),
 }
 
 
@@ -78,7 +78,10 @@ def hull(g):
     col[lines] *= 0.9
     # portholes: forward and aft of the armoured citadel; square scuttles along the upper side
     keep = side & (((z > 14) & (z < 70)) | ((z > 205) & (z < 258)))
+    col[dots(g, z, y, 0.0, 3.2, 3.2, 0.32, keep)] *= 1.14       # brass-rimmed scuttles
     col[dots(g, z, y, 0.0, 3.2, 3.2, 0.2, keep)] = PORT
+    col[side & (np.abs(y - 3.62) < 0.05) & (np.abs(z - np.round(z / 3.2) * 3.2) < 0.25) & keep] *= 0.72   # rain eyebrows
+    fittings(g, col, side)
     sq = side & (np.abs(y - 4.4) < 0.18) & (np.abs(((z - 1.5) / 6.0) - np.round((z - 1.5) / 6.0)) * 6.0 < 0.18)
     col[sq & (z > 10) & (z < 255)] = PORT
     # recessed panel aft on each side (drawn as a rounded box under the aircraft deck)
@@ -92,6 +95,36 @@ def hull(g):
         m = side & (np.abs(z - d) < 0.15) & (y > 0.2) & (y < 2.8) & (periodic(y, 0.6, 0.0, g) | (np.abs(((y / 0.6) % 1) - 0.25) < 0.2))
         col[m] = (205, 205, 200)
     return weathered(g, col, side)
+
+
+def raised(g, col, m, k=0.17):
+    """A raised strip or pipe: lit where ``m`` is, with its shadow on the texel beside it."""
+    shadow = (np.roll(m, 1, axis=0) | np.roll(m, 1, axis=1)) & ~m
+    col[shadow] *= 1 - k
+    col[m] *= 1 + k
+
+
+def fittings(g, col, side):
+    """What clutters the real ship's side (1/10 model at Kure): the degaussing cable along the
+    upper hull with its clips, overboard pipes down to the waterline, the upper edge of the
+    armour belt, boat-boom and accommodation-ladder gear."""
+    y, z = g.y, g.z
+    run = (z > 16) & (z < 250) & side
+    raised(g, col, run & (np.abs(y - 4.9) < 0.07))
+    raised(g, col, run & (np.abs(y - 5.12) < 0.05))
+    col[run & (np.abs(y - 5.0) < 0.2) & (np.abs(z - np.round(z / 2.1) * 2.1) < 0.06)] *= 0.72
+    k = np.round((z - 9.0) / 13.7)
+    pipe = side & (np.abs(z - 9.0 - k * 13.7) < 0.10) & (y > 0.5) & (y < 4.6) & (z > 60) & (z < 215)
+    raised(g, col, pipe)
+    belt = side & (z > 72) & (z < 205)
+    raised(g, col, belt & (np.abs(y - 1.75) < 0.06), 0.12)
+    col[belt & (y < 1.75) & (np.abs(z - np.round(z / 5.9) * 5.9) < 0.05)] *= 0.84     # armour plate butts
+    for d in (100.0, 170.0):                             # boat booms stowed along the side
+        raised(g, col, side & (np.abs(y - 3.75) < 0.11) & (np.abs(z - d) < 6.5), 0.2)
+    for d in (84.0, 152.0, 196.0):                       # entry ports
+        door = side & (np.abs(z - d) < 0.55) & (y > 2.3) & (y < 4.2)
+        col[door] *= 0.9
+        col[door & ((np.abs(np.abs(z - d) - 0.5) < 0.06) | (y < 2.4) | (y > 4.1))] *= 0.72
 
 
 RUST = np.array([112.0, 66.0, 42.0])
@@ -127,7 +160,15 @@ def wood(g):
     col = col * (1 + 0.02 * (vnoise(g.P, 0.8, 6) - 0.5))[..., None]
     seams = periodic(x, 0.25, 0.0, g)
     butt = np.abs(((z + plank * 1.7) / 6.0) - np.round((z + plank * 1.7) / 6.0)) * 6.0 < 0.06
-    col[seams | butt] *= 0.82
+    col[seams | butt] *= 0.88              # soft: thin dark seams shimmer at a distance
+    # scrubbed lanes and damp patches, caulked margin plank round every fitting
+    col *= (1 - 0.10 * np.clip((vnoise(g.P, (2.2, 1.0, 7.0), 15) - 0.6) * 4, 0, 1))[..., None]
+    e = g.edge_distance()
+    col[e < 0.4] *= 0.90
+    col[np.abs(e - 0.4) * g.D < 0.5] *= 0.74
+    k = np.round(z / 4.2)
+    vent = (np.abs(z - k * 4.2) < 0.10) & (np.abs(np.abs(x) - 5.0) < 0.10)
+    col[vent] *= 0.5                                     # deck prisms
     return col
 
 
@@ -176,6 +217,9 @@ def steel_deck(g):
     col *= (1 - 0.08 * np.clip((wear - 0.55) * 4, 0, 1))[..., None]
     lane = np.abs(x) < 1.6
     col[lane] *= 1.06
+    e = g.edge_distance()
+    col[e < 0.35] *= 0.86                                # waterway along the deck edge
+    col[np.abs(e - 0.35) * g.D < 0.5] *= 0.8
     return col
 
 
@@ -204,6 +248,7 @@ def superstructure(g, doors=False):
         col[door] = col[door] * 0.7
         frame = wall & (y > h0) & (y < h0 + 2.0) & (np.abs(np.abs(along - (2.0 + k * 9.0)) - 0.5) < 0.06)
         col[frame] *= 0.6
+    wall_fittings(g, col, wall, along)
     # bridge windows on the tower (bands measured on the profile)
     tower = (z > 124.5) & (z < 141.0) & (y > 17.0)
     # light frame round each window band, dark glass panes with mullions
@@ -225,14 +270,65 @@ def superstructure(g, doors=False):
     soot = np.clip((y - 25.0) / 5.0, 0, 1) * funnel
     col *= (1 - 0.45 * soot)[..., None]
     # funnel cap: plain black
-    col[(g.n[1] > 0.3) & (y > 27.0) & (z > 143) & (z < 166) & (np.abs(x) < 7.5)] = (22, 22, 24)
+    cap = (g.n[1] > 0.3) & (y > 27.0) & (z > 143) & (z < 166) & (np.abs(x) < 7.5)
+    ring = funnel & wall & ((np.abs(y - 24.2) < 0.08) | (np.abs(y - 27.2) < 0.08))
+    raised(g, col, ring)                                 # jackstays round the funnel casing
+    steam = funnel & wall & (np.abs(along - np.round(along / 2.6) * 2.6) < 0.11)
+    raised(g, col, steam, 0.14)                          # steam pipes up the casing
+    col = relief(g, col, lift=0.13, foot=1.4)
+    col[cap] = (22, 22, 24)
     return col
+
+
+def wall_fittings(g, col, wall, along):
+    """Lockers, ladders, cable trunks and vent grilles on the larger superstructure walls: each
+    straight, laid out by a hash of its bay so no two bays match."""
+    if not wall.any():
+        return
+    y, D = g.y, g.D
+    y0, y1 = float(y.min()), float(y.max())
+    width = float(along.max() - along.min())
+    if y1 - y0 < 1.9 or width < 2.6:
+        return
+    e = g.edge_distance() > 0.3
+    bay = 3.4
+    k = np.floor(along / bay)
+    f = along - k * bay
+    r = hash2(k, np.round(y0 * 2), 51)
+    h = y - y0
+    ladder = wall & e & (r < 0.28) & (np.abs(f - 1.0) < 0.27)
+    rung = (np.floor(h * D) % 3 == 0)
+    col[ladder & (rung | (np.abs(f - 1.0) > 0.18))] *= 1.20
+    col[ladder & ~rung & (np.abs(f - 1.0) <= 0.18)] *= 0.86
+    door = wall & e & (r >= 0.28) & (r < 0.52) & (np.abs(f - 1.6) < 0.46) & (h > 0.35) & (h < 2.15)
+    rim = door & ((np.abs(f - 1.6) > 0.36) | (h < 0.45) | (h > 2.05))
+    col[door] *= 0.86
+    col[rim] *= 0.76
+    col[door & (np.abs(f - 1.9) < 0.06) & (np.abs(h - 1.2) < 0.12)] *= 1.6            # dog lever
+    grille = wall & e & (r >= 0.52) & (r < 0.72) & (np.abs(f - 1.7) < 0.55) & (h > 0.9) & (h < 1.7)
+    col[grille] *= np.where(np.floor(h * D) % 2 == 0, 0.62, 0.98)[grille][:, None]
+    raised(g, col, wall & e & (r >= 0.72) & (np.abs(f - 0.8) < 0.07))                  # cable trunk
 
 
 def turret(g):
     col = finish(g, KURE)
     col, wall, along = walls_and_roofs(g, col, 21)
-    return col
+    e = g.edge_distance()
+    big = float(e.max()) > 1.2
+    if g.n[1] > 0.6 and big:                             # roof: bolted armour plates, hatches
+        ring = np.abs(e - 0.35) * g.D < 0.5
+        col[ring & ((g.ix + g.iy) % 4 == 0)] *= 0.62
+        cx, cz = float(g.x[e == e.max()].mean()), float(g.z[e == e.max()].mean())
+        for dx, dz in ((-1.6, 0.0), (1.6, 0.0)):
+            q = np.hypot(g.x - cx - dx, g.z - cz - dz)
+            col[q < 0.5] *= 1.08
+            col[np.abs(q - 0.5) * g.D < 0.6] *= 0.62
+    elif wall.any() and big:                             # sides: ladder and rows of bolts
+        mid = float(along[e == e.max()].mean())
+        lad = np.abs(along - mid) < 0.27
+        col[lad & (np.floor(g.y * g.D) % 3 == 0) & (e > 0.2)] *= 1.22
+        col[(np.abs(e - 0.3) * g.D < 0.5) & ((g.ix + g.iy) % 4 == 0)] *= 0.66
+    return relief(g, col, lift=0.13, foot=0.9)
 
 
 GUNMETAL = np.array([66.0, 69.0, 72.0])
@@ -251,7 +347,7 @@ def barrel(g, along_axis):
 
 
 def plain(g):
-    return finish(g, KURE)
+    return relief(g, finish(g, KURE), lift=0.12, foot=0.8)
 
 
 def dark_grey(g):

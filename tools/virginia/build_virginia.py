@@ -851,7 +851,7 @@ def build_mast(d, w, height, kind, raised):
 
 # ══ Texture ═════════════════════════════════════════════════════════════════════
 TEX_W = TEX_H = 2048
-TEXELS_PER_M = 16.0            # 24 texels per block at 1:1.5
+TEXELS_PER_M = 21.3            # 32 texels per block at 1:1.5
 PAINTED = {"hull", "sail", "hatch", "mast", "waa"}
 MATERIALS = (  # (bone name prefix, material); first match wins
     ("sail", "sail"), ("hull_waa", "waa"), ("vls_tubes", "dark"), ("torpedoTubes", "dark"),

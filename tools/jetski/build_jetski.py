@@ -36,7 +36,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
 from build_rah66 import Mesh  # noqa: E402  (shared flat-shaded poly_mesh builder)
 import uv_atlas as ua  # noqa: E402
-from paint import Grid, vnoise  # noqa: E402
+from paint import Grid, relief, vnoise  # noqa: E402
 
 ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'warfare_vehicles')
 GEO_OUT = os.path.join(ASSETS, 'models', 'bedrock', 'vehicle', 'jetski.geo.json')
@@ -45,8 +45,8 @@ BBMODEL_OUT = os.path.join(HERE, 'jetski.bbmodel')
 
 PX = 16.0
 L = 2.8                       # hull length (bow tip to transom), blocks
-TEX = 512
-DENSITY = 40.0                # texels per block on painted surfaces
+TEX = 1024
+DENSITY = 80.0                # texels per block on painted surfaces
 WATERLINE = 0.35              # draft: height of the waterline above the hull bottom (blocks)
 # SBW's boat physics floats this entity with its origin 0.70 below the surface (measured in
 # game), so the hull is raised to put its bottom WATERLINE (x RENDER_SCALE) below the water.
@@ -320,17 +320,12 @@ VINYL = np.array([38, 40, 36], float)
 METAL = np.array([128, 130, 124], float)
 METAL_DARK = np.array([84, 86, 84], float)
 SMOKE = np.array([34, 38, 40], float)
-STENCIL = np.array([196, 190, 160], float)
-YELLOW = np.array([196, 160, 52], float)
 SOLID_RGBA = {"metal": (128, 130, 124, 255), "metalDark": (84, 86, 84, 255), "rubber": (30, 30, 30, 255),
               "dark": (52, 55, 55, 255), "nozzle": (70, 72, 70, 255),
               # small faces of painted parts that the atlas gives a flat cell instead of a chart
               "hull": (84, 92, 58, 255), "hood": (84, 92, 58, 255), "seat": (38, 40, 36, 255),
               "cowl": (34, 38, 40, 255), "platform": (56, 59, 59, 255), "grate": (24, 25, 25, 255)}
 PAINTED = {"hull", "hood", "seat", "cowl", "platform", "grate"}
-
-FONT = {"0": ["111", "101", "101", "101", "111"], "7": ["111", "001", "010", "010", "010"],
-        "J": ["011", "001", "001", "101", "111"]}
 
 
 def vec(f):
@@ -340,24 +335,6 @@ def vec(f):
 def wear(g, col, base_k=1.0):
     """Clean finish: just a very faint tone variation so large faces don't look flat-filled."""
     return col * (0.985 + 0.03 * vnoise(g.P, 0.3, 1))[..., None]
-
-
-def stencil(g, label, s0, y_top, side):
-    """3x5-pixel stencil text along the hull, one texel per pixel, read bow to stern."""
-    m = np.zeros(g.x.shape, bool)
-    if g.n[0] * side < 0.4:
-        return m
-    t = 1.0 / g.D
-    col = np.floor((g.z - s0) / t).astype(int)
-    if side < 0:                     # seen from the other side the text runs the other way
-        col = np.floor((s0 + (4 * len(label) - 1) * t - g.z) / t).astype(int)
-    row = np.floor((y_top - g.y) / t).astype(int)
-    for i, ch in enumerate(label):
-        for r, line in enumerate(FONT[ch]):
-            for c, v in enumerate(line):
-                if v == "1":
-                    m |= (row == r) & (col == 4 * i + c)
-    return m
 
 
 def shade_hull(g):
@@ -375,10 +352,20 @@ def shade_hull(g):
     # raised diamond pads on the footwell mats: staggered texel rows
     a, b = np.floor(g.z / t).astype(int), np.floor(g.x / t).astype(int)
     col[well & (a % 4 == 0) & ((b + (a // 4 % 2) * 2) % 4 < 2)] *= 1.35
-    for sgn in (1, -1):                               # hull number, both sides
-        col[stencil(g, "J07", 2.35, float(deck_y(2.35)) - 0.13, sgn)] = STENCIL
-    col = wear(g, col)
-    return col
+    side = np.abs(g.n[0]) > 0.4
+    # moulded spray rails along the straight run of the hull (level texel rows; none on the
+    # curved bow, where they would step)
+    for h in (0.20, 0.26):
+        q = np.floor((g.y - h) * g.D)
+        col[side & low & (s > 1.15) & (q == 0)] *= 0.72
+        col[side & low & (s > 1.15) & (q == 1)] *= 1.18
+    deck = (g.n[1] > 0.7) & ~well & ~low
+    mat_area = deck & (s > 2.46) & (np.abs(g.x) < 0.36)          # traction mat on the rear deck
+    col[mat_area] = GREY_DARK * 1.08
+    col[mat_area & (a % 5 == 0)] *= 0.8
+    e = g.edge_distance() * g.D
+    col[well & (e < 1.5)] *= 0.72
+    return wear(g, col)
 
 
 def shade_hood(g):
@@ -394,16 +381,27 @@ def shade_hood(g):
     col[top & (np.abs(x - 0.11) < 0.8 * t) & (np.abs(z - 1.0) < 1.6 * t)] = METAL_DARK
     # air intake louvres on the flanks
     vent = (np.abs(g.n[0]) > 0.5) & (z > 0.95) & (z < 1.2) & (g.y > 0.52) & (g.y < 0.66)
-    col[vent & (np.floor(g.y / t).astype(int) % 2 == 0)] = GREY_DARK * 0.6
-    col = wear(g, col)
-    return col
+    slat = np.floor(g.y / t).astype(int) % 4
+    col[vent] = GREY_DARK * 0.45
+    col[vent & (slat == 0)] = GREY_DARK * 1.25
+    col[vent & (slat == 1)] = GREY_DARK * 0.9
+    return wear(g, col)
 
 
 def shade_seat(g):
     col = np.broadcast_to(VINYL, g.P.shape).copy()
     e = g.edge_distance()
-    col[e < 1.0 / g.D] *= 1.4                        # piping / stitched seams
-    col[np.abs(g.z - 1.91) < 0.6 / g.D] *= 1.35      # driver / passenger split
+    t = 1.0 / g.D
+    col *= (1 + 0.10 * (vnoise(g.P, 0.018, 3) - 0.5))[..., None]          # vinyl grain
+    col[e < 1.4 * t] *= 1.45                         # piping
+    if g.n[1] > 0.6:                                 # ribbed, stitched top panels
+        rib = np.floor(g.z / t).astype(int) % 8
+        inner = np.abs(g.x) < 0.115
+        col[inner & (rib == 0)] *= 0.62
+        col[inner & (rib == 1)] *= 1.28
+        stitch = np.abs(np.abs(g.x) - 0.125) < 0.6 * t
+        col[stitch & (np.floor(g.z / t).astype(int) % 3 < 2)] = np.array([92, 94, 84], float)
+    col[np.abs(g.z - 1.91) < 1.2 * t] *= 1.35        # driver / passenger split
     return col
 
 
@@ -421,7 +419,14 @@ def shade_cowl(g):
 
 
 def shade_platform(g):
-    return np.broadcast_to(GREY_DARK, g.P.shape).copy()
+    col = np.broadcast_to(GREY_DARK, g.P.shape).copy()
+    t = 1.0 / g.D
+    if g.n[1] > 0.7:                                 # moulded grip pads in a plain margin
+        a, b = np.floor(g.z / t).astype(int) % 6, np.floor(g.x / t).astype(int) % 6
+        inner = g.edge_distance() > 2.5 * t
+        col[inner & (a < 4) & (b < 4)] *= 1.28
+        col[inner & ((a >= 4) | (b >= 4))] *= 0.85
+    return relief(g, col, lift=0.12)
 
 
 def shade_grate(g):

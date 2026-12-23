@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
-from paint import Grid, _hash, crisp, straight, stamp, vnoise  # noqa: E402
+from paint import relief, Grid, _hash, crisp, straight, stamp, vnoise  # noqa: E402
 from uv_atlas import SOLID  # noqa: E402
 import build_zumwalt as bz  # noqa: E402
 
@@ -58,7 +58,7 @@ NUMBER_BITMAP = text_bitmap("1000", int(round(3.6 * bz.TEXELS_PER_M)))
 # noise and a slight tone change from plate to plate, very faint plate seams, upward faces and
 # the upper edges of each facet a little lighter, the waterline and the corners a little
 # darker, so the facets read apart in game. Clean: no rust, dirt or painted doors.
-SHIP_GREY = np.array([138, 144, 149], float)       # light haze grey, hull and deckhouse
+SHIP_GREY = np.array([146, 150, 151], float)       # light haze grey, hull and deckhouse
 ROOF_GREY = np.array([124, 129, 134], float)       # walkable roofs (non-skid, a touch darker)
 RED_BELOW = np.array([92, 36, 33], float)          # anti-fouling below the waterline
 BOOT_TOP = np.array([36, 38, 40], float)           # black boot-top band at the waterline
@@ -125,14 +125,40 @@ def hull(g):
         w = bz.waterplane(d) - h * np.tan(bz.TUMBLEHOME)
         m = stamp(g, (side * w, h, d), (0, 0, side), (side, 0, 0), NUMBER_BITMAP)
         col[m] = NUMBER
+    if g.n[2] > 0.5:                                     # her name across the stern
+        m = stamp(g, (0.0, 7.35, float(z.mean())), (-1, 0, 0), (0, 0, 1), NAME_BITMAP, max_depth=2.0)
+        col[m] = NUMBER * 1.25
     if abs(g.n[0]) > 0.3:
         draft_marks(g, col)
         side_openings(g, col)
+        quarter_ports(g, col)
+        col = runs(g, col)
         # salt and scum in a soft band above the boot top, a little stronger toward the stern
         band = np.clip(1 - np.abs(y - 0.55) / 0.5, 0, 1) * (0.5 + 0.5 * z / bz.LENGTH)
         band = band * (0.6 + 0.8 * vnoise(g.P, (1.2, 0.5, 1.2), 51))
         col = col + (np.array([150, 150, 138]) - col) * (0.22 * band * (y > 0.35))[..., None]
     return col
+
+
+NAME_BITMAP = text_bitmap("ZUMWALT", int(round(1.0 * bz.TEXELS_PER_M)))
+
+
+def quarter_ports(g, col):
+    """Mooring ports in the stern quarters (open, dark, with a pale lip) and the small flush
+    plates and vents dotted along the side (photos)."""
+    t = 1.0 / g.D
+    for d0, d1, h0, h1 in ((172.0, 174.6, 4.6, 6.2), (162.5, 163.7, 4.6, 6.2), (24.0, 25.2, 5.2, 6.4)):
+        lip = (g.z > d0 - 2 * t) & (g.z < d1 + 2 * t) & (g.y > h0 - 2 * t) & (g.y < h1 + 2 * t)
+        col[lip] = SHIP_GREY * 1.08
+        col[(g.z > d0) & (g.z < d1) & (g.y > h0) & (g.y < h1)] = DARK * 0.8
+    for d, h, w, hh in ((158.5, 5.2, 1.0, 1.5), (134.0, 4.9, 1.0, 1.6), (127.0, 6.1, 0.5, 0.5), (98.0, 5.4, 0.9, 1.6),
+                        (86.0, 6.0, 0.5, 0.5), (74.5, 4.8, 0.9, 1.6), (54.0, 5.6, 0.6, 0.6), (44.0, 5.0, 0.9, 1.5)):
+        col[outline(g, g.z, g.y, d - w / 2, d + w / 2, h - hh / 2, h + hh / 2)] *= 0.82
+    # the shell's welded strakes, and overboard discharges just above the boot top
+    for h in (2.05, 4.35):
+        col[straight(g, g.y, h)] *= 0.95
+    k = np.round(g.z / 9.5)
+    col[(np.hypot(g.z - k * 9.5 - 0.7 * np.sin(k * 7), g.y - 1.25) < 0.14) & (g.z > 30)] = DARK
 
 
 def draft_marks(g, col):
@@ -325,29 +351,97 @@ def deckhouse(g):
     if n[1] > 0.9:                                       # roofs
         col = steel(g, ROOF_GREY)
         col *= (1 + 0.03 * (vnoise(g.P, 0.12, 24) - 0.5))[..., None]     # non-skid
+        e = g.edge_distance()
+        col[e < 0.45] *= 1.10                            # bare margin round the non-skid
+        col[np.abs(e - 0.45) * g.D < 0.5] *= 0.82
         return col
     col = steel(g, SHIP_GREY, edges=False)              # one plate per face, deck to roof
     front = float(g.z.mean()) < bz.upper_d_front(bz.TOWER_H) + 4.0      # not the roof blocks aft
     if n[2] < -0.3 and float(above.mean()) > bz.BAND_H and front:  # upper front face, corner facets
         col = bridge_windows(g, col, above)
-    antenna_tiles(g, col, above)
-    return col
+    tower_details(g, col, above)
+    return relief(g, runs(g, col), lift=0.07)
 
 
-def antenna_tiles(g, col, above):
-    """Flush antenna tiles in the composite deckhouse walls (the ship has no yards full of
-    aerials): squares a shade darker behind a thin gasket line, high on every tower face."""
+# Openings in the tower's composite walls, after the 2016 photos of DDG-1000 under way:
+# (offset from the face's middle, height above the deck, width, height, kind)
+APERTURES = {
+    "front": [(-4.6, 12.0, 1.8, 2.0, "array"), (4.6, 12.0, 1.8, 2.0, "array"), (-2.6, 15.6, 0.8, 1.0, "open"),
+              (2.6, 15.6, 0.8, 1.0, "open"), (0.0, 16.6, 1.6, 0.8, "array")],
+    "aft": [(-1.7, 15.2, 0.7, 1.4, "open"), (0.9, 15.2, 0.7, 1.4, "open"), (3.6, 15.4, 1.6, 1.8, "array"),
+            (0.2, 17.6, 1.4, 0.8, "array"), (-3.9, 13.0, 1.0, 0.5, "open")],
+    "side": [(-4.4, 16.4, 1.5, 1.1, "open"), (-1.6, 13.7, 1.5, 0.8, "open"), (4.6, 11.4, 1.1, 0.8, "open"),
+             (1.4, 12.2, 1.0, 2.9, "array"), (2.9, 14.6, 0.4, 1.4, "open"), (4.2, 16.7, 0.6, 0.7, "array"),
+             (-6.0, 8.6, 0.9, 0.6, "open"), (6.4, 8.2, 0.6, 0.6, "array")],
+}
+
+
+def aperture(g, col, u, v, u0, u1, v0, v1, kind):
+    """A splayed opening: bevelled frame (lit sill, shaded head) round a dark recess, or round
+    an antenna face a shade darker than the wall."""
+    t = 1.0 / g.D
+    f = 2 * t
+    outer = (u > u0 - f) & (u < u1 + f) & (v > v0 - f) & (v < v1 + f)
+    inner = (u > u0) & (u < u1) & (v > v0) & (v < v1)
+    if not outer.any() or g.edge_distance()[outer].min() < 0.12:
+        return
+    frame = outer & ~inner
+    col[frame] = SHIP_GREY * 1.10
+    col[frame & (v > v1)] = SHIP_GREY * 0.72
+    col[frame & (u > u1) & (v <= v1)] = SHIP_GREY * 0.90
+    if kind == "open":
+        depth = np.clip((v - v0) / (v1 - v0), 0, 1)
+        col[inner] = (np.array([52.0, 55, 58]) - 26 * depth[..., None])[inner]
+    else:
+        col[inner] = SHIP_GREY * 0.86
+        col[inner & (grid_lines(u, 0.45) | grid_lines(v, 0.45))] *= 0.93
+
+
+TILE_L, TILE_H = 1.35, 0.63          # composite panel courses on the tower (photos)
+
+
+def composite(g, col, above):
+    """Upper tower: the balsa-cored composite is covered in close, staggered panel courses a
+    shade warmer and darker than the steel below, from the seam over the bridge windows up."""
+    up = above > bz.BAND_H + 0.1
+    if not up.any():
+        return
+    u = _along(g)
+    iv = np.floor(above / TILE_H).astype(np.int64)
+    uu = u + (iv % 2) * TILE_L / 2
+    iu = np.floor(uu / TILE_L).astype(np.int64)
+    tone = 0.94 + 0.022 * (_hash(iu, iv, 0, 61) - 0.5) + 0.02 * (_hash(iu, iv, 0, 62) > 0.93)
+    tint = np.array([1.012, 1.0, 0.972])
+    col[up] = (col * tone[..., None] * tint)[up]
+    k = np.floor(uu / TILE_L)
+    joint = np.zeros(up.shape, bool)
+    joint[:, :-1] = k[:, :-1] != k[:, 1:]
+    col[up & (joint | grid_lines(above, TILE_H))] *= 0.935
+    col[(above > bz.BAND_H - 0.1) & (above <= bz.BAND_H + 0.1)] *= 0.62
+
+
+def tower_details(g, col, above):
+    composite(g, col, above)
+    n = g.n
+    if min(abs(n[0]), abs(n[2])) > 0.45:                  # the slanted corner facets stay plain
+        return
     u = _along(g)
     mid = float(u.min() + u.max()) / 2
-    if min(abs(g.n[0]), abs(g.n[2])) > 0.3:               # not on the slanted corner facets
-        return
-    if float(above.max()) < bz.TOWER_H - 1.0 or float(u.max() - u.min()) < 8:
-        return
-    for du, h, half in ((-3.4, 13.4, 0.85), (3.4, 13.4, 0.85), (0.0, 11.2, 0.55), (-3.4, 10.6, 0.5), (3.4, 10.6, 0.5)):
-        u0, u1, v0, v1 = mid + du - half, mid + du + half, h - half, h + half
-        tile = (u > u0) & (u < u1) & (above > v0) & (above < v1) & (g.edge_distance() > 0.4)
-        col[tile] *= 0.955
-        col[outline(g, u, above, u0, u1, v0, v1) & (g.edge_distance() > 0.4)] *= 0.84
+    if float(above.max()) > bz.TOWER_H - 1.0 and float(u.max() - u.min()) > 8:
+        face = "side" if abs(n[0]) > 0.5 else ("front" if n[2] < 0 else "aft")
+        for du, h, w, hh, kind in APERTURES[face]:
+            aperture(g, col, u, above, mid + du - w / 2, mid + du + w / 2, h - hh / 2, h + hh / 2, kind)
+    elif float(above.max()) < bz.HANGAR_H + 0.5:          # hangar block: small ports and vents
+        for du, h, w, hh, kind in ((-5.4, 4.4, 0.8, 0.8, "open"), (5.4, 4.4, 1.3, 0.7, "open"), (-3.2, 4.8, 0.5, 0.5, "array")):
+            aperture(g, col, u, above, mid + du - w / 2, mid + du + w / 2, h - hh / 2, h + hh / 2, kind)
+
+
+def runs(g, col, k=0.035):
+    """Water runs: straight faint streaks down a wall."""
+    n = np.hypot(g.n[0], g.n[2]) or 1.0
+    u = (g.z * g.n[0] - g.x * g.n[2]) / n                 # level across any facet: runs fall straight
+    P = np.stack([u, g.y, np.zeros_like(u)], -1)
+    return col * (1 + k * 2 * (vnoise(P, (0.22, 7.0, 1.0), 63) - 0.5))[..., None]
 
 
 def spy_arrays(g):
@@ -365,7 +459,13 @@ def radar_plate(g):
 
 def gun(g):
     """AGS shields, their bases and the Mk 46 houses: the same painted steel, smaller plates."""
-    return steel(g, SHIP_GREY, seams=0.025)
+    col = steel(g, SHIP_GREY, seams=0.05)
+    if abs(g.n[1]) < 0.7:                                 # access plate on each shield face
+        e = g.edge_distance()
+        ring = np.abs(e - 0.35) * g.D < 0.5
+        col[ring] *= 0.88
+        col[ring & ((g.ix + g.iy) % 4 == 0)] *= 0.8
+    return relief(g, col, lift=0.09)
 
 
 def bronze(g):
@@ -392,7 +492,9 @@ def hatch(g):
     """Launcher hatches on the foredeck: deck-toned plates with a thin seam round the edge."""
     col = steel(g, DECK, plates=False, facets=0.5)
     if g.n[1] > 0.9:
-        col[g.edge_distance() < 1.0 / bz.TEXELS_PER_M] *= 0.82
+        e = g.edge_distance() * bz.TEXELS_PER_M
+        col[e < 1.0] *= 0.78
+        col[(e >= 1.0) & (e < 2.0)] *= 1.07
     return col
 
 

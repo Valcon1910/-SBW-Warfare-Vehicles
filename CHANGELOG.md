@@ -50,7 +50,13 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - New passive sonar scope (top left) and a torpedo sight.
 
 ### Model detail
-- Zumwalt: draft marks, side doors, antenna tiles and salt at the waterline. Yamato: rust and salt streaks. Jet ski: hull number, storage lid, air vents and grip pads. No parts were added.
+- Every vehicle and weapon has a much more detailed texture, worked from photos of the real ones. No shapes were added, so they cost no more to draw.
+  - Zumwalt: panelled composite tower with sensor openings, mooring ports, hull doors and plates, her name on the stern, and water streaks.
+  - Yamato: oiled timber deck, doors, ladders, vents and pipes on the superstructure, cables and pipes along the hull, bolted turret roofs, and light rust and salt.
+  - Virginia: a third sharper, with a patchy worn coating, cleats, lockers and drain slots.
+  - RAH-66: olive finish as on the prototype, with fasteners, ribbed bay doors, more panel lines and metal-edged rotor blades.
+  - Jet ski: ribbed and stitched seat, grip mats, storage lid and air vents.
+  - Missiles, rockets, shells and torpedoes: twice as sharp, with access plates, screws, hoist bands and readable type numbers.
 
 ### Fixes
 - Clicks, crosshairs and arrows no longer stop at the empty space around a ship.

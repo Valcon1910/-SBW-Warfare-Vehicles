@@ -20,8 +20,8 @@ submarine weapons at 1:1.5 like the ships, helicopter weapons at 1:1 like the RA
 
 Model frame: px (16 per block), nose toward +z, centred on mid-length. Bones the renderers switch:
 "booster" (dropped at burn-out) and "wings" (folded until then); "flare" is SBW's exhaust flame.
-Texture (128 x 64): the top 48 rows are the body's skin unrolled (u along the length, tail at
-the left; v round it), below them one 8 x 8 cell per flat part.
+Texture (256 x 128): the top 96 rows are the body's skin unrolled (u along the length, tail at
+the left; v round it), below them one 16 x 16 cell per flat part.
 
 Run:  python3 tools/missiles/build_missiles.py [id ...]
 """
@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
 from build_rah66 import Mesh  # noqa: E402
 
 ASSETS = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'warfare_vehicles'))
-TW, TH, WRAP = 128, 64, 48
+TW, TH, WRAP, CELL = 256, 128, 96, 16
 SIDES = 12
 SHIP, AIR = 16 / 1.5, 16.0                       # px per metre
 
@@ -46,6 +46,15 @@ WHITE, GREY, LGREY, DGREY = (222, 224, 221), (150, 154, 157), (184, 187, 188), (
 BLACK, STEEL, NOZZLE, ORANGE = (34, 35, 37), (120, 121, 122), (46, 43, 41), (214, 92, 38)
 YELLOW, BROWN, OLIVE, GREEN = (206, 172, 52), (116, 78, 46), (84, 88, 58), (52, 66, 54)
 GLASS, RADOME, RED = (58, 70, 84), (208, 206, 194), (168, 42, 36)
+
+
+# designation lettering, 3 x 5 texels a letter
+GLYPH = {"A": "010101111101101", "B": "110101110101110", "G": "011100101101011", "I": "111010010010111",
+         "K": "101110100110101", "M": "101111111101101", "R": "110101110110101", "T": "111010010010010",
+         "U": "101101101101111", "0": "111101101101111", "1": "010110010010111", "2": "111001111100111",
+         "3": "111001011001111", "4": "101101111001001", "5": "111100111001111", "6": "111100111101111",
+         "7": "111001010010010", "8": "111101111101111", "9": "111101111001111", "-": "000000111000000",
+         " ": "000000000000000"}
 
 
 class Missile:
@@ -56,7 +65,8 @@ class Missile:
         rng = np.random.default_rng(7)
         self.skin = np.ones((WRAP, TW, 3)) * np.array(base, float)
         self.grain = 1 + 0.05 * (rng.random((WRAP, TW, 1)) - 0.5) + \
-            0.05 * (np.repeat(rng.random((1, TW, 1)), WRAP, 0) - 0.5)
+            0.04 * (np.repeat(rng.random((1, TW, 1)), WRAP, 0) - 0.5)
+        self.base = np.array(base, float)
         self.cells = np.zeros((TH - WRAP, TW, 3))
         self.names = {}
         self.bones = {}
@@ -71,34 +81,70 @@ class Missile:
 
     def seam(self, *zs, k=0.72):
         for z in zs:
-            x = min(TW - 1, self.px_z(z))
+            x = min(TW - 2, self.px_z(z))
             self.skin[:, x] *= k
+            self.skin[:, x + 1] = np.minimum(255, self.skin[:, x + 1] * 1.09)      # the lit lip of the joint
 
     def line(self, v, z0, z1, k=0.78):
         self.skin[int(v * WRAP) % WRAP, self.px_z(z0):self.px_z(z1)] *= k
 
-    def bolts(self, z, every=4, k=0.6):
+    def hatch(self, z0, z1, v, height=9):
+        """An access plate: one-texel outline, a screw in each corner."""
+        a, b, y = self.px_z(z0), self.px_z(z1), int(v * WRAP)
+        rows = [(y + i) % WRAP for i in range(height)]
+        self.skin[rows, a] *= .72
+        self.skin[rows, b] *= .72
+        self.skin[rows[0], a:b] *= .72
+        self.skin[rows[-1], a:b + 1] *= .72
+        for r in (rows[2], rows[-3]):
+            for x in (a + 2, b - 2):
+                self.skin[r, x] *= .6
+
+    def text(self, z, v, s, col):
+        """Lettering along the body. Written nose to tail in reverse, because the engine mirrors
+        models left to right: in game it reads the right way round."""
+        x, y = self.px_z(z), int(v * WRAP)
+        turned = v < .25 or v >= .75                 # rows climb on this flank: turn it upright
+        for ch in s if turned else reversed(s):
+            for i, bit in enumerate(GLYPH[ch]):
+                if bit == "1":
+                    r, c = (4 - i // 3, i % 3) if turned else (i // 3, 2 - i % 3)
+                    self.skin[(y + r) % WRAP, min(TW - 1, x + c)] = col
+            x += 4
+
+    def bands(self, z0, z1, n, col, width=.03):
+        """Hoist and handling bands: thin rings evenly spaced from z0 to z1."""
+        for i in range(n):
+            z = z0 + (z1 - z0) * i / max(1, n - 1)
+            self.band(z, z + width, col)
+
+    def bolts(self, z, every=6, k=0.6):
         self.skin[::every, min(TW - 1, self.px_z(z))] *= k
 
     def stencil(self, z0, z1, v, col, seed=1):
-        """A line of lettering too small to read: broken strokes, two texels high."""
+        """A line of lettering too small to read: broken strokes, three texels high."""
         rng = np.random.default_rng(seed)
         y = int(v * WRAP)
         for x in range(self.px_z(z0), self.px_z(z1)):
-            if rng.random() < 0.68:
-                self.skin[(y + rng.integers(0, 2)) % WRAP, x] = col
+            if rng.random() < 0.6:
+                self.skin[(y + rng.integers(0, 3)) % WRAP, x] = col
 
     def cell(self, name, col, edge=0.75):
         if name not in self.names:
             i = len(self.names)
             assert i < 32
-            x, y = (i % 16) * 8, (i // 16) * 8
+            x, y = (i % 16) * CELL, (i // 16) * CELL
             self.names[name] = (x, y)
-            c = np.ones((8, 8, 3)) * np.array(col, float)
-            c[:, 7] *= edge                          # leading edge
-            c[:, 2] *= 0.88                          # hinge / spar line
-            c[0] *= 0.92
-            self.cells[y:y + 8, x:x + 8] = c
+            c = np.ones((CELL, CELL, 3)) * np.array(col, float)
+            if edge != 1.0:
+                c[:, 14:] *= edge                    # leading edge
+                c[:, 13] *= 1.10
+                c[:, 4] *= 0.80                      # hinge / spar line and its screws
+                c[2::4, 5] *= 0.78
+                c[0] *= 0.86                         # tip and root fairing
+                c[-2:] *= 0.88
+                c[8, 5:14] *= 0.92                   # rib
+            self.cells[y:y + CELL, x:x + CELL] = c
         return self.names[name]
 
     # ── geometry ──
@@ -150,7 +196,7 @@ class Missile:
             if on and r > 0.005:
                 cx, cy = self.cell("end" if idx == 0 else "tip", end_col if idx == 0 else BLACK, 1.0)
                 ring = [pt(z, r, j) for j in range(n)]
-                uv = (cx + 4, WRAP + cy + 4)
+                uv = (cx + 8, WRAP + cy + 8)
                 for i in range((n - 1) // 2):
                     self.quad(m, [ring[i], ring[i + 1], ring[n - 2 - i], ring[n - 1 - i]], [uv] * 4, [0, 0, sign])
 
@@ -164,7 +210,8 @@ class Missile:
         def p(z, r, s):
             return [(r * ca - s * sa) * self.k, (r * sa + s * ca + y) * self.k, self.z(z)]
         o = [(root[0], r_root, t / 2), (root[1], r_root, t / 2), (tip[1], r_tip, t / 2 * sweep_t), (tip[0], r_tip, t / 2 * sweep_t)]
-        uv = [(cx + .2, cy + 7.8), (cx + 7.8, cy + 7.8), (cx + 7.8, cy + .2), (cx + .2, cy + .2)]
+        lo, hi = .3, CELL - .3
+        uv = [(cx + lo, cy + hi), (cx + hi, cy + hi), (cx + hi, cy + lo), (cx + lo, cy + lo)]
         for s in (1, -1):
             self.quad(m, [p(z, r, s * h) for z, r, h in o], uv, [-s * sa, s * ca, 0])
         c = [sum(p(z, r, 0)[i] for z, r, _ in o) / 4 for i in range(3)]
@@ -172,7 +219,7 @@ class Missile:
             a, b = o[i], o[(i + 1) % 4]
             q = [p(a[0], a[1], a[2]), p(b[0], b[1], b[2]), p(b[0], b[1], -b[2]), p(a[0], a[1], -a[2])]
             mid = [sum(v[k] for v in q) / 4 - c[k] for k in range(3)]
-            self.quad(m, q, [(cx + 7.5, cy + 4)] * 4, mid)
+            self.quad(m, q, [(cx + 15.0, cy + 8)] * 4, mid)
 
     def cross(self, name, col, root, tip, r_root, r_tip, t, n=4, phase=0, **kw):
         for i in range(n):
@@ -183,7 +230,7 @@ class Missile:
         m = self.mesh(bone)
         cx, cy = self.cell(name, col)
         X, Y, Z = [a * self.k for a in x], [a * self.k for a in y], [self.z(a) for a in z]
-        uv = [(cx + .5, WRAP + cy + .5), (cx + 6.5, WRAP + cy + .5), (cx + 6.5, WRAP + cy + 7.5), (cx + .5, WRAP + cy + 7.5)]
+        uv = [(cx + 1, WRAP + cy + 1), (cx + 13, WRAP + cy + 1), (cx + 13, WRAP + cy + 15), (cx + 1, WRAP + cy + 15)]
         for ax in range(3):
             for s in (0, 1):
                 q = []
@@ -220,6 +267,12 @@ class Missile:
     def write(self, name):
         img = np.zeros((TH, TW, 4))
         img[:WRAP, :, :3] = self.skin * self.grain
+        # handling wear: straight scuffs along the body, soot over the last of the motor
+        rng = np.random.default_rng(len(name))
+        for _ in range(26):
+            y, x, n = rng.integers(0, WRAP), rng.integers(0, TW - 30), rng.integers(6, 28)
+            img[y, x:x + n, :3] *= 1 + 0.10 * (rng.random() - .6)
+        img[:WRAP, :14, :3] *= np.linspace(.62, 1, 14)[None, :, None]
         img[WRAP:, :, :3] = self.cells
         img[..., 3] = 255
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").save(
@@ -252,7 +305,8 @@ def essm():
     m = Missile(3.66, SHIP, LGREY)
     m.band(0, .12, NOZZLE), m.band(3.02, 3.66, RADOME), m.band(1.86, 1.94, BROWN), m.band(2.36, 2.42, YELLOW)
     m.seam(.42, 1.8, 2.0, 2.34, 2.7, 3.02), m.bolts(.44), m.bolts(2.02), m.line(.12, .5, 1.8), m.line(.62, .5, 1.8)
-    m.stencil(.8, 1.6, .3, BLACK), m.stencil(2.05, 2.3, .8, BLACK, 3)
+    m.stencil(.8, 1.3, .40, BLACK), m.stencil(2.05, 2.3, .8, BLACK, 3), m.text(1.32, .02, "RIM-162", BLACK), m.text(1.32, .44, "RIM-162", BLACK)
+    m.hatch(2.46, 2.64, .2), m.hatch(2.08, 2.28, .55), m.seam(.9, 2.9, k=.85), m.bands(.14, .36, 2, GREY, .02)
     m.lathe([(0, .09), (.05, .127), (1.92, .127), (2.06, .1015), (3.02, .1015)] + ogive(3.02, 3.66, .1015))
     m.cross("strake", LGREY, (.62, 2.0), (.72, 1.9), .12, .20, .022, phase=45)
     m.cross("tail", GREY, (.06, .40), (.06, .22), .12, .34, .034, phase=45)
@@ -265,7 +319,9 @@ def sm6():
     m.band(0, .1, NOZZLE), m.band(.1, 1.72, GREY), m.band(1.72, 1.86, DGREY), m.band(5.75, 6.55, RADOME)
     m.band(2.05, 2.13, BROWN), m.band(4.55, 4.63, YELLOW), m.band(6.42, 6.55, STEEL)
     m.seam(.1, .5, 1.3, 1.72, 1.86, 2.5, 3.9, 4.5, 5.1, 5.75), m.bolts(1.74), m.bolts(1.84), m.bolts(5.12), m.bolts(.52)
-    m.line(.08, 1.9, 5.1), m.line(.58, 1.9, 5.1), m.stencil(2.7, 3.7, .33, BLACK), m.stencil(.6, 1.2, .3, BLACK, 5)
+    m.line(.08, 1.9, 5.1), m.line(.58, 1.9, 5.1), m.stencil(2.7, 3.5, .40, BLACK), m.stencil(.6, 1.2, .3, BLACK, 5)
+    m.text(2.7, .02, "RIM-174", BLACK), m.text(2.7, .44, "RIM-174", BLACK), m.hatch(4.7, 5.0, .2), m.hatch(5.2, 5.6, .7), m.hatch(2.2, 2.45, .5)
+    m.seam(3.2, 5.45, k=.86), m.bands(.7, 1.2, 2, LGREY, .04), m.bolts(5.77)
     m.lathe([(0, .19), (.06, .267), (1.68, .267), (1.74, .235)], "booster", close=(True, True))
     m.cross("bfin", GREY, (.08, .62), (.08, .40), .25, .62, .05, phase=45, bone="booster")
     m.lathe([(1.74, .150), (1.80, .1715), (5.75, .1715)] + ogive(5.75, 6.55, .1715, 4, .012))
@@ -282,7 +338,12 @@ def tomahawk():
     m.band(4.6, 4.66, YELLOW), m.band(5.72, 6.25, GREY)
     m.seam(b, 1.5, 2.4, 3.3, 4.2, 5.1, 5.72), m.bolts(1.52, 3), m.bolts(5.12, 3), m.bolts(3.32, 3)
     m.line(.25, .8, 5.7, .85), m.line(.75, .8, 5.7, .85), m.band(5.0, 5.3, BLACK, .70, .80)      # DSMAC window underneath
-    m.stencil(2.6, 3.2, .1, BLACK), m.stencil(4.3, 4.55, .4, RED, 4), m.stencil(3.5, 4.1, .6, BLACK, 6)
+    m.stencil(2.6, 3.2, .14, BLACK), m.stencil(4.3, 4.55, .4, RED, 4), m.stencil(3.5, 4.1, .6, BLACK, 6)
+    # yellow-lettered hoist bands round the body, as on the missiles in the assembly hall
+    for z in (1.62, 2.52, 3.60, 4.36):
+        m.band(z, z + .05, YELLOW), m.stencil(z, z + .05, .1, BLACK, int(z * 9)), m.seam(z - .03, z + .07, k=.8)
+    m.text(3.67, .02, "BGM-109", BLACK), m.text(3.67, .44, "BGM-109", BLACK)
+    m.hatch(4.75, 5.05, .15), m.hatch(3.7, 4.05, .32), m.hatch(2.75, 3.15, .82), m.hatch(5.2, 5.6, .55), m.bolts(5.74), m.bolts(.71)
     m.lathe([(0, .17), (.05, .255), (.60, .255), (b, .20)], "booster")
     m.lathe([(b, .16), (.80, .19), (1.45, .26), (5.72, .26)] + dome(5.72, 6.25, .26, 4))
     for a in (90, 180, 270, 0):
@@ -300,6 +361,8 @@ def cps():
     m.band(9.3, 10.1, (38, 37, 38)), m.band(1.1, 1.2, DGREY), m.band(6.3, 6.4, YELLOW)
     m.seam(.15, 1.1, 2.3, 3.4, 4.55, 4.85, 5.8, 6.9, 7.1, 8.3, 9.3), m.bolts(4.57, 3), m.bolts(4.83, 3), m.bolts(1.12, 3)
     m.line(.0, .3, 6.9), m.line(.5, .3, 6.9), m.stencil(2.6, 3.3, .2, BLACK), m.stencil(5.0, 5.7, .7, BLACK, 8)
+    m.hatch(1.4, 2.0, .15), m.hatch(5.1, 5.6, .3), m.hatch(6.45, 6.8, .6), m.hatch(3.5, 4.2, .8), m.bands(2.5, 4.3, 3, LGREY, .05)
+    m.bolts(6.92), m.bolts(7.08), m.seam(7.7, 8.8, 9.6, k=.8), m.line(.25, 7.1, 9.3, .8), m.line(.75, 7.1, 9.3, .8)
     m.lathe([(0, .30), (.1, .44), (4.55, .44), (4.85, .44)], "booster", 16)
     m.lathe([(4.85, .44), (6.9, .44), (7.1, .42)], "booster", 16, close=(False, True))
     for a in (45, 135, 225, 315):
@@ -315,7 +378,8 @@ def asroc():
     m = Missile(4.9, SHIP, WHITE)
     m.band(0, .1, NOZZLE), m.band(2.05, 2.2, DGREY), m.band(4.2, 4.9, GREY), m.band(.7, .78, BROWN), m.band(3.7, 3.78, YELLOW)
     m.seam(.1, .6, 1.4, 2.05, 2.2, 3.1, 4.2), m.bolts(2.07), m.bolts(2.18), m.line(.0, 2.2, 4.9), m.line(.5, 2.2, 4.9)
-    m.stencil(2.4, 3.0, .25, BLACK), m.stencil(1.0, 1.35, .75, BLACK, 2)
+    m.stencil(2.4, 2.9, .34, BLACK), m.stencil(1.0, 1.35, .75, BLACK, 2), m.text(2.4, .02, "RUM-139", BLACK), m.text(2.4, .44, "RUM-139", BLACK)
+    m.hatch(3.2, 3.5, .4), m.hatch(1.5, 1.9, .15), m.bands(2.32, 4.05, 3, LGREY, .04), m.bolts(4.22), m.bolts(.62)
     m.lathe([(0, .12), (.05, .179), (2.2, .179)], close=(True, False))
     m.lathe([(2.2, .179), (4.2, .179)] + dome(4.2, 4.9, .179, 4), close=(False, True))
     m.cross("tail", LGREY, (.08, .48), (.08, .32), .17, .42, .04, phase=45)
@@ -323,7 +387,7 @@ def asroc():
     return m
 
 
-def torpedo(length, r, base, shroud, nose_col, bands, scale=SHIP):
+def torpedo(name, length, r, base, shroud, nose_col, bands, scale=SHIP):
     m = Missile(length, scale, base)
     f = length
     m.band(f - r * 2.2, f, nose_col), m.seam(f - r * 2.2, f * .22, f * .40, f * .58, f * .74, f * .86)
@@ -331,7 +395,9 @@ def torpedo(length, r, base, shroud, nose_col, bands, scale=SHIP):
         m.band(z, z + w, c)
     m.bolts(f * .22 + .02, 3), m.bolts(f * .58 + .02, 3), m.bolts(f * .86 + .02, 3)
     m.band(f * .47, f * .50, BLACK, .46, .54), m.line(.25, f * .22, f * .85, .86)      # guidance hatch
-    m.stencil(f * .60, f * .72, .2, WHITE), m.stencil(f * .26, f * .36, .7, WHITE, 5)
+    m.stencil(f * .60, f * .70, .28, WHITE), m.stencil(f * .26, f * .36, .7, WHITE, 5)
+    m.text(f * .60, .02, name, WHITE), m.text(f * .60, .44, name, WHITE), m.hatch(f * .30, f * .36, .1), m.hatch(f * .63, f * .70, .45)
+    m.hatch(f * .77, f * .83, .2), m.bolts(f * .41, 6), m.bolts(f * .75, 6), m.bands(f * .24, f * .56, 2, tuple(c * .8 for c in base), .03)
     m.lathe([(.02, r * .22), (shroud * .9, r * .5), (f * .13, r * .72), (f * .2, r), (f - r * 1.2, r)]
             + dome(f - r * 1.2, f, r, 4, r * .45), end_col=BLACK)
     # pump-jet: control fins into an open duct round the tail cone
@@ -349,11 +415,11 @@ def torpedo(length, r, base, shroud, nose_col, bands, scale=SHIP):
 
 
 def mk48():
-    return torpedo(5.79, .2665, GREEN, .34, BLACK, [(4.55, .10, YELLOW), (2.35, .06, BROWN)])
+    return torpedo("MK 48", 5.79, .2665, GREEN, .34, BLACK, [(4.55, .10, YELLOW), (2.35, .06, BROWN)])
 
 
 def mk54():
-    return torpedo(2.71, .162, GREY, .20, DGREY, [(2.02, .06, YELLOW)])
+    return torpedo("MK 54", 2.71, .162, GREY, .20, DGREY, [(2.02, .06, YELLOW)])
 
 
 def hellfire():
@@ -361,7 +427,9 @@ def hellfire():
     m.band(0, .03, NOZZLE), m.band(.50, .53, BROWN), m.band(1.12, 1.15, YELLOW), m.band(1.44, 1.63, GLASS)
     m.band(1.40, 1.44, STEEL)
     m.seam(.17, .62, .98, 1.27, 1.40), m.bolts(.64), m.bolts(1.0), m.bolts(1.29), m.line(0, .2, 1.25), m.line(.5, .2, 1.25)
-    m.stencil(.66, .95, .25, YELLOW), m.stencil(.24, .46, .75, WHITE, 3)
+    m.stencil(.66, .95, .32, YELLOW), m.stencil(.24, .46, .75, WHITE, 3)
+    m.text(.68, .02, "AGM-114", YELLOW), m.text(.68, .44, "AGM-114", YELLOW), m.hatch(1.02, 1.10, .1), m.hatch(1.02, 1.10, .6), m.hatch(.36, .47, .3)
+    m.seam(.80, k=.86), m.bolts(.19), m.bolts(1.42)
     m.lathe([(0, .06), (.02, .089), (1.36, .089), (1.44, .080)] + dome(1.44, 1.63, .080, 3))
     m.cross("fin", (64, 68, 66), (.03, .34), (.03, .17), .085, .165, .016, phase=45)
     m.cross("canard", (64, 68, 66), (1.13, 1.25), (1.13, 1.19), .085, .13, .012, phase=45)
@@ -372,7 +440,7 @@ def hellfire():
 def stinger():
     m = Missile(1.52, AIR, (92, 98, 78))
     m.band(0, .02, NOZZLE), m.band(1.44, 1.52, GLASS), m.band(.95, .97, YELLOW), m.band(.30, .32, BROWN), m.band(1.22, 1.44, DGREY)
-    m.seam(.1, .62, 1.0, 1.22), m.stencil(.66, .9, .25, BLACK)
+    m.seam(.1, .62, 1.0, 1.22), m.stencil(.66, .9, .25, BLACK), m.bolts(1.02, 8), m.bolts(.64, 8), m.line(0, .1, 1.2, .85), m.line(.5, .1, 1.2, .85)
     m.lathe([(0, .028), (.01, .035), (1.38, .035), (1.44, .030)] + dome(1.44, 1.52, .030, 2), sides=8)
     m.cross("fin", DGREY, (.01, .10), (.0, .06), .032, .095, .006, phase=45)
     m.cross("canard", DGREY, (1.27, 1.32), (1.27, 1.30), .032, .075, .005, phase=45)
@@ -383,7 +451,7 @@ def stinger():
 def hydra():
     m = Missile(1.40, AIR, (72, 78, 58))
     m.band(0, .02, NOZZLE), m.band(0, 1.0, LGREY), m.band(0, .04, NOZZLE), m.band(1.05, 1.07, YELLOW), m.band(1.33, 1.40, STEEL)
-    m.seam(.12, 1.0, 1.33), m.stencil(.3, .8, .25, BLACK), m.stencil(1.1, 1.25, .5, YELLOW, 2)
+    m.seam(.12, 1.0, 1.33), m.stencil(.3, .8, .25, BLACK), m.stencil(1.1, 1.25, .5, YELLOW, 2), m.bolts(1.02, 8), m.bolts(.14, 8), m.seam(.5, 1.2, k=.88)
     m.lathe([(0, .026), (.01, .033), (1.0, .033), (1.06, .035), (1.24, .034), (1.33, .022), (1.38, .014), (1.40, .008)], sides=8)
     for i in range(3):                                      # Mk 66 wrap-around fins
         m.fin("fin", STEEL, (.02, .10), (.0, .07), .030, .093, 90 + 120 * i, .006)
@@ -393,7 +461,7 @@ def hydra():
 
 def shell():
     m = Missile(.92, AIR, (78, 82, 74))
-    m.band(.14, .19, (176, 118, 62)), m.band(.52, .56, RED), m.band(.80, .92, STEEL), m.seam(.80, .5)
+    m.band(.14, .19, (176, 118, 62)), m.band(.52, .56, RED), m.band(.80, .92, STEEL), m.seam(.80, .5), m.seam(.155, .165, .175, k=.8), m.stencil(.30, .46, .2, YELLOW), m.bolts(.79, 12)
     m.lathe([(0, .055), (.10, .0675), (.48, .0675)] + ogive(.48, .92, .0675, 4, .01), sides=10, end_col=DGREY)
     return m
 

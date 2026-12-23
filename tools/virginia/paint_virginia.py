@@ -19,7 +19,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'rah66'))
-from paint import Grid, crisp, straight, vnoise  # noqa: E402
+from paint import Grid, crisp, relief, straight, vnoise  # noqa: E402
 from uv_atlas import SOLID  # noqa: E402
 
 HULL = np.array([46, 47, 49], float)            # matte near-black anechoic coating
@@ -84,8 +84,17 @@ def tiles(g, base, keep=None, size=TILE, seed=0):
     tone += 0.10 * (hash2(iu, iv, seed + 7) > 0.96)              # the odd newer, glossier tile
     col = np.broadcast_to(base, g.P.shape) * tone[..., None]
     col = col * (1 + 0.025 * (vnoise(g.P, 0.6, seed + 3) - 0.5))[..., None]
+    # the coating goes on in moulded sheets and comes off in patches (photos of the class): sheets
+    # of 4 x 2 tiles differ a little, a few were re-laid, a few tiles have gone to the primer
+    bu, bv = np.floor(iu / 4), np.floor(iv / 2)
+    sheet = hash2(bu, bv, seed + 21)
+    col = col * (1 + 0.10 * (sheet - 0.5))[..., None]
+    col = np.where((sheet > 0.94)[..., None], col * 1.20, col)
+    lost = hash2(iu, iv, seed + 33) > 0.988
+    col = np.where(lost[..., None], np.array([74.0, 71, 66]) * (0.9 + 0.2 * vnoise(g.P, 0.25, 23))[..., None], col)
     seams = periodic(g, u, size, keep=keep) | periodic(g, th, TILE_TH, keep=keep)
-    col[seams] *= 0.86
+    col[seams] *= 0.88
+    col[(np.abs(u / (4 * size) - np.round(u / (4 * size))) * 4 * size * g.D < 0.5)] *= 0.84
     return col
 
 
@@ -123,6 +132,28 @@ def side_marks(g, col):
         rail = straight(g, u, d - 0.32, band)
         rungs = periodic(g, av - v_wl, 0.5, keep=band & (np.abs(u - d) < 0.32))
         col[rail | rungs] = WHITE
+    return col
+
+
+def deck_fittings(g, col):
+    """Flush fittings along the casing: retractable cleats and bitts in pairs with their white
+    corner ticks, line-handling lockers, and flood slots low on the sides."""
+    u, v = hull_coords(g)
+    av = np.abs(v)
+    t = 1.0 / g.D
+    for d in (13.0, 19.4, 33.6, 44.5, 55.5, 66.5, 79.5, 90.5):
+        box = (np.abs(u - d) < 0.42) & (np.abs(av - 3.0) < 0.30)
+        col[box] *= 0.62
+        col[box & (np.abs(av - 3.0) < 0.08)] *= 1.7      # the cleat's bar
+        tick = (np.abs(np.abs(u - d) - 0.62) < t) & (np.abs(av - 3.0) < 0.14)
+        col[tick] = WHITE * 0.8
+    for d in (39.5, 50.0, 61.0, 73.0, 85.0):
+        b = (np.abs(u - d) < 0.8) & (np.abs(av - 1.5) < 0.42)
+        rim = b & ((np.abs(u - d) > 0.8 - t) | (np.abs(av - 1.5) > 0.42 - t))
+        col[rim] *= 0.66
+    k = np.round(u / 1.5)
+    slot = (np.abs(u - k * 1.5) < 0.36) & (np.abs(av - arc_at(-2.6)) < 0.09) & (((u > 9) & (u < 19)) | ((u > 88) & (u < 97)))
+    col[slot] *= 0.45
     return col
 
 
@@ -175,7 +206,7 @@ ESCAPE = (35.65, 76.7)
 def hull(g):
     col = finish(g, tiles(g, HULL))
     col = side_marks(g, col)
-    col = safety_track(g, col)
+    col = deck_fittings(g, safety_track(g, col))
     return rescue_rings(g, col)
 
 
@@ -201,7 +232,12 @@ def sail(g):
             line = inside & ((g.z < d0 + rim) | (g.z > d1 - rim) | (g.x < w0 + rim) | (g.x > w1 - rim))
             col[inside] *= 0.94
             col[line] *= 0.62
-    return col
+    elif side.any():                                     # limber holes along the foot, a hand rail
+        hole = side & (np.abs(h - 0.55) < 0.10) & (np.abs(g.z - np.round(g.z / 1.2) * 1.2) < 0.22)
+        col[hole] *= 0.5
+        rail = side & straight(g, h, 4.55)
+        col[rail] *= 1.35
+    return relief(g, col, lift=0.10)
 
 
 ROOF_DOORS = [(22.0, 23.3, -0.75, 0.75)] + [(d, d + 0.75, w, w + 0.75) for d in (23.6, 24.45, 25.3, 26.15, 27.0, 27.85, 28.7)
@@ -211,7 +247,8 @@ ROOF_DOORS = [(22.0, 23.3, -0.75, 0.75)] + [(d, d + 0.75, w, w + 0.75) for d in 
 def hatch(g):
     col = np.broadcast_to(HATCH, g.P.shape) * (1 + 0.03 * (vnoise(g.P, 0.4, 5) - 0.5))[..., None]
     d = g.edge_distance()
-    col[d < 0.03] *= 0.8
+    col[d < 1.0 / g.D] *= 0.68
+    col[(d >= 1.0 / g.D) & (d < 2.0 / g.D)] *= 1.12
     low = g.y < WATERLINE
     if low.any():                                   # torpedo shutters and planes under the waterline
         col[low] = (np.broadcast_to(FOUL, g.P.shape) * 0.9)[low]
@@ -233,7 +270,9 @@ def mast(g, bone):
     col = np.broadcast_to(MAST, g.P.shape) * (1 + 0.03 * (vnoise(g.P, 0.3, 4) - 0.5))[..., None]
     if "Photonics" in bone:
         col[g.y > SAIL_TOP + 6.4] = GREEN
-    return col
+    band = np.abs(g.y / 0.9 - np.round(g.y / 0.9)) * 0.9 * g.D < 0.5
+    col[band] *= 0.8                                     # section joints
+    return relief(g, col, lift=0.1)
 
 
 def shader_for(bone, mat):

@@ -19,9 +19,9 @@ from PIL import Image
 from uv_atlas import PAD, SOLID
 
 # ── palette ───────────────────────────────────────────────────────────────────
-RAM = np.array([63, 67, 60], float)           # dark grey-green radar-absorbent finish
+RAM = np.array([70, 72, 60], float)           # olive radar-absorbent finish (prototype photos)
 SOLID_RGBA = {
-    "hull": (63, 67, 60, 255), "interior": (56, 60, 63, 255), "seat": (50, 55, 45, 255),
+    "hull": (70, 72, 60, 255), "interior": (56, 60, 63, 255), "seat": (50, 55, 45, 255),
     "panel": (30, 31, 33, 255), "well": (44, 48, 44, 255), "frame": (40, 43, 40, 255),
     "glass": (118, 150, 166, 72), "metal": (76, 78, 80, 255), "rubber": (27, 27, 28, 255),
     "missile": (82, 88, 60, 255), "missileBand": (196, 164, 40, 255), "missileMotor": (112, 74, 42, 255),
@@ -124,6 +124,18 @@ class Grid:
             u = np.clip(((self.s - ax) * vx + (self.t - ay) * vy) / L, 0, 1)
             d = np.minimum(d, np.hypot(self.s - ax - u * vx, self.t - ay - u * vy))
         return d
+
+
+def relief(g, col, width=1.0, lift=0.12, foot=0.0):
+    """Makes facets read: a lighter worn texel along every fold that looks up or outward, a
+    darker one along the folds underneath, and (``foot`` metres) a soft shadow at a wall's base."""
+    ed = g.edge_distance() * g.D
+    line = ed < width
+    top = g.y > (g.y.min() + g.y.max()) / 2
+    k = np.where(line, np.where(top | (g.n[1] > 0.5), 1 + lift, 1 - lift), 1.0)
+    if foot > 0 and abs(g.n[1]) < 0.6:
+        k = k * (1 - 0.16 * np.clip(1 - (g.y - g.y.min()) / foot, 0, 1))
+    return col * k[..., None]
 
 
 def side_ok(g, side):
@@ -291,13 +303,39 @@ def hull(g, bone):
         # longitudinal joints along the lower side and the boom
         lines |= straight(g, y, 1.02, (z > 0.7) & (z < 4.30) & side_ok(g, 0))
         lines |= straight(g, y, 1.05, (z > 6.90) & (z < 10.6) & side_ok(g, 0))
+    if bone == "body_fuselage":
+        # quarter-turn fasteners just inside each access panel, every 6 texels
+        for d0, d1, h0, h1, _ in ACCESS_PANELS:
+            i = 0.05
+            ring = rect_outline(g, d0 + i, d1 - i, h0 + i, h1 - i, 0)
+            rivets |= ring & ((g.ix + g.iy) % 6 == 0)
+        # spine and belly joints beside the centreline, a walkway edge on the engine deck
+        for w in (-0.34, 0.34):
+            lines |= straight(g, x, w, (np.abs(n[1]) > 0.7) & (z > 6.9) & (z < 10.6))
+    if bone == "body_pylon":
+        for h in (2.62, 2.86):                          # cowling bands under the rotor head
+            lines |= straight(g, y, h, side_ok(g, 0))
+    if bone == "body_shroud":
+        r = np.hypot(y - 1.33, z - 11.5)
+        ring = crisp(r, 0.80) & (abs(n[0]) > 0.5)       # the duct lip and its bolts
+        lines |= ring
+        rivets |= crisp(r, 0.86) & (abs(n[0]) > 0.5) & ((g.ix + g.iy) % 5 == 0)
+    if bone.startswith("body_") and bone not in ("body_fuselage", "body_shroud", "body_fanStators"):
+        # stub surfaces and fin: a spar joint a hand's width inside the outline, with fasteners
+        ed = g.edge_distance()
+        inner = np.abs(ed - 0.09) * g.D < 0.5
+        rivets |= inner & ((g.ix + g.iy) % 5 == 0)
     if bone.startswith("move_bayDoor"):
+        # the doors' outer skin is ribbed lengthwise (photos)
+        for h in np.arange(0.86, 1.62, 0.125):
+            lines |= straight(g, y, h, np.full(x.shape, abs(n[0]) > 0.2))
         side = LEFT if bone.endswith("L") else RIGHT
         out = (n[0] * side > 0.2)
         for d in (5.04, 5.72):                          # door stiffener joints
             lines |= straight(g, z, d, out)
     col[lines] *= 0.62
-    col[rivets & ~lines] *= 1.06
+    col[np.roll(lines, 1, axis=0) & ~lines] *= 1.10      # the lit lip beside every joint
+    col[rivets & ~lines] *= 1.22
 
     if bone == "body_pylon":
         # engine intakes on the pylon shoulders, with grille bars
@@ -321,6 +359,41 @@ def hull(g, bone):
         c = (side * 0.8, centre[1], centre[2])
         m = stamp(g, c, TEXT_RIGHT[side], (side, 0, 0), stencil_bitmap(wpx, nlines, seed))
         col[m] = col[m] * 0.55
+    if bone == "body_fuselage":
+        for s in (LEFT, RIGHT):                         # refuelling cap and ground-power socket
+            for d, h, r in ((6.55, 1.45, 0.085), (2.30, 1.02, 0.06)):
+                q = np.hypot(z - d, y - h)
+                ok = side_ok(g, s)
+                col[(q < r) & ok] *= 0.86
+                col[crisp(q, r) & ok] *= 0.6
+            strip = side_ok(g, s) & (y > 1.20) & (y < 1.27) & (((z > 4.60) & (z < 4.95)) | ((z > 9.60) & (z < 10.1)))
+            col[strip] = np.array([112, 118, 88])       # formation light strips, unlit
+    # rain and dust: straight faint runs down the sides, dust on the upper faces
+    if abs(n[1]) < 0.75:
+        col *= (1 + 0.07 * (vnoise(P, (0.5, 1.1, 0.05), 71) - 0.5))[..., None]
+    return relief(g, col, lift=0.14)
+
+
+def rotor(g, bone):
+    """Composite blades: a metal erosion strip along the leading edge, blade stations, a paler
+    tracking band near the tip. The tail fan's blades just get worn edges."""
+    col = np.broadcast_to(np.array(SOLID_RGBA["rotor"][:3], float), g.P.shape).copy()
+    col *= (1 + 0.06 * (vnoise(g.P, 0.12, 14) - 0.5))[..., None]
+    if bone != "move_blades":
+        return relief(g, col, lift=0.2)
+    dz = g.z - 5.40
+    r, a = np.hypot(g.x, dz), np.arctan2(dz, g.x)
+    step = 2 * np.pi / 5
+    best = None
+    for sgn in (1, -1):                                 # blade axes lie at +-72 degree steps
+        off = r * np.sin(a - np.round(a / step) * step)
+        best = off if best is None else best
+    col[best > 0.105] = np.array([92, 94, 92])
+    col[(best > 0.09) & (best <= 0.105)] *= 0.7
+    for q in (1.0, 2.2, 3.4, 4.6):
+        col[np.abs(r - q) * g.D < 0.55] *= 0.72
+    col[(r > 5.3) & (r < 5.36)] = np.array([120, 120, 112])
+    col[best < -0.13] *= 0.8                            # trailing edge tab
     return col
 
 
@@ -357,7 +430,7 @@ def well(g, bone):
     return col
 
 
-SHADERS = {"hull": hull, "interior": interior, "seat": seat, "panel": panel, "well": well}
+SHADERS = {"rotor": rotor, "hull": hull, "interior": interior, "seat": seat, "panel": panel, "well": well}
 
 
 # ── MFD artwork (main and emissive) ───────────────────────────────────────────

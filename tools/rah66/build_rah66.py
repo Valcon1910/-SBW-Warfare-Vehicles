@@ -609,7 +609,7 @@ def build():
     ]
 
     # Texture: UV atlas over every mesh and cube, then paint from the 3D positions
-    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M)
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, painted=ua.PAINTED | {"rotor"})
     for b in bones:
         if "_mesh" in b:
             atlas.add_mesh(b["name"], b["_mesh"])
