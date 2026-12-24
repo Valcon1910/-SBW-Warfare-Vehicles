@@ -9,6 +9,7 @@ joints with small hatches, vents and fasteners, and a few strong accents (yellow
 chromate-yellow flap bays, bright intake lips, dark leading edges). No noise and no gradients.
 Joints run along the charts' own texel rows and columns, so they are straight.
 """
+import bisect
 import os
 import sys
 
@@ -94,7 +95,8 @@ def edges(g, rows):
         if abs(p[i] - q[i]) * g.D > 0.6 or abs(p[j] - q[j]) < 0.3:
             continue
         lo, mid = (c.tmin, ct) if rows else (c.smin, cs)
-        x = int(round(((p[i] + q[i]) / 2 - lo) * g.D)) + PAD - (0 if mid > p[i] else 1)
+        v = ((p[i] + q[i]) / 2 - lo) * g.D           # the texel the edge itself runs through
+        x = (int(np.floor(v + 0.05)) if mid > p[i] else int(np.ceil(v - 0.05)) - 1) + PAD
         o = c.smin if rows else c.tmin
         a, z = sorted((int(round((v[j] - o) * g.D)) + PAD) for v in (p, q))
         out.append((x, a, z, mid > p[i]))
@@ -155,7 +157,7 @@ def fittings(g, col, ins, u0, v0, u1, v1, seed):
             col[cv + 1, u0 + 3:u1 - 2] *= 0.82
 
 
-def plates(g, col, cuts, seed, lift=(0.95, 1.05), alt=GREEN, share=0.2, fit=True, k=LINE):
+def plates(g, col, cuts, seed, lift=(0.95, 1.05), alt=GREEN, share=0.2, fit=True, k=LINE, names=None):
     """Splits a chart at texel columns into plates of slightly different tone with joints between."""
     ins = inside(g)
     rows = np.where(ins.any(1))[0]
@@ -163,11 +165,12 @@ def plates(g, col, cuts, seed, lift=(0.95, 1.05), alt=GREEN, share=0.2, fit=True
         return
     cuts = [0] + sorted(c for c in cuts if 0 < c < g.chart.w - 1) + [g.chart.w - 1]
     for i, (u0, u1) in enumerate(zip(cuts, cuts[1:])):
-        r = rnd(seed, i, 3)
+        j = names[i] if names else i
+        r = rnd(seed, j, 3)
         if r < share:
             col[:, u0:u1] = alt * light(g.n)
         else:
-            col[:, u0:u1] *= lift[0] + (lift[1] - lift[0]) * rnd(seed, i, 4)
+            col[:, u0:u1] *= lift[0] + (lift[1] - lift[0]) * rnd(seed, j, 4)
     for u in cuts[1:-1]:
         col[:, u] *= k
     if fit:
@@ -175,7 +178,7 @@ def plates(g, col, cuts, seed, lift=(0.95, 1.05), alt=GREEN, share=0.2, fit=True
             c = ins[:, min(ins.shape[1] - 1, (u0 + u1) // 2)]
             rr = np.where(c)[0]
             if len(rr) > 8:
-                fittings(g, col, ins, u0 + 1, rr[0] + 1, u1 - 1, rr[-1] - 1, seed * 31 + i)
+                fittings(g, col, ins, u0 + 1, rr[0] + 1, u1 - 1, rr[-1] - 1, seed * 31 + (names[i] if names else i))
 
 
 def station(g):
@@ -195,36 +198,46 @@ def facet_seed(g):
 
 
 # ── fuselage ──────────────────────────────────────────────────────────────────
-FRAMES = [1.7, 4.3, 5.6, 7.2, 9.8, 12.3, 14.8, 17.0, 19.1, 21.2, 23.4, 25.2, 27.7, 30.2, 32.4, 34.2, 36.0, 38.0, 40.0, 42.0, 44.0, 45.5]
+FRAMES = [1.7, 4.3, 6.2, 8.0, 9.8, 12.3, 14.8, 17.0, 19.1, 21.2, 23.4, 25.2, 27.7, 30.2, 32.4, 34.2, 36.0, 38.0, 40.0, 42.0, 44.0, 45.5]
+
+
+def height(g):
+    """Where a facet sits on the section, belly -1 to spine +1."""
+    _, lo, hi, _ = b.ring_at(min(46.99, max(0.01, float(g.z.mean()))))
+    return (float(g.y.mean()) - (lo + hi) / 2) / ((hi - lo) / 2)
 
 
 def hull(g):
     n = np.asarray(g.n, float)
-    z0, z1 = float(g.z.min()), float(g.z.max())
-    if z1 < 1.8:                                   # the radome: dark, in gores, with its lightning strips
-        col = flat(g, rgb(66, 69, 73))
-        fold_lines(g, col, 0.8, True)
-        return col
+    zs = g.z[inside(g)] if inside(g).any() else g.z      # without the chart's margin
+    z0, z1 = float(zs.min()), float(zs.max())
     col = flat(g, GREY)
-    if g.chart.bone == "deck_skin":
-        return col
+    if g.chart.bone == "deck_skin":                # one tone, so its small facets don't show as patches
+        return np.broadcast_to(GREY * 1.06, g.P.shape).copy()
     if abs(np.asarray(g.chart.eu)[2]) > 0.5:
-        side = 1 if n[0] >= 0 else 2
-        cuts = [column(g, z) for z in FRAMES if z0 + 0.15 < z < z1 - 0.15]
-        plates(g, col, cuts, facet_seed(g) * 3 + int(z0) + side, share=0.16)
+        # the frames run right round, and a plate keeps its tone where the skin changes chart inside it
+        c0, c1 = sorted((column(g, z0), column(g, z1)))
+        inner = [z for z in FRAMES if z0 + 0.15 < z < z1 - 0.15]
+        a, _ = station(g)
+        ids = sorted({bisect.bisect_right(FRAMES, z + 0.01) for z in [z0] + inner})
+        band = min(range(len(b.FOLDS) - 1), key=lambda k: abs((b.FOLDS[k] + b.FOLDS[k + 1]) / 2 - height(g)))
+        busy = z1 < 4.4 or (z0 < 7 < z1 and n[1] > 0.85) or (z0 > 35.9 and z1 < 40.1 and abs(n[0]) > 0.9)
+        plates(g, col, [column(g, z) for z in inner], (band + 1) * 17 + (100 if n[0] >= 0 else 0), share=0.08, lift=(0.96, 1.04),
+               names=ids if a > 0 else ids[::-1], fit=not busy)
+        for z, c in ((z0, c0 if a > 0 else c1), (z1, None)):      # a frame on the chart's own forward edge
+            if c is not None and any(abs(z - q) < 0.02 for q in FRAMES):
+                col[:, min(max(c if a > 0 else c - 1, 0), g.chart.w - 1)] *= LINE
         if n[1] < -0.5:                            # a darker keel aft of the wells
             col *= 0.96
         fold_lines(g, col, 0.74, True)
         if z1 - z0 > 20 and abs(n[0]) > 0.98:
             side_marks(g, col, n)
     if n[1] > 0.85 and z0 < 7 < z1:                # refuelling door with its guide lines
-        for z, k in ((6.35, 0.62), (7.0, 0.62)):
-            pass
-        sel = (np.abs(g.x) < 0.42) & (g.z > 6.3) & (g.z < 7.05)
+        sel = (np.abs(g.x) < 0.42) & (g.z > 6.55) & (g.z < 7.4)
         col[sel] = GREEN * light(n)
         for x in (-0.42, 0.42):
-            col[(np.abs(g.x - x) < 0.6 / g.D) & (g.z > 5.5) & (g.z < 7.05)] = rgb(206, 208, 206)
-        col[(np.abs(g.z - 7.05) < 0.55 / g.D) & (np.abs(g.x) < 0.42)] = rgb(206, 208, 206)
+            col[(np.abs(g.x - x) < 0.6 / g.D) & (g.z > 6.22) & (g.z < 7.4)] = rgb(206, 208, 206)
+        col[(np.abs(g.z - 7.4) < 0.55 / g.D) & (np.abs(g.x) < 0.42)] = rgb(206, 208, 206)
     return col
 
 
@@ -237,14 +250,14 @@ def side_marks(g, col, n):
         o = float(g.y.flat[0] - g.t.flat[0] * kk)
         r = [int(round(((h - o) / kk - g.chart.tmin) * g.D)) + PAD for h in (h0, h1)]
         return min(r), max(r)
-    u = sorted((column(g, 5.85), column(g, 6.75)))
+    u = sorted((column(g, 6.65), column(g, 7.55)))
     v = rows(2.55, 3.3)
     if fits(ins, u[0], v[0], u[1], v[1]):          # the side hatch, outlined for the rescue crew
         frame(g, col, u[0], v[0], u[1], v[1], fill=1.05, colour=YELLOW)
         frame(g, col, u[0] + 2, v[0] + 2, u[1] - 2, v[1] - 2, 0.62)
         c = (u[0] + u[1]) // 2
         col[v[0] + 4:v[0] + 6, c - 2:c + 3] = BLACK
-    for z0, z1 in ((8.0, 9.4), (33.0, 34.0)):      # formation lights
+    for z0, z1 in ((8.3, 9.5), (33.0, 34.0)):      # formation lights
         a = sorted((column(g, z0), column(g, z1)))
         r = rows(3.3, 3.42)
         if fits(ins, a[0], r[0], a[1], r[1]):
@@ -284,11 +297,22 @@ def spanwise(g, axis):
     return [int(np.argmin(np.abs(m - v))) for v in np.arange(np.ceil(m.min() / RIB) * RIB, m.max(), RIB)]
 
 
+def middle(g, frac):
+    """The middle of the chordwise strip a chart lies in, whichever half of the strip it covers."""
+    f = [frac(float(w), float(z)) for w, z in zip(np.abs(g.x)[inside(g)], g.z[inside(g)])]
+    return (min(f) + max(f)) / 2
+
+
+def stab_frac(w, d):
+    k = (w - 0.7) / 7.23
+    d0, d1 = b.lerp(38.4, 44.2, k), b.lerp(46.1, 46.75, k)
+    return (d - d0) / (d1 - d0)
+
+
 def wing(g):
     n = np.asarray(g.n, float)
     w = float(np.abs(g.x).mean())
-    f = float(((g.z - b.le(w)) / (b.te(w) - b.le(w))).mean())
-    zc = [q for q in ((g.z.mean() - b.le(w)) / (b.te(w) - b.le(w)),)][0]
+    zc = middle(g, b.wing_frac)
     if n[1] > 0:
         base = DARK * 1.05 if zc < 0.07 else GREY * 1.02 if zc < 0.24 else GREY if zc < 0.49 else GREY * 0.97 if zc < 0.68 else GREEN
     else:
@@ -298,13 +322,8 @@ def wing(g):
         return col
     leading = zc < 0.07
     plates(g, col, spanwise(g, (1.0, 0.0, 0.65)), int(zc * 90) + int(w) * 7 + (300 if n[1] < 0 else 0),
-           share=0.0 if leading else 0.13, fit=not leading)
+           lift=(0.97, 1.03), share=0.0 if leading else 0.03, fit=not leading)
     fold_lines(g, col, 0.62)
-    if n[1] > 0 and 0.10 < zc < 0.30:              # walkway line just behind the front spar
-        for r, a, z, low in edges(g, True):
-            i = r + (3 if low else -3)
-            if low and g.chart.h > 16:
-                col[i, a + 2:z - 2] = BLACK * 1.5
     if n[1] < 0 and 0.4 < zc:                      # soot behind the engines, in two flat steps
         for pw, _, _ in b.PODS:
             for c in (-b.SPREAD, b.SPREAD):
@@ -316,12 +335,8 @@ def wing(g):
 
 def stab(g):
     w = float(np.abs(g.x).mean())
-    k = (w - 0.7) / 7.23
-    d0, d1 = b.lerp(38.4, 44.2, k), b.lerp(46.1, 46.75, k)
-    zc = float((g.z.mean() - d0) / (d1 - d0))
+    zc = middle(g, stab_frac)
     col = flat(g, DARK * 1.05 if zc < 0.12 else GREY if zc < 0.5 else GREY * 0.96 if zc < 0.8 else GREEN)
-    if w > 7.4:
-        return flat(g, YELLOW)
     if g.chart.w > 24:
         plates(g, col, spanwise(g, (1.0, 0.0, 0.45)), int(zc * 50) + 900, share=0.1, fit=zc > 0.12)
         fold_lines(g, col, 0.62)
@@ -332,18 +347,16 @@ def fin(g):
     n = np.asarray(g.n, float)
     if float(g.y.mean()) > b.FIN_BAND:             # squadron band on the tip
         col = flat(g, YELLOW)
-        for r, a, z, low in edges(g, True):
-            if low:
-                col[r:r + 2, a:z] = BLACK
+        v = np.abs(g.y - b.FIN_BAND) * g.D
+        col[v < 2.0] = BLACK
         return col
+    if float(g.z.max()) < b.fin_x(6.35, 0.03) and float(g.y.max()) < 6.4:      # the fillet ahead of it
+        return flat(g, GREY * 1.03)
     t = float(g.z.mean() - b.fin_x(float(g.y.mean()), 0)) / (b.fin_x(float(g.y.mean()), 1) - b.fin_x(float(g.y.mean()), 0))
     col = flat(g, DARK * 1.05 if t < 0.05 else GREY * 1.03 if t < 0.25 else GREEN if t > 0.85 else GREY)
-    if g.chart.w < 10 or abs(n[0]) < 0.6:
+    if g.chart.w < 10 or n[2] < -0.25 or abs(n[0]) < 0.6:
         return col
-    ins = inside(g)
-    rows = [int(round((v - g.y.min()) / max(1e-6, np.ptp(g.y)) * (g.chart.h - 1))) for v in (6.4, 7.9, 9.3, 10.5)]
-    up = np.asarray(g.chart.ev)[1] > 0
-    rows = [r if up else g.chart.h - 1 - r for r in rows]
+    rows = [int(np.argmin(np.abs(g.y[:, 0] - v))) for v in (6.4, 7.9, 9.3, 10.5) if g.y.min() < v < g.y.max()]
     for i, r in enumerate(sorted(rows)):
         if 1 < r < g.chart.h - 2:
             col[r] *= LINE
@@ -353,8 +366,6 @@ def fin(g):
             col[:, c] *= 0.78
     if 0.3 < t < 0.85:
         letters(g, col, n, (("LA", 43.55, 9.2, 1.0), ("60 031", 43.3, 8.3, 0.5)))
-    ed = g.edge_distance() * g.D
-    col[ins & (ed < 1.0)] *= 0.72
     return col
 
 
@@ -484,15 +495,12 @@ def missile(g):
 
 # ── fittings, wells, turrets ──────────────────────────────────────────────────
 def fitting(g):
-    n = np.asarray(g.n, float)
-    col = flat(g, GREEN)
-    if g.chart.w > 10 and g.chart.h > 5:
-        ed = g.edge_distance() * g.D
-        col[ed < 1.0] *= 1.10 if n[1] > 0.2 else 0.84
-        if g.chart.w > 60:
-            u = list(range(22, g.chart.w - 8, 26))
-            for x in u:
-                col[:, x] *= 0.76
+    """Pylons, struts and fairings: the skin's grey, with joints only along the texel grid."""
+    col = flat(g, GREY * 0.97)
+    if g.chart.w > 60 and abs(np.asarray(g.chart.eu)[2]) > 0.5:
+        for x in range(30, g.chart.w - 12, 44):
+            col[:, x] *= 0.76
+        fold_lines(g, col, 0.84, True)
     return col
 
 
@@ -501,16 +509,7 @@ def radome(g):
 
 
 def turret(g):
-    n = np.asarray(g.n, float)
-    col = flat(g, rgb(98, 104, 106))
-    if g.chart.w > 5 and g.chart.h > 4:
-        ed = g.edge_distance() * g.D
-        if abs(n[1]) < 0.6:
-            col[ed < 1.0] *= 0.78
-        if abs(n[1]) < 0.4 and g.chart.h > 5:
-            c, r = g.chart.w // 2, g.chart.h // 2
-            col[r, c - 1:c + 1] *= 0.6
-    return col
+    return flat(g, rgb(92, 97, 100))
 
 
 def well(g):

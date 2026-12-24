@@ -41,20 +41,18 @@ import java.util.UUID;
  * B-52H Stratofortress, on SBW's aircraft engine (1 block = 1 m, see tools/b52).
  * <ul>
  *   <li>The pilot flies, drops the bombs and cruise missiles, and marks targets.</li>
- *   <li>Three crewed turrets (tail, upper and lower forward): laid on the gunner's crosshair, or
- *       ahead of the target their sight has locked.</li>
- *   <li>Two turrets that work by themselves: they fire at what the pilot has marked and at
- *       whatever attacks the aircraft, laid on where the target will be when the shells arrive.</li>
+ *   <li>The tail turret works by itself: it fires at what the pilot has marked and at whatever
+ *       attacks the aircraft, laid on where the target will be when the shells arrive.</li>
+ *   <li>A player in the tail seat takes it over: it is laid on their crosshair, or ahead of the
+ *       target their sight has locked, and leaves the marks and attackers to them.</li>
  * </ul>
- * The server works out where each turret must point and syncs that point in the aircraft's own
+ * The server works out where the turret must point and syncs that point in the aircraft's own
  * frame; both sides then turn the turret toward it.
  */
 public class B52Entity extends VehicleEntity implements CrosshairAimed {
 
-    public static final int SEAT_PILOT = 0, SEAT_TAIL = 1, SEAT_DORSAL = 2, SEAT_VENTRAL = 3;
-    /** Indices in turrets() of the two that work by themselves. */
-    public static final int AUTO_UPPER = 3, AUTO_LOWER = 4;
-    public static final String WEAPON_BOMB = "Bomb", WEAPON_ALCM = "Alcm";
+    public static final int SEAT_PILOT = 0, SEAT_TAIL = 1;
+    public static final String WEAPON_BOMB = "Bomb", WEAPON_ALCM = "Alcm", WEAPON_TAIL = "TailGun";
 
     /** Station (metres aft of the nose) of the model's and the entity's origin (ORIGIN in build_b52.py). */
     private static final double ORIGIN = 20.0;
@@ -63,33 +61,18 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         return new Vec3(w, h, ORIGIN - d);
     }
 
-    private static final double[] TWIN = {-0.2, 0.2}, SINGLE = {0};
+    /** The 20 mm M61 in the tail (TAIL_GUN in build_b52.py). */
+    private final AircraftTurret tailGun = new AircraftTurret(
+            new AircraftTurret.Spec(local(47.3, 3.5, 0), 2.25, 180, 75, -60, 45, 9, 8));
 
-    /** The turrets, in the order of the tail, dorsal and ventral seats and then the two automatic ones. */
-    private static final AircraftTurret.Spec[] SPECS = {
-            new AircraftTurret.Spec("tailGun", "TailGun", SEAT_TAIL, local(47.15, 3.5, 0), 2.25, SINGLE, 180, 60, -45, 45, 7, 6),
-            new AircraftTurret.Spec("tDorsal", "DorsalGun", SEAT_DORSAL, local(8.4, 5.67, 0), 2.35, TWIN, 0, 180, -4, 85, 7, 6),
-            new AircraftTurret.Spec("tVentral", "VentralGun", SEAT_VENTRAL, local(8.4, 1.01, 0), 2.35, TWIN, 0, 180, -85, 4, 7, 6),
-            new AircraftTurret.Spec("tAutoTop", "AutoTop", -1, local(31.0, 5.67, 0), 2.35, TWIN, 180, 180, -4, 85, 9, 8),
-            new AircraftTurret.Spec("tAutoBelly", "AutoBelly", -1, local(31.4, 1.01, 0), 2.35, TWIN, 180, 180, -85, 4, 9, 8),
-    };
-
-    private final AircraftTurret[] turrets = new AircraftTurret[SPECS.length];
-
-    /** Where each turret should point (local blocks); zero sends it home. */
-    @SuppressWarnings("unchecked")
-    private static final EntityDataAccessor<Vector3f>[] AIM = new EntityDataAccessor[SPECS.length];
+    /** Where the tail gun should point (local blocks); zero sends it home. */
+    private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.VECTOR3);
     /** Entity ids: "Marks" the pilot's marked targets, "Threats" what has attacked the aircraft. */
     private static final EntityDataAccessor<CompoundTag> TARGETS =
             SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.COMPOUND_TAG);
 
-    static {
-        for (int i = 0; i < AIM.length; i++) AIM[i] = SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.VECTOR3);
-    }
-
     public B52Entity(EntityType<?> type, Level level) {
         super(type, level);
-        for (int i = 0; i < turrets.length; i++) turrets[i] = new AircraftTurret(SPECS[i]);
     }
 
     public B52Entity(Level level, double x, double y, double z) {
@@ -100,7 +83,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        for (EntityDataAccessor<Vector3f> aim : AIM) builder.define(aim, new Vector3f());
+        builder.define(AIM, new Vector3f());
         builder.define(TARGETS, new CompoundTag());
     }
 
@@ -115,17 +98,15 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         }
         if (!this.level().isClientSide()) {
             tickTargets();
-            layTurrets();
+            layTailGun();
         }
-        for (int i = 0; i < turrets.length; i++) {
-            Vector3f v = this.entityData.get(AIM[i]);
-            turrets[i].tick(v.lengthSquared() < 1e-6f ? null : new Vec3(v));
-        }
+        Vector3f aim = this.entityData.get(AIM);
+        tailGun.tick(aim.lengthSquared() < 1e-6f ? null : new Vec3(aim));
         tickMovingParts();
         if (this.level().isClientSide()) {
             engineSmoke();
-            faceTheGuns();
-        } else if (hasCrew()) for (int i = 0; i < turrets.length; i++) if (SPECS[i].seat() < 0) fireByItself(i);
+            faceTheGun();
+        } else if (hasCrew()) fireByItself();
     }
 
     private static final float RUNWAY_PITCH = -0.6f;
@@ -133,15 +114,14 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     /** The local player's seat last tick (client). */
     private int lastSeat = -1;
 
-    /** Taking a gunner's seat turns the player to where its guns point: aft in the tail. */
-    private void faceTheGuns() {
+    /** Taking the gunner's seat turns the player to where the gun points: aft. */
+    private void faceTheGun() {
         int seat = -1;
         for (Entity e : this.getPassengers()) {
             if (!(e instanceof Player p) || !p.isLocalPlayer()) continue;
             seat = this.getSeatIndex(p);
-            int i = turretOf(seat);
-            if (seat == lastSeat || i < 0) continue;
-            p.setYRot(this.getYRot() + SPECS[i].restYaw());
+            if (seat == lastSeat || seat != SEAT_TAIL) continue;
+            p.setYRot(this.getYRot() + tailGun.spec.restYaw());
             p.yRotO = p.getYRot();
             p.setYHeadRot(p.getYRot());
             p.setXRot(0);
@@ -153,8 +133,14 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         return !this.isWreck() && !this.getPassengers().isEmpty();                // SBW's first passenger is only ever the pilot
     }
 
-    public AircraftTurret[] turrets() {
-        return turrets;
+    public AircraftTurret tailGun() {
+        return tailGun;
+    }
+
+    /** The player in the tail seat, who has the gun; with nobody there it works by itself. */
+    @Nullable
+    public Player gunner() {
+        return this.getNthEntity(SEAT_TAIL) instanceof Player p ? p : null;
     }
 
     // ── Targets: marks and threats ──────────────────────────────────────────
@@ -179,7 +165,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         return this.entityData.get(TARGETS).getIntArray("Threats");
     }
 
-    /** The pilot marks ``target`` for the crew and the automatic turrets, or takes its mark off. */
+    /** The pilot marks ``target`` for the crew, the unmanned tail gun and the cruise missiles, or takes its mark off. */
     public void toggleMark(Player pilot, Entity target) {
         Entity root = target.getRootVehicle();
         Integer id = root.getId();
@@ -264,30 +250,18 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         }
     }
 
-    // ── Laying the turrets (server) ─────────────────────────────────────────
+    // ── Laying the tail gun (server) ────────────────────────────────────────
 
-    /** What each gunner's crosshair is on, relative to the aircraft, and their locked target. */
-    private final Vec3[] seatAim = new Vec3[SPECS.length];
-    private final int[] seatLock = {-1, -1, -1, -1, -1};
-    /** What each automatic turret is firing at. */
-    private final int[] engaged = {-1, -1, -1, -1, -1};
-
-    private static int turretOf(int seat) {
-        for (int i = 0; i < SPECS.length; i++) if (SPECS[i].seat() == seat && seat >= 0) return i;
-        return -1;
-    }
-
-    /** The turret ``seat`` mans, or null. */
+    /** What the gunner's crosshair is on, relative to the aircraft. */
     @Nullable
-    public AircraftTurret turretAt(int seat) {
-        int i = turretOf(seat);
-        return i < 0 ? null : turrets[i];
-    }
+    private Vec3 gunnerAim;
+    /** The gunner's locked target, and what the gun has picked by itself; -1 for none. */
+    private int gunnerLock = -1, engaged = -1;
 
-    /** The turret gunners and the pilot (whose cruise missiles fly to the crosshair). */
+    /** The tail gunner and the pilot (whose cruise missiles fly to the crosshair). */
     @Override
     public boolean wantsAim(int seat) {
-        return seat == SEAT_PILOT || turretOf(seat) >= 0;
+        return seat == SEAT_PILOT || seat == SEAT_TAIL;
     }
 
     @Nullable
@@ -305,60 +279,57 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
             pilotAim = aim;
             return;
         }
-        int i = turretOf(seat);
-        if (i < 0) return;
-        seatAim[i] = aim.subtract(this.position());
-        seatLock[i] = locked == null ? -1 : locked.getId();
+        if (seat != SEAT_TAIL) return;
+        gunnerAim = aim.subtract(this.position());
+        gunnerLock = locked == null ? -1 : locked.getId();
     }
 
-    private void layTurrets() {
-        Matrix4d inverse = null;
-        for (int i = 0; i < turrets.length; i++) {
-            Vec3 aim = SPECS[i].seat() >= 0 ? gunnersAim(i) : ownAim(i);
-            Vector3f local = new Vector3f();
-            if (aim != null) {
-                if (inverse == null) inverse = new Matrix4d(this.getTransformFromString("Vehicle", 1f)).invert();
-                Vector4d p = VehicleVecUtils.transformPosition(inverse, aim.x, aim.y, aim.z);
-                local.set((float) p.x, (float) p.y, (float) p.z);
-            }
-            if (local.distanceSquared(this.entityData.get(AIM[i])) > 1e-4f) this.entityData.set(AIM[i], local);
+    private void layTailGun() {
+        Vec3 aim;
+        if (gunner() != null && !this.isWreck()) {
+            engaged = -1;
+            aim = gunnersAim();
+        } else {
+            gunnerAim = null;
+            gunnerLock = -1;
+            aim = ownAim();
         }
+        Vector3f local = new Vector3f();
+        if (aim != null) {
+            Vector4d p = VehicleVecUtils.transformPosition(new Matrix4d(this.getTransformFromString("Vehicle", 1f)).invert(), aim.x, aim.y, aim.z);
+            local.set((float) p.x, (float) p.y, (float) p.z);
+        }
+        if (local.distanceSquared(this.entityData.get(AIM)) > 1e-4f) this.entityData.set(AIM, local);
     }
 
     /** Beyond this the crosshair is on open sky and the guns simply point along it. */
     private static final double CROSSHAIR_RANGE = 600;
 
     @Nullable
-    private Vec3 gunnersAim(int i) {
-        Entity gunner = this.isWreck() ? null : this.getNthEntity(SPECS[i].seat());
-        if (gunner == null) {
-            seatAim[i] = null;
-            seatLock[i] = -1;
-            return null;
-        }
-        Entity locked = seatLock[i] < 0 ? null : this.level().getEntity(seatLock[i]);
-        if (locked != null && locked.isAlive()) return intercept(i, locked);
-        if (seatAim[i] == null) return null;
-        Vec3 at = this.position().add(seatAim[i]);
-        return seatAim[i].length() > CROSSHAIR_RANGE ? at : lead(i, at, Vec3.ZERO);
+    private Vec3 gunnersAim() {
+        Entity locked = gunnerLock < 0 ? null : this.level().getEntity(gunnerLock);
+        if (locked != null && locked.isAlive()) return intercept(locked);
+        if (gunnerAim == null) return null;
+        Vec3 at = this.position().add(gunnerAim);
+        return gunnerAim.length() > CROSSHAIR_RANGE ? at : lead(at, Vec3.ZERO);
     }
 
-    private Vec3 intercept(int i, Entity target) {
+    private Vec3 intercept(Entity target) {
         Vec3 at = target instanceof WarshipEntity ? target.position().add(0, 1.5, 0) : target.getBoundingBox().getCenter();
         Vec3 v = new Vec3(target.getX() - target.xo, target.getY() - target.yo, target.getZ() - target.zo);
         if (v.lengthSqr() < 1e-6 || v.lengthSqr() > 400) v = target.getDeltaMovement();
-        return lead(i, at, v);
+        return lead(at, v);
     }
 
     /**
-     * Where to point turret ``i`` so its shells meet something now at ``at`` and moving at ``v``:
+     * Where to point the gun so its shells meet something now at ``at`` and moving at ``v``:
      * as far ahead as it moves while they fly, and as far above as they drop.
      */
-    private Vec3 lead(int i, Vec3 at, Vec3 v) {
-        GunData data = this.getGunData(SPECS[i].weapon());
+    private Vec3 lead(Vec3 at, Vec3 v) {
+        GunData data = this.getGunData(WEAPON_TAIL);
         if (data == null) return at;
         double speed = Math.max(1, data.get(GunProp.VELOCITY).doubleValue()), g = data.get(GunProp.GRAVITY).doubleValue();
-        Vec3 from = world(turrets[i].muzzle(1f)), aim = at;
+        Vec3 from = world(tailGun.muzzle(1f)), aim = at;
         for (int k = 0; k < 5; k++) {
             double t = aim.distanceTo(from) / speed;
             aim = at.add(v.scale(t)).add(0, 0.5 * g * t * Math.max(0, t - 1), 0);
@@ -367,73 +338,77 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     }
 
     private Vec3 world(Vec3 p) {
-        Vector4d w = VehicleVecUtils.transformPosition(this.getTransformFromString("Vehicle", 1f), p.x, p.y, p.z);
+        return world(p, 1f);
+    }
+
+    private Vec3 world(Vec3 p, float pt) {
+        Vector4d w = VehicleVecUtils.transformPosition(this.getTransformFromString("Vehicle", pt), p.x, p.y, p.z);
         return new Vec3(w.x, w.y, w.z);
     }
 
-    // ── The automatic turrets (server) ──────────────────────────────────────
+    // ── The tail gun by itself (server) ─────────────────────────────────────
 
-    /** They open fire inside this distance (blocks). */
+    /** It opens fire inside this distance (blocks). */
     public static final double AUTO_RANGE = 220;
     private static final int PICK_INTERVAL = 5, AUTO_FIRE_INTERVAL = 2;
 
     @Nullable
-    private Vec3 ownAim(int i) {
+    private Vec3 ownAim() {
         if (!hasCrew()) {
-            engaged[i] = -1;
+            engaged = -1;
             return null;
         }
-        if ((this.tickCount + i) % PICK_INTERVAL == 0) engaged[i] = pickTarget(i);
-        Entity target = engaged[i] < 0 ? null : this.level().getEntity(engaged[i]);
-        return target == null || !target.isAlive() ? null : intercept(i, target);
+        if (this.tickCount % PICK_INTERVAL == 0) {                                // a marked target first, then an attacker
+            int marked = nearest(marks);
+            engaged = marked >= 0 ? marked : nearest(threats.keySet());
+        }
+        Entity target = engaged < 0 ? null : this.level().getEntity(engaged);
+        return target == null || !target.isAlive() ? null : intercept(target);
     }
 
-    /** The nearest marked target this turret can hit, or else the nearest attacker. */
-    private int pickTarget(int i) {
-        int best = nearest(i, marks);
-        return best >= 0 ? best : nearest(i, threats.keySet());
-    }
-
-    private int nearest(int i, Iterable<Integer> ids) {
+    /** The nearest of these the gun can hit from where it sits. */
+    private int nearest(Iterable<Integer> ids) {
         Matrix4d inverse = null;
+        Vec3 pivot = tailGun.spec.pivot();
         int best = -1;
         double least = AUTO_RANGE;
         for (int id : ids) {
             Entity e = this.level().getEntity(id);
             if (!validTarget(e)) continue;
-            double d = e.distanceTo(this) - (id == engaged[i] ? 20 : 0);          // stays on one rather than swapping
+            double d = e.distanceTo(this) - (id == engaged ? 20 : 0);             // stays on one rather than swapping
             if (d >= least) continue;
             if (inverse == null) inverse = new Matrix4d(this.getTransformFromString("Vehicle", 1f)).invert();
-            Vec3 aim = intercept(i, e);
+            Vec3 aim = intercept(e);
             Vector4d p = VehicleVecUtils.transformPosition(inverse, aim.x, aim.y, aim.z);
             Vec3 local = new Vec3(p.x, p.y, p.z);
-            if (!turrets[i].covers(local) || !clearOfAirframe(world(SPECS[i].pivot().add(local.subtract(SPECS[i].pivot())
-                    .normalize().scale(SPECS[i].length()))), aim) || !inSight(i, e)) continue;
+            Vec3 muzzle = pivot.add(local.subtract(pivot).normalize().scale(tailGun.spec.length()));
+            if (!tailGun.covers(local) || !clearOfAirframe(world(muzzle), aim) || !inSight(e)) continue;
             best = id;
             least = d;
         }
         return best;
     }
 
-    /** No ground between turret ``i`` and ``target``. */
-    private boolean inSight(int i, Entity target) {
+    /** No ground between the gun and ``target``. */
+    private boolean inSight(Entity target) {
         Vec3 to = target.getBoundingBox().getCenter();
-        HitResult hit = this.level().clip(new ClipContext(world(SPECS[i].pivot()), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        HitResult hit = this.level().clip(new ClipContext(world(tailGun.spec.pivot()), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         return hit.getType() == HitResult.Type.MISS || target.getBoundingBox().inflate(2).contains(hit.getLocation());
     }
 
     private static final int COUNT_INTERVAL = 10;
 
-    private void fireByItself(int i) {
-        if ((this.tickCount + i) % COUNT_INTERVAL == 0) {                      // SBW only counts the rounds of seats' weapons
-            this.modifyGunData(SPECS[i].weapon(), data -> data.backupAmmoCount.set(data.countBackupAmmo(this)));
+    private void fireByItself() {
+        if (gunner() != null) return;
+        if (this.tickCount % COUNT_INTERVAL == 0) {                            // SBW only counts the rounds of a manned seat's weapon
+            this.modifyGunData(WEAPON_TAIL, data -> data.backupAmmoCount.set(data.countBackupAmmo(this)));
         }
-        if (engaged[i] < 0 || this.tickCount % AUTO_FIRE_INTERVAL != 0 || !canFire(i)) return;
-        GunData data = this.getGunData(SPECS[i].weapon());
+        if (engaged < 0 || this.tickCount % AUTO_FIRE_INTERVAL != 0 || !gunBears()) return;
+        GunData data = this.getGunData(WEAPON_TAIL);
         if (data == null || !data.canShoot(this.getAmmoSupplier())) return;
         LivingEntity shooter = null;                                           // its kills are the crew's
         for (Entity e : this.getPassengers()) if (shooter == null && e instanceof LivingEntity l) shooter = l;
-        this.vehicleShoot(shooter, SPECS[i].weapon(), (Vec3) null);
+        this.vehicleShoot(shooter, WEAPON_TAIL, (Vec3) null);
     }
 
     // ── Firing ──────────────────────────────────────────────────────────────
@@ -441,17 +416,11 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     /** How far ahead of the muzzle the line of fire must be clear of the aircraft (blocks). */
     private static final double CLEAR_LINE = 45;
 
-    /** Turret ``i`` points where it should and its own wings and tail are not in the way. */
-    public boolean canFire(int i) {
-        if (!turrets[i].laid()) return false;
-        Vec3 from = world(turrets[i].muzzle(1f)), dir = world(turrets[i].muzzle(1f).add(turrets[i].direction(1f))).subtract(from);
+    /** The gun points where it should and the aircraft's own tail is not in the way. */
+    public boolean gunBears() {
+        if (!tailGun.laid()) return false;
+        Vec3 from = world(tailGun.muzzle(1f)), dir = world(tailGun.muzzle(1f).add(tailGun.direction(1f))).subtract(from);
         return clearOfAirframe(from, from.add(dir.scale(CLEAR_LINE)));
-    }
-
-    /** The same for the turret ``seat`` mans. */
-    public boolean canFireFrom(int seat) {
-        int i = turretOf(seat);
-        return i >= 0 && canFire(i);
     }
 
     private boolean clearOfAirframe(Vec3 from, Vec3 to) {
@@ -459,11 +428,6 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         if (way.length() > CLEAR_LINE) to = from.add(way.normalize().scale(CLEAR_LINE));
         for (OBB obb : this.getOBBs()) if (OBB.Companion.rayIntersect(obb, from, to) != null) return false;
         return true;
-    }
-
-    private static int turretWith(@Nullable String weapon) {
-        for (int i = 0; i < SPECS.length; i++) if (SPECS[i].weapon().equals(weapon)) return i;
-        return -1;
     }
 
     @Nullable
@@ -478,21 +442,18 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         String weapon = weaponOf(living);
         if (WEAPON_BOMB.equals(weapon)) return bay >= 0.95f && !this.onGround();
         if (WEAPON_ALCM.equals(weapon)) return !this.onGround();
-        int i = turretWith(weapon);
-        return i < 0 || canFire(i);
+        return !WEAPON_TAIL.equals(weapon) || gunBears();
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
         super.vehicleShoot(living, weaponName, missileAim(living, weaponName, null, targetPos));
-        shot(weaponName);
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         UUID target = missileTarget(weaponName, uuid);
         super.vehicleShoot(living, weaponName, target, missileAim(living, weaponName, target, targetPos));
-        shot(weaponName);
     }
 
     @Override
@@ -500,12 +461,6 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         String weaponName = weaponOf(living);
         UUID target = missileTarget(weaponName, uuid);
         super.vehicleShoot(living, target, missileAim(living, weaponName, target, targetPos));
-        shot(weaponName);
-    }
-
-    private void shot(@Nullable String weapon) {
-        int i = turretWith(weapon);
-        if (i >= 0) turrets[i].fired();
     }
 
     private int nextMark;
@@ -535,19 +490,15 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
 
     @Override
     public Vec3 getShootPos(String weaponName, float pt) {
-        int i = turretWith(weaponName);
-        if (i < 0) return super.getShootPos(weaponName, pt);
-        Vec3 m = turrets[i].muzzle(pt);
-        Vector4d w = VehicleVecUtils.transformPosition(this.getTransformFromString("Vehicle", pt), m.x, m.y, m.z);
-        return new Vec3(w.x, w.y, w.z);
+        if (!WEAPON_TAIL.equals(weaponName)) return super.getShootPos(weaponName, pt);
+        return world(tailGun.muzzle(pt), pt);
     }
 
     @Override
     public Vec3 getShootVec(String weaponName, float pt) {
-        int i = turretWith(weaponName);
-        if (i < 0) return super.getShootVec(weaponName, pt);
+        if (!WEAPON_TAIL.equals(weaponName)) return super.getShootVec(weaponName, pt);
         Matrix4d t = this.getTransformFromString("Vehicle", pt);
-        Vec3 d = turrets[i].direction(pt);
+        Vec3 d = tailGun.direction(pt);
         Vector4d a = VehicleVecUtils.transformPosition(t, 0, 0, 0), b = VehicleVecUtils.transformPosition(t, d.x, d.y, d.z);
         return new Vec3(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
     }
@@ -555,46 +506,41 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     @Override
     public Vec3 getShootPos(@Nullable Entity entity, float pt) {
         String w = weaponOf(entity);
-        return turretWith(w) >= 0 ? getShootPos(w, pt) : super.getShootPos(entity, pt);
+        return WEAPON_TAIL.equals(w) ? getShootPos(w, pt) : super.getShootPos(entity, pt);
     }
 
     @Override
     public Vec3 getShootVec(@Nullable Entity entity, float pt) {
         String w = weaponOf(entity);
-        return turretWith(w) >= 0 ? getShootVec(w, pt) : super.getShootVec(entity, pt);
+        return WEAPON_TAIL.equals(w) ? getShootVec(w, pt) : super.getShootVec(entity, pt);
     }
 
     @Override
     public Vec3 getShootPosForHud(@Nullable Entity entity, float pt) {
         String w = weaponOf(entity);
-        return turretWith(w) >= 0 ? getShootPos(w, pt) : super.getShootPosForHud(entity, pt);
+        return WEAPON_TAIL.equals(w) ? getShootPos(w, pt) : super.getShootPosForHud(entity, pt);
     }
 
-    // ── Gunners' cameras (client) ───────────────────────────────────────────
+    // ── The gunner's camera (client) ────────────────────────────────────────
 
     /** How far the F5 camera stands off the turret, along the gunner's line of sight. */
     private static final double GUNNER_VIEW = 9;
 
     /**
-     * In first person a gunner looks out of the sight head just clear of the guns; in third person
-     * from behind and above (or below) the turret. Both look wherever the gunner looks.
+     * In first person the gunner looks out from just behind the domes above the gun, in third
+     * person from clear of the fin. Both look wherever the gunner looks.
      */
     @Override
     public Vec3 getCameraPosition(float pt, Player player, boolean zoom, boolean firstPerson) {
-        int i = turretOf(this.getSeatIndex(player));
-        if (i < 0) return super.getCameraPosition(pt, player, zoom, firstPerson);
-        double side = SPECS[i].seat() == SEAT_VENTRAL ? -1 : 1;
+        if (this.getSeatIndex(player) != SEAT_TAIL) return super.getCameraPosition(pt, player, zoom, firstPerson);
         boolean out = !zoom && !firstPerson;
-        // the tail turret's sight sits behind the domes, its F5 view clear of the fin
-        Vec3 eye = SPECS[i].pivot().add(i == 0 ? new Vec3(0, out ? 1.6 : 0.75, -1.1) : new Vec3(0, side * (out ? 2.2 : 0.62), 0));
-        Vector4d w = VehicleVecUtils.transformPosition(this.getTransformFromString("Vehicle", pt), eye.x, eye.y, eye.z);
-        Vec3 at = new Vec3(w.x, w.y, w.z);
+        Vec3 at = this.world(tailGun.spec.pivot().add(0, out ? 1.6 : 0.75, -0.95), pt);
         return out ? at.subtract(player.getViewVector(pt).scale(GUNNER_VIEW)) : at;
     }
 
     @Override
     public Vec2 getCameraRotation(float pt, Player player, boolean zoom, boolean firstPerson) {
-        return turretOf(this.getSeatIndex(player)) < 0 ? super.getCameraRotation(pt, player, zoom, firstPerson)
+        return this.getSeatIndex(player) != SEAT_TAIL ? super.getCameraRotation(pt, player, zoom, firstPerson)
                 : new Vec2(player.getViewYRot(pt), player.getViewXRot(pt));
     }
 

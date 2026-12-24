@@ -11,16 +11,13 @@ import net.minecraft.world.phys.Vec3;
 public final class AircraftTurret {
 
     /**
-     * @param weapon   the weapon it fires (vehicle data)
-     * @param seat     its gunner's seat, or -1 for one that works by itself
-     * @param pivot    where its guns turn (local)
-     * @param length   from the pivot to the muzzles
-     * @param barrels  each barrel's offset to the left of the line of fire
+     * @param pivot    where its gun turns (local)
+     * @param length   from the pivot to the muzzle
      * @param restYaw  where it faces unused, and the middle of its arc
      * @param yawLimit how far it trains either side of that
      */
-    public record Spec(String name, String weapon, int seat, Vec3 pivot, double length, double[] barrels,
-                       float restYaw, float yawLimit, float minElev, float maxElev, float yawRate, float elevRate) {
+    public record Spec(Vec3 pivot, double length, float restYaw, float yawLimit, float minElev, float maxElev,
+                       float yawRate, float elevRate) {
     }
 
     /** Laid when within this many degrees of the wanted direction. */
@@ -29,7 +26,6 @@ public final class AircraftTurret {
     public final Spec spec;
     private float yaw, yawO, elev, elevO;
     private boolean aiming, laid;
-    private int next;
 
     public AircraftTurret(Spec spec) {
         this.spec = spec;
@@ -96,15 +92,9 @@ public final class AircraftTurret {
         return dir(yaw(pt), elev(pt));
     }
 
-    /** Muzzle of the barrel that fires next (local). */
+    /** Its muzzle (local). */
     public Vec3 muzzle(float pt) {
-        Vec3 left = dir(yaw(pt) - 90f, 0f);
-        return spec.pivot().add(left.scale(spec.barrels()[next])).add(direction(pt).scale(spec.length()));
-    }
-
-    /** The next shot leaves from the next barrel. */
-    void fired() {
-        next = (next + 1) % spec.barrels().length;
+        return spec.pivot().add(direction(pt).scale(spec.length()));
     }
 
     private static Vec3 dir(float yaw, float elev) {

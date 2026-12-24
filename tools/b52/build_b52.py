@@ -6,9 +6,7 @@ Stations were measured off two small three-view drawings (milavia.net B-52H, aer
 B-52D) and fitted to the published sizes: 48.5 m long, 56.4 m span, 12.4 m tall, tailplane span
 15.9 m (52 ft), top of the fuselage 5.33 m (17 ft 6 in) up. Nose, flight deck windows and chin
 housings off NASA photos of the B-52H 61-0025 (EC03-0258), tail off a walk-round photo of
-61-0031, flap bays off take-off photos, gun turrets off photos of a B-52D's tail. The real H has one turret, the 20 mm Vulcan in
-the tail; the two crewed fuselage turrets and the two automatic ones are this mod's additions,
-drawn like the remote 20 mm turrets of the same years.
+61-0031, flap bays off take-off photos. The one turret is the H's own, the 20 mm Vulcan in the tail.
 
 Scale 1:1 (1 block = 1 m). Model axes (Bedrock / SBW): +Y up, nose toward -Z, origin on the ground
 at station ORIGIN. Aircraft frame (metres): d = distance aft of the nose, h = height above the
@@ -51,12 +49,12 @@ kit.P = P
 from build_independence import both, box, cap, face, flat, lerp, mirror, solid, two_sided  # noqa: E402
 
 
-def skin(m, a, b, out_from, skip=()):
+def skin(m, a, b, out_from, skip=(), tol=0.03):
     """The quads between two rings of points, facing away from ``out_from`` (d, h, w)."""
     n = len(a)
     for k in range(n):
         if k not in skip:
-            plate(m, [a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], out_from)
+            plate(m, [a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]], out_from, tol)
 
 
 def plate(m, q, out_from, tol=0.03):
@@ -119,7 +117,7 @@ RINGS = [(0.0, 2.92, 3.2, 0.16), (0.1, 2.72, 3.42, 0.42), (0.42, 2.48, 3.72, 0.7
 NOSE, DECK = 1.7, 4.3                            # the stations the flight deck's own skin runs between
 WELLS = ((9.8, 14.8), (25.2, 30.2))
 BAY = (14.8, 23.4)
-BAY_H = 3.9
+BAY_H = 3.86
 # where the skin's folds run round a section: height from the belly (-1) to the spine (+1)
 FOLDS = (-1.0, -0.96, -0.80, -0.5, 0.0, 0.30, 0.41, 0.70, 0.906, 1.0)
 SHOULDER = 5                                     # the fold under the flight deck windows
@@ -148,12 +146,15 @@ def hull_w(d, h):
     return kit.interp([(p[1], p[2]) for p in s], h)
 
 
-def build_fuselage():
+def build_fuselage(nose):
+    """The radome, or everything behind it."""
     m = Mesh()
     rings = [ring(*r) for r in RINGS]
     n = len(rings[0])
     for a, b in zip(rings, rings[1:]):
         d0, d1 = a[0][0], b[0][0]
+        if (d1 <= NOSE) != nose:
+            continue
         skip = set()
         if (d0, d1) in WELLS:
             skip = {0, 1, 2, n - 1, n - 2, n - 3}
@@ -163,8 +164,7 @@ def build_fuselage():
             skip = set(range(SHOULDER, n - SHOULDER))
         k = -2.0 if d1 < 7 else 0.0
         skin(m, a, b, lambda c, x=(d0 + d1) / 2 - k: (x, 3.3, 0), skip)
-    cap(m, rings[0], (-1, 0, 0))
-    cap(m, rings[-1], (1, 0, 0))
+    cap(m, rings[0 if nose else -1], (-1 if nose else 1, 0, 0))
     return m
 
 
@@ -284,7 +284,8 @@ SEATS = (0.62, -0.62)
 def build_deck_fit():
     """Glareshield, centre stand, seats, control columns."""
     m = Mesh()
-    solid(m, [[(1.85, h, 1.02), (1.85, h, -1.02), (2.5, h, -1.12), (2.5, h, 1.12)] for h in (4.08, 4.13)], caps=(True, True))
+    edge = [(2.02, 0.26), (2.24, 0.82), (2.5, 0.98)]
+    solid(m, [[(d, h, w) for d, w in edge] + [(d, h, -w) for d, w in edge[::-1]] for h in (4.08, 4.13)], caps=(True, True))
     face(m, [(2.2, FLOOR, 1.0), (2.2, FLOOR, -1.0), (2.2, 3.5, -1.0), (2.2, 3.5, 1.0)], (1, 0, 0))
     solid(m, [[(2.2, FLOOR, 0.2), (2.2, FLOOR, -0.2), (3.35, FLOOR, -0.2), (3.35, FLOOR, 0.2)],
               [(2.2, 3.86, 0.2), (2.2, 3.86, -0.2), (3.35, 3.66, -0.2), (3.35, 3.66, 0.2)]], caps=(False, True))
@@ -334,7 +335,7 @@ def cavity(m, d0, d1, fold, h1):
 def build_wells():
     m = Mesh()
     for d0, d1 in WELLS:
-        cavity(m, d0, d1, 3, 3.95)
+        cavity(m, d0, d1, 3, BAY_H)
     cavity(m, BAY[0], BAY[1], 2, BAY_H)
     return m
 
@@ -359,8 +360,8 @@ def build_racks():
 def build_door(d0, d1, folds, inner):
     """Port half of a belly opening's skin, hinged at its top fold."""
     m = Mesh()
-    pts = [(BELLY, 0.02)] + [(p[1], p[2]) for p in SEC[1:folds + 1]]
-    c, e = (3.2, 0.2), 0.03
+    pts = [(BELLY, 0.0)] + [(p[1], p[2]) for p in SEC[1:folds + 1]]
+    c, e = (3.2, 0.2), 0.0
     for (h0, w0), (h1, w1) in zip(pts, pts[1:]):
         out = (0, (h0 + h1) / 2 - c[0], (w0 + w1) / 2 - c[1])
         q = [(d0 + e, h0, w0), (d1 - e, h0, w0), (d1 - e, h1, w1), (d0 + e, h1, w1)]
@@ -371,9 +372,10 @@ def build_door(d0, d1, folds, inner):
         else:
             face(m, q, out)
     if not inner:
+        face(m, [(d0, BELLY, 0.0), (d1, BELLY, 0.0), (d1, BELLY + 0.07, 0.0), (d0, BELLY + 0.07, 0.0)], (0, 0, -1))
         for d, o in ((d0 + e, -1), (d1 - e, 1)):      # the door's thickness at its ends
             for (h0, w0), (h1, w1) in zip(pts, pts[1:]):
-                face(m, [(d, h0, w0), (d, h1, w1), (d, h1 + 0.05, w1 - 0.05), (d, h0 + 0.07, max(0.02, w0 - 0.03))], (o, 0, 0))
+                face(m, [(d, h0, w0), (d, h1, w1), (d, h1 + 0.05, w1 - 0.05), (d, h0 + 0.07, max(0.0, w0 - 0.03))], (o, 0, 0))
     return m
 
 
@@ -404,30 +406,35 @@ def pod(m, table, h, w, n=8, flatness=1.0):
     solid(m, [oval(t[0], h + (t[2] if len(t) > 2 else 0.0), w, t[1], t[1] * flatness, n) for t in table])
 
 
-EVS = (3.02, 1.42, 0.72)
+SWELL = ((0.0, 0.0), (0.12, 0.62), (0.32, 1.0), (0.68, 1.0), (0.88, 0.62), (1.0, 0.0))
+
+
+def blister(m, d0, d1, at, rh, rw):
+    """A fairing that grows out of the skin and sinks back into it; ``at(d)`` is the skin's (h, w)."""
+    r = []
+    for f, k in SWELL:
+        d = lerp(d0, d1, f)
+        h, w = at(d)
+        r.append(oval(d, h, w, max(0.02, rh * k), max(0.02, rw * k)))
+        if k == 0.0:                                 # the ends lie just under the skin
+            r[-1] = [(x, y - (0.03 if w == 0 else 0), z - math.copysign(0.03, w) * (w != 0)) for x, y, z in r[-1]]
+    solid(m, r)
+
+
+def side(h, s):
+    return lambda d: (h, s * hull_w(d, h))
+
+
+EVS = (2.86, 1.5, 0.72)
 
 
 def build_blisters():
-    """Chin sight housings, cheek and tail ECM pods, the saddle on the radome, spine fairings."""
+    """Chin sight housings, the ECM fairings on the cheeks and the one on the spine."""
     m = Mesh()
     for s in (1, -1):
-        w = s * EVS[2]
-        pod(m, ((2.45, 0.05, 0.5), (2.85, 0.27, 0.28), (3.3, 0.45, 0.06), (4.3, 0.44, 0.04), (5.5, 0.12, 0.12)), 1.5, w)
-        c = s * (hull_w(2.8, 2.75) + 0.13)
-        pod(m, ((2.2, 0.03), (2.42, 0.14), (2.9, 0.18), (3.35, 0.12), (3.62, 0.03)), 2.78, c, 8, 0.9)
-        box(m, 2.5, 3.3, 2.7, 2.86, min(c, c - s * 0.3), max(c, c - s * 0.3), bottom=True)
-        for d in (41.6, 43.5, 45.2):                 # tail ECM fairings
-            c = s * (hull_w(d, 4.55) + 0.02)
-            pod(m, ((d - 0.62, 0.05), (d - 0.4, 0.24), (d + 0.3, 0.26), (d + 0.62, 0.08)), 4.55, c, 8, 0.55)
-        c = s * (hull_w(33.4, 3.0) + 0.02)
-        pod(m, ((32.6, 0.05), (32.9, 0.3), (34.0, 0.3), (34.4, 0.08)), 3.0, c, 8, 0.5)
-    solid(m, [[(0.62, 3.82, 0.0), (1.42, 4.05, 0.17), (1.68, 4.1, 0.0), (1.42, 4.05, -0.17)],
-              [(1.25, 4.2, 0.0), (1.42, 4.27, 0.05), (1.52, 4.27, 0.0), (1.42, 4.27, -0.05)]], caps=(False, True))
-    for d, ln, r in ((7.4, 0.0, 0), (25.2, 3.0, 0.42)):
-        if ln:
-            solid(m, [[(d + x * k, h, y * k) for x, y in ((0.0, 0.0), (0.7, r), (ln - 0.7, r), (ln, 0.0), (ln - 0.7, -r), (0.7, -r))]
-                      for h, k in ((TOP - 0.05, 1.0),)] + [[(d + 0.5, TOP + 0.26, 0.0), (d + 0.9, TOP + 0.26, r * 0.5), (d + ln - 0.9, TOP + 0.26, r * 0.5),
-                                                            (d + ln - 0.4, TOP + 0.26, 0.0), (d + ln - 0.9, TOP + 0.26, -r * 0.5), (d + 0.9, TOP + 0.26, -r * 0.5)]], caps=(False, True))
+        solid(m, [oval(d, h, s * EVS[2], r, r) for d, h, r in ((EVS[0], 1.5, 0.40), (3.3, 1.5, 0.43), (4.2, 1.53, 0.40), (5.1, 1.62, 0.24), (5.7, 1.68, 0.06))])
+        blister(m, 2.05, 3.85, side(2.78, s), 0.15, 0.09)
+    blister(m, 25.4, 28.0, lambda d: (TOP, 0.0), 0.16, 0.36)
     return m
 
 
@@ -436,36 +443,16 @@ def build_evs():
     m = Mesh()
     d, h, w = EVS
     for s in (1, -1):
-        solid(m, [circle(d + x, h, s * w, r, 8) for x, r in ((0.2, 0.36), (-0.02, 0.34), (-0.18, 0.2))], caps=(False, True))
+        solid(m, [oval(d - x, h, s * w, r, r) for x, r in ((-0.1, 0.395), (0.0, 0.395), (0.17, 0.34), (0.3, 0.2))], caps=(False, False))
     return m
 
 
 def build_evs_glass():
+    """Their windows, set flush in the front."""
     m = Mesh()
     d, h, w = EVS
     for s in (1, -1):
-        box(m, d - 0.24, d, h - 0.13, h + 0.13, s * w - 0.13, s * w + 0.13, bottom=True)
-    return m
-
-
-def blade(m, d, h, w, chord, tall, up=1, rake=0.35):
-    """A blade aerial."""
-    r = [[(d + (rake * tall if k else 0) + x * chord * (0.6 if k else 1), h + up * tall * k, w + y) for x, y in ((0, 0), (0.4, 0.035), (1, 0), (0.4, -0.035))] for k in (0, 1)]
-    solid(m, r, caps=(False, True))
-
-
-def build_aerials():
-    m = Mesh()
-    for d, c, t in ((10.6, 0.6, 0.42), (13.0, 0.4, 0.28), (28.6, 0.55, 0.42), (34.2, 0.4, 0.3)):
-        blade(m, d, TOP - 0.02, 0, c, t)
-    for d, c, t in ((6.9, 0.5, 0.34), (24.0, 0.5, 0.36), (35.4, 0.4, 0.3)):
-        blade(m, d, section(*ring_at(d))[0][1] + 0.02, 0, c, t, -1)
-    for s in (1, -1):                               # pitot heads, windscreen wipers, drain masts
-        w = hull_w(1.9, 3.35)
-        kit.beam(m, (2.0, 3.35, s * (w - 0.05)), (1.95, 3.35, s * (w + 0.16)), 0.05, 0.05)
-        kit.beam(m, (1.98, 3.35, s * (w + 0.14)), (1.5, 3.35, s * (w + 0.14)), 0.05, 0.03)
-        kit.beam(m, (1.98, 4.24, s * 0.62), (2.36, 4.62, s * 0.5), 0.03, 0.03)
-        blade(m, 31.0, 1.62, s * 0.95, 0.25, 0.26, -1)
+        cap(m, oval(d - 0.3, h, s * w, 0.2, 0.2), (-1, 0, 0))
     return m
 
 
@@ -482,17 +469,17 @@ def build_beacons():
 
 
 def build_tail_domes():
-    """The stack of radar and ECM domes above the tail gun."""
+    """The stack of radar and ECM domes above the tail gun, inside the outline of the fuselage's end."""
     m = Mesh()
-    for h, r, k in ((5.0, 0.27, 1.75), (4.52, 0.25, 1.85), (4.08, 0.21, 1.9)):
-        solid(m, [oval(46.7, h, 0, r * 0.9, r * k * 0.95, 10), oval(47.25, h, 0, r, r * k, 10), oval(47.62, h, 0, r * 0.8, r * k * 0.82, 10),
-                  oval(47.8, h, 0, r * 0.4, r * k * 0.45, 10)], caps=(False, True))
+    for h in (5.0, 4.62, 4.24):
+        w = hull_w(46.9, h) - 0.05
+        solid(m, [oval(d, h, 0, 0.19 * k, w * k, 10) for d, k in ((46.9, 1.0), (47.2, 1.0), (47.5, 0.84), (47.68, 0.5))], caps=(False, True))
     return m
 
 
 # ══ Wings ═══════════════════════════════════════════════════════════════════════
 def le(w):
-    return 9.87 + 0.752 * w - (0.9 * (1 - (w - 0.7) / 1.2) ** 2 if w < 1.9 else 0)
+    return 9.87 + 0.752 * w
 
 
 def te(w):
@@ -501,7 +488,7 @@ def te(w):
 
 def chord_h(w):
     """Height of the wing's middle on the ground: it droops toward the tip."""
-    return 4.63 - 0.02 * w - 0.0016 * w * w
+    return 4.47 - 0.015 * w - 0.0016 * w * w
 
 
 def thick(w):
@@ -526,7 +513,7 @@ def wing_pt(w, f, table, off=0.0):
 
 FLAPS = ((1.9, 9.3), (11.6, 17.3))
 SPOILERS = ((5.0, 7.1), (7.2, 9.3), (11.6, 14.2), (14.3, 17.0))
-SPAN = (0.7, 1.9, 9.3, 11.6, 17.3, 22.4, 27.2, 28.2)
+SPAN = (0.3, 1.9, 9.3, 11.6, 17.3, 22.4, 27.2, 28.2)
 
 
 def tip_pt(p):
@@ -551,7 +538,11 @@ def build_wing():
             for k in range(len(a) - 1):
                 if table is FOIL_LO and (w0, w1) in FLAPS and k == len(a) - 2:
                     continue                         # the flap bay
-                plate(m, [a[k], a[k + 1], b[k + 1], b[k]], middle)
+                plate(m, [a[k], a[k + 1], b[k + 1], b[k]], middle, 0.2)
+        if (w0, w1) not in FLAPS:                    # the trailing edge's own thickness
+            a, b = (wing_ring(w, FOIL_UP)[-1] for w in (w0, w1))
+            c, d = (wing_ring(w, FOIL_LO)[-1] for w in (w0, w1))
+            face(m, [a, b, d, c], (1, 0, 0))
     up, lo = wing_ring(SPAN[-1], FOIL_UP), wing_ring(SPAN[-1], FOIL_LO)
     cap(m, up + lo[-2:0:-1], (0, 0, 1))
     return m
@@ -576,20 +567,22 @@ def build_flap(i):
     m = Mesh()
     rings = []
     for w in FLAPS[i]:
-        a, t, b = wing_pt(w, 0.742, FOIL_LO), wing_pt(w, 0.75, FOIL_UP, -0.12), wing_pt(w, 1.0, FOIL_LO)
+        a, t, b = wing_pt(w, 0.74, FOIL_LO), wing_pt(w, 0.75, FOIL_UP, -0.12), wing_pt(w, 1.0, FOIL_LO)
         k = lerp(a[1], t[1], 0.75)
-        rings.append([a, (a[0] - 0.02, lerp(a[1], k, 0.6), w), (a[0] + 0.35, k, w), (b[0], b[1] + 0.03, w), b])
+        rings.append([a, (a[0], lerp(a[1], k, 0.6), w), (a[0] + 0.35, k, w), (b[0], b[1] + 0.03, w), b])
     solid(m, rings)
     return m
 
 
 def build_flap_tracks():
+    """Canoe fairings that swell out of the lower skin and end under the trailing edge."""
     m = Mesh()
     for w in (3.2, 5.6, 8.0, 12.6, 14.6, 16.6):
-        a, b = wing_pt(w, 0.60, FOIL_LO), wing_pt(w, 1.03, [(0, 0), (1.03, -0.10)])
-        t = 0.10
-        solid(m, [[(a[0], a[1] + 0.05, w), (a[0] + 0.7, a[1], w + t), (b[0], b[1], w), (a[0] + 0.7, a[1], w - t)],
-                  [(a[0] + 0.3, a[1] - 0.2, w), (a[0] + 0.8, a[1] - 0.26, w + t * 0.6), (b[0] - 0.3, b[1] - 0.16, w), (a[0] + 0.8, a[1] - 0.26, w - t * 0.6)]])
+        r = []
+        for f, deep, t in ((0.50, 0.0, 0.03), (0.60, 0.13, 0.09), (0.76, 0.18, 0.10), (0.90, 0.11, 0.07), (0.985, 0.0, 0.03)):
+            d, h, _ = wing_pt(w, f, FOIL_LO)
+            r.append([(d, h + 0.05, w - t), (d, h + 0.05, w + t), (d, h - deep * 0.6, w + t), (d, h - deep, w + t * 0.4), (d, h - deep, w - t * 0.4), (d, h - deep * 0.6, w - t)])
+        solid(m, r)
     return m
 
 
@@ -599,11 +592,10 @@ def flap_pivot(i):
 
 
 def build_spoiler(i):
+    """A plate let into the upper skin, just proud of it."""
     m = Mesh()
     w0, w1 = SPOILERS[i]
-    q = [wing_pt(w0, 0.61, FOIL_UP, 0.035), wing_pt(w0, 0.735, FOIL_UP, 0.035), wing_pt(w1, 0.735, FOIL_UP, 0.035), wing_pt(w1, 0.61, FOIL_UP, 0.035)]
-    for f in flat(q, 0.05):
-        two_sided(m, f, (0, 1, 0), 0.05)
+    solid(m, [[wing_pt(w, f, FOIL_UP, off) for w, f in ((w0, 0.61), (w0, 0.735), (w1, 0.735), (w1, 0.61))] for off in (-0.05, 0.022)], caps=(True, True))
     return m
 
 
@@ -675,15 +667,14 @@ def build_spinners():
 def build_struts():
     m = Mesh()
     for w, d, h in PODS:
-        top = chord_h(w)
-
         def r(d0, d1, hh, t):
             return [(d0, hh, w), (lerp(d0, d1, 0.12), hh, w + t * 0.7), (lerp(d0, d1, 0.4), hh, w + t), (d1, hh, w),
                     (lerp(d0, d1, 0.4), hh, w - t), (lerp(d0, d1, 0.12), hh, w - t * 0.7)]
-        solid(m, [r(d + 0.7, d + 5.2, h - 0.25, 0.40), r(d + 0.9, d + 5.6, h + 0.35, 0.34), r(d + 2.0, d + 6.6, h + 0.95, 0.24),
-                  r(le(w) - 0.7, le(w) + 4.0, top - 0.1, 0.2)], caps=(True, False))
-        for s in (1, -1):                            # cooling scoops on the strut's shoulders
-            box(m, d + 1.5, d + 2.1, h + 0.32, h + 0.5, w + s * 0.32 - 0.1, w + s * 0.32 + 0.1)
+        rs = [r(d + 0.7, d + 5.2, h - 0.25, 0.40), r(d + 0.9, d + 5.6, h + 0.35, 0.34), r(d + 2.0, d + 6.6, h + 0.95, 0.24),
+              r(le(w) + 0.1, le(w) + 4.4, chord_h(w) - 0.03, 0.2)]
+        for a, b in zip(rs, rs[1:]):
+            skin(m, a, b, lambda c, w=w: (c[0], c[1], w), tol=0.1)
+        cap(m, rs[0], (0, -1, 0))
     return m
 
 
@@ -695,11 +686,9 @@ def build_tanks():
     w, d, ln = TANK
     h = chord_h(w) - 1.0
     solid(m, [circle(d + x * ln, h, w, r, 10) for x, r in ((0, 0.04), (0.06, 0.2), (0.2, 0.4), (0.42, 0.47), (0.66, 0.42), (0.88, 0.2), (1.0, 0.04))])
-    for a in (0, 90):                                # tail fins
-        s, c = math.sin(math.radians(a + 45)), math.cos(math.radians(a + 45))
-        two_sided(m, [(d + ln * 0.8, h - 0.5 * s, w - 0.5 * c), (d + ln * 0.8, h + 0.5 * s, w + 0.5 * c), (d + ln * 0.95, h + 0.5 * s, w + 0.5 * c), (d + ln * 0.95, h - 0.5 * s, w - 0.5 * c)], (0, c, -s), 0.04)
-    solid(m, [[(le(w) + 0.1 + k * 0.3, hh, w), (le(w) + 0.7, hh, w + 0.12), (le(w) + 2.8, hh, w), (le(w) + 0.7, hh, w - 0.12)]
-              for k, hh in ((1, h + 0.35), (0, chord_h(w)))], caps=(False, False))
+    a, b = ([(le(w) + 0.1 + k * 0.3, hh, w), (le(w) + 0.7, hh, w + 0.12), (le(w) + 2.8, hh, w), (le(w) + 0.7, hh, w - 0.12)]
+            for k, hh in ((1, h + 0.25), (0, chord_h(w))))
+    skin(m, a, b, lambda c: (c[0], c[1], w), tol=0.1)
     return m
 
 
@@ -713,14 +702,18 @@ STATIONS = [(d, PYLON_H - dh, dw) for d in MISSILE_D for dh, dw in ((0.66, 0.0),
 
 def build_pylons():
     m = Mesh()
-    top, w = chord_h(PYLON_W) - 0.35, PYLON_W
+    top, w = chord_h(PYLON_W) - 0.04, PYLON_W
 
     def r(d0, d1, h, t):
         return [(d0, h, w), (d0 + 0.9, h, w + t), (d1 - 0.9, h, w + t), (d1, h, w), (d1 - 0.9, h, w - t), (d0 + 0.9, h, w - t)]
-    solid(m, [r(12.2, 23.0, PYLON_H - 0.3, 0.17), r(11.9, 23.2, PYLON_H - 0.05, 0.24), r(12.2, 23.0, PYLON_H + 0.16, 0.2), r(14.7, 22.6, top, 0.13)], caps=(True, False))
-    for d, h, dw in STATIONS:                        # ejector racks
+    solid(m, [r(12.2, 23.0, PYLON_H - 0.3, 0.17), r(11.9, 23.2, PYLON_H - 0.05, 0.24), r(12.2, 23.0, PYLON_H + 0.16, 0.2), r(le(PYLON_W) + 0.1, 22.0, top, 0.13)], caps=(True, False))
+    for d, h, dw in STATIONS:                        # ejector feet between the pylon and each missile
         for x in (2.1, 3.9):
-            box(m, d + x - 0.12, d + x + 0.12, min(h + 0.2, PYLON_H - 0.1), max(h + 0.45, PYLON_H), w + dw * 0.35 - 0.12, w + dw * 0.35 + 0.12, bottom=True)
+            if dw:
+                a, b = sorted((w + math.copysign(0.1, dw), w + dw - math.copysign(0.27, dw)))
+                box(m, d + x - 0.12, d + x + 0.12, h - 0.03, h + 0.12, a, b, bottom=True)
+            else:
+                box(m, d + x - 0.12, d + x + 0.12, h + 0.25, PYLON_H - 0.2, w - 0.08, w + 0.08)
     return m
 
 
@@ -732,7 +725,6 @@ def build_missile(d, h, w):
     def r(x, k, drop=0.0):
         return [(d + x, h + (b * k - drop) * MISSILE_R, w + a * k * MISSILE_R) for a, b in prof]
     solid(m, [r(0, 0.12, 0.25), r(0.35, 0.62, 0.12), r(0.95, 1.0), r(5.3, 1.0), r(6.1, 0.55, -0.1)])
-    box(m, d + 4.5, d + 5.2, h + 0.27, h + 0.42, w - 0.12, w + 0.12)
     return m
 
 
@@ -766,7 +758,7 @@ def build_fin():
     m = Mesh()
     rs = [fin_ring(h, FIN_FS) for h in (FIN_H0, FIN_BAND, FIN_H1)]
     for a, b in zip(rs, rs[1:]):
-        skin(m, a, b, lambda c: (fin_x(c[1], 0.45), c[1], 0))
+        skin(m, a, b, lambda c: (fin_x(c[1], 0.45), c[1], 0), tol=0.12)
     cap(m, rs[-1], (0, 1, 0))
     a, b = (34.6, TOP - 0.03, 0.0), (fin_x(6.3, 0.0), 6.3, 0.0)        # fillet
     both(m, [a, (fin_x(FIN_H0, 0.0) + 0.6, FIN_H0, 0.2), (fin_x(6.3, 0.02), 6.3, 0.05), b], (-0.2, 0.1, 1))
@@ -774,9 +766,15 @@ def build_fin():
 
 
 def build_rudder():
+    """Its nose lies inside the fin, so no light shows through the hinge line."""
     m = Mesh()
-    for h0, h1 in ((FIN_H0 + 0.16, FIN_BAND), (FIN_BAND, FIN_H1)):
-        lofted(m, [fin_ring(h0, (0.877, 1.0)), fin_ring(h1, (0.877, 1.0))], h0 < 6, h1 > 12)
+
+    def r(h):
+        q = [(fin_x(h, 0.85), h, fin_half(h, 0.875) * 0.6), (fin_x(h, 0.876), h, fin_half(h, 0.875)), (fin_x(h, 1.0), h, fin_half(h, 1.0))]
+        return q + [mirror(p) for p in q[::-1]]
+    rs = [r(h) for h in (5.24, FIN_BAND, FIN_H1)]
+    for i in (0, 1):
+        lofted(m, rs[i:i + 2], i == 0, i == 1)
     return m
 
 
@@ -795,7 +793,7 @@ def build_stab():
     a, b, c = stab_ring(0.7), stab_ring(7.4), stab_ring(7.93)
     c = [(46.75 - (46.75 - p[0]) * 0.86, STAB_H + 0.2 + (p[1] - STAB_H - 0.2) * 0.5, p[2]) for p in c]
     for x, y in ((a, b), (b, c)):
-        skin(m, x, y, lambda q: (43.5, STAB_H + 0.027 * q[2], q[2]))
+        skin(m, x, y, lambda q: (lerp(42.3, 45.6, (q[2] - 0.7) / 7.23), STAB_H + 0.027 * q[2], q[2]), tol=0.1)
     cap(m, c, (0, 0, 1))
     return m
 
@@ -805,7 +803,7 @@ STAB_PIVOT = (43.4, STAB_H)
 
 # ══ Landing gear ════════════════════════════════════════════════════════════════
 GEAR_D = (12.3, 27.7)
-GEAR_W, GEAR_PIVOT, WHEEL_R = 1.3, 2.55, 0.71
+GEAR_W, GEAR_PIVOT, WHEEL_R = 1.2, 2.55, 0.71
 OUTRIGGER_W = 21.9
 
 
@@ -845,10 +843,10 @@ def outrigger_d():
 def build_outrigger():
     m = Mesh()
     w, d, h = OUTRIGGER_W, outrigger_d(), chord_h(OUTRIGGER_W)
-    kit.beam(m, (d, h - 0.1, w), (d, 1.2, w), 0.2, 0.18)
+    kit.beam(m, (d, h - 0.02, w), (d, 1.2, w), 0.2, 0.18)
     kit.beam(m, (d, 1.25, w), (d, 0.38, w), 0.11, 0.11)
-    kit.beam(m, (d, 1.5, w), (d + 0.9, h - 0.2, w), 0.09, 0.09)
-    box(m, d - 0.3, d + 0.3, 1.3, h - 0.25, w + 0.14, w + 0.18)                # its door
+    kit.beam(m, (d, 1.5, w), (d + 0.9, h - 0.03, w), 0.09, 0.09)
+    box(m, d - 0.3, d + 0.3, 1.3, h - 0.12, w + 0.1, w + 0.14, bottom=True)                # its door
     return m
 
 
@@ -858,73 +856,25 @@ def build_outrigger_wheel():
     return m
 
 
-# ══ Gun turrets ═════════════════════════════════════════════════════════════════
-# name, pivot (d, h), up (+1 on the spine, -1 under the belly), facing (-1 forward, +1 aft), automatic
-TURRETS = [("Dorsal", 8.4, TOP, 1, -1, False), ("Ventral", 8.4, BELLY, -1, -1, False),
-           ("AutoTop", 31.0, TOP, 1, 1, True), ("AutoBelly", 31.4, BELLY, -1, 1, True)]
-TRUN = 0.34                    # trunnion above the skin
-TURRET_R = 0.72
-TAIL_GUN = (47.15, 3.5)
+# ══ Tail gun ════════════════════════════════════════════════════════════════════
+TAIL_GUN = (47.3, 3.5)                          # where the ball turns (tailGun in B52Entity)
 
 
-def dome(d, h, up, steps, n=12):
-    return [[(d + r * math.cos(2 * math.pi * (i + 0.5) / n), h + up * z, r * math.sin(2 * math.pi * (i + 0.5) / n)) for i in range(n)] for z, r in steps]
-
-
-def build_turret_rings():
+def build_tail_collar():
+    """The fixed rim the ball turns in, flush with the end of the fuselage."""
     m = Mesh()
-    for _, d, h, up, _, _ in TURRETS:
-        solid(m, dome(d, h, up, ((-0.05, TURRET_R + 0.22), (0.05, TURRET_R + 0.16), (0.05, TURRET_R + 0.02))), caps=(False, True))
-    return m
-
-
-def build_turret(d, h, up, facing, auto):
-    m = Mesh()
-    solid(m, dome(d, h, up, ((0.05, 0.72), (0.28, 0.72), (0.48, 0.58), (0.6, 0.34))), caps=(False, True))
-    lo, hi = sorted((h + up * 0.2, h + up * 0.48))
-    for w in (-0.2, 0.2):                            # gun ports
-        a, b = sorted((d + facing * 0.45, d + facing * 0.76))
-        box(m, a, b, lo, hi, w - 0.1, w + 0.1, bottom=True)
-    if auto:                                         # its own tracking radar on a yoke
-        c = d - facing * 0.15
-        z0, z1 = sorted((h + up * 0.56, h + up * 0.72))
-        box(m, c - 0.1, c + 0.1, z0, z1, -0.1, 0.1, bottom=True)
-        solid(m, [[(c + facing * x, h + up * 0.88 + r * math.sin(math.pi * (k + 0.5) / 4), r * math.cos(math.pi * (k + 0.5) / 4)) for k in range(8)]
-                  for x, r in ((-0.12, 0.12), (0.06, 0.26), (0.14, 0.26))])
-    else:                                            # the gunner's sight head
-        z0, z1 = sorted((h + up * 0.5, h + up * 0.74))
-        a, b = sorted((d - facing * 0.15, d + facing * 0.2))
-        box(m, a, b, z0, z1, -0.14, 0.14, bottom=True)
-    return m
-
-
-def build_turret_glass():
-    """Sight windows of the crewed turrets."""
-    out = {}
-    for name, d, h, up, facing, auto in TURRETS:
-        if auto:
-            continue
-        m = Mesh()
-        a, b = sorted((d + facing * 0.19, d + facing * 0.215))
-        z0, z1 = sorted((h + up * 0.54, h + up * 0.70))
-        box(m, a, b, z0, z1, -0.1, 0.1, bottom=True)
-        out[name] = m
-    return out
-
-
-def build_guns(d, h, up, facing):
-    m = Mesh()
-    t = h + up * TRUN
-    for w in (-0.2, 0.2):
-        solid(m, [circle(d + facing * x, t, w, r, 6) for x, r in ((0.5, 0.085), (1.25, 0.085), (1.25, 0.045), (2.15, 0.045), (2.15, 0.065), (2.32, 0.065))], caps=(False, True))
+    d, h = TAIL_GUN
+    rings = [oval(d + x, h, 0, rh, rw, 12) for x, rh, rw in ((-0.35, 0.47, 0.74), (-0.03, 0.46, 0.70), (0.05, 0.44, 0.6), (0.05, 0.40, 0.42), (-0.15, 0.40, 0.42))]
+    for i, (a, b) in enumerate(zip(rings, rings[1:])):
+        skin(m, a, b, (lambda c: (c[0], h, 0)) if i < 2 else (lambda c: (c[0] - 1, c[1], c[2])) if i == 2 else (lambda c: (c[0], 2 * c[1] - h, 2 * c[2])))
     return m
 
 
 def build_tail_turret():
+    """A ball, so it looks the same however it is turned."""
     m = Mesh()
     d, h = TAIL_GUN
-    rings = [oval(d + x, h, 0, r * 0.56, r * 0.86, 12) for x, r in ((-0.2, 0.98), (0.2, 0.98), (0.55, 0.78), (0.8, 0.42))]
-    solid(m, rings, caps=(False, True))
+    solid(m, [circle(d + 0.4 * math.sin(math.radians(a)), h, 0, 0.4 * math.cos(math.radians(a)), 12) for a in (-60, -25, 10, 40, 68)], caps=(True, True))
     return m
 
 
@@ -932,11 +882,11 @@ def build_vulcan():
     """Six barrels in their clamps."""
     m = Mesh()
     d, h = TAIL_GUN
-    solid(m, [circle(d + x, h, 0, r, 8) for x, r in ((0.7, 0.17), (1.02, 0.17), (1.02, 0.06))], caps=(False, False))
+    solid(m, [circle(d + x, h, 0, r, 8) for x, r in ((0.3, 0.17), (0.72, 0.17), (0.72, 0.06))], caps=(False, False))
     for k in range(6):
         a = 2 * math.pi * k / 6
-        solid(m, [circle(d + x, h + 0.09 * math.sin(a), 0.09 * math.cos(a), 0.034, 4) for x in (1.0, 2.2)], caps=(False, True))
-    for x in (1.45, 2.05):
+        solid(m, [circle(d + x, h + 0.09 * math.sin(a), 0.09 * math.cos(a), 0.034, 4) for x in (0.7, 2.2)], caps=(False, True))
+    for x in (1.3, 2.05):
         solid(m, [circle(d + x + y, h, 0, 0.135, 8) for y in (0, 0.07)])
     return m
 
@@ -981,7 +931,8 @@ def bones_list():
     r = "root"
     out = [
         bone("root"),
-        bone("fuselage", r, mesh=build_fuselage(), mat="hull"),
+        bone("fuselage", r, mesh=build_fuselage(False), mat="hull"),
+        bone("nose_radome", r, mesh=build_fuselage(True), mat="radome"),
         bone("deck_skin", r, mesh=build_deck_skin(), mat="hull"),
         bone("deck_frames", r, mesh=build_deck_frames(), mat="frame"),
         bone("deck_lining", r, mesh=build_deck_lining(), mat="lining"),
@@ -995,21 +946,14 @@ def bones_list():
         bone("blisters", r, mesh=build_blisters(), mat="fitting"),
         bone("evs", r, mesh=build_evs(), mat="radome"),
         bone("evs_lens", r, mesh=build_evs_glass(), mat="lens"),
-        bone("aerials", r, mesh=build_aerials(), mat="metal"),
         bone("beacons", r, mesh=build_beacons(), mat="red"),
         bone("tail_domes", r, mesh=build_tail_domes(), mat="radome"),
         bone("fin", r, mesh=build_fin(), mat="fin"),
-        bone("turret_rings", r, mesh=build_turret_rings(), mat="turret"),
+        bone("tail_collar", r, mesh=build_tail_collar(), mat="turret"),
         bone("move_rudder", r, P(fin_x(8.0, 0.88), 8.0), build_rudder(), "fin"),
         bone("move_tailGun", r, P(*TAIL_GUN), build_tail_turret(), "turret"),
         bone("move_tailGunBarrel", "move_tailGun", P(*TAIL_GUN), build_vulcan(), "gunmetal"),
     ]
-    lenses = build_turret_glass()
-    for name, d, h, up, facing, auto in TURRETS:
-        out.append(bone("move_t" + name, r, P(d, h + up * TRUN), build_turret(d, h, up, facing, auto), "turret"))
-        out.append(bone("move_t" + name + "Barrel", "move_t" + name, P(d, h + up * TRUN), build_guns(d, h, up, facing), "gunmetal"))
-        if name in lenses:
-            out.append(bone("lens_" + name, "move_t" + name, mesh=lenses[name], mat="lens"))
     wing = "move_wingL"
     port = [
         bone("move_stabL", r, P(*STAB_PIVOT), build_stab(), "stab"),
@@ -1040,10 +984,15 @@ def bones_list():
     twins = []
     out += port + [mirrored(b, twins) for b in port]
     for tag, s, mat in (("L", 1, "red"), ("R", -1, "green")):       # navigation lights on the wing tips
-        m = Mesh()
-        w = 28.2
-        p = wing_ring(w, FOIL_UP)[1]
-        box(m, p[0] - 0.05, p[0] + 0.45, p[1] - 0.1, p[1] + 0.03, *sorted((s * (w - 0.1), s * (w + 0.09))), bottom=True)
+        m = Mesh()                                   # wrapped round the leading edge of the tip
+        up, lo = (list(zip(wing_ring(SPAN[-2], t), wing_ring(SPAN[-1], t))) for t in (FOIL_UP, FOIL_LO))
+        ends = []
+        for k in (0.55, 1.005):
+            a, b, c, d = ([lerp(u, v, k) for u, v in zip(*q)] for q in (up[2], up[1], up[0], lo[1]))
+            e = [lerp(u, v, k) for u, v in zip(*lo[2])]
+            q = [(a[0], a[1] + 0.012), (b[0] - 0.01, b[1] + 0.012), (c[0] - 0.015, c[1]), (d[0] - 0.01, d[1] - 0.012), (e[0], e[1] - 0.012)]
+            ends.append([(x, y, s * a[2]) for x, y in q])
+        solid(m, ends)
         out.append(bone("navlight" + tag, "move_wing" + tag, mesh=m, mat=mat))
     for i, (d, h, w) in enumerate(BOMBS):
         out.append(bone(f"move_bomb{i}", r, P(d + 1, h, w), build_bomb(d, h, w), "bomb"))
@@ -1097,11 +1046,28 @@ def fore_aft(n, p):
     return in_plane((0.0, 0.0, 1.0), n)
 
 
+def wing_frac(w, d):
+    """How far back a point is on its own chord, the cropped tip included."""
+    a, b = le(w), te(w)
+    if w > SPAN[-2]:
+        k = (w - SPAN[-2]) / (SPAN[-1] - SPAN[-2])
+        a = lerp(le(SPAN[-2]), te(SPAN[-1]) - (te(SPAN[-1]) - le(SPAN[-1])) * 0.8, k)
+    return (d - a) / (b - a)
+
+
+def finline(n, p):
+    """The leading edge strip follows the sweep; the rest runs level."""
+    if n[2] < -0.25:
+        v = [a - b for a, b in zip((0, FIN_H1, fin_x(FIN_H1, 0.05)), (0, FIN_H0, fin_x(FIN_H0, 0.05)))]
+        return in_plane(tuple(v), n)
+    return in_plane((0.0, 0.0, 1.0), n)
+
+
 def chordline(table):
     """Texel rows follow the fold of the skin just ahead of them, so the paint along it is straight."""
     def f(n, p):
         w = abs(p[0])
-        frac = (p[2] - le(w)) / (te(w) - le(w))
+        frac = wing_frac(w, p[2])
         k = max([x for x, _ in table if x <= frac + 0.02] or [0.0])
         return in_plane((1.0 if p[0] >= 0 else -1.0, 0.0, lerp(0.752, 0.543, k)), n)
     return f
@@ -1116,7 +1082,7 @@ def stabline(n, p):
 
 WINGLINE = chordline(sorted(set(FOIL_UP) | set(FOIL_LO)))
 ALONG = {"hull": fore_aft, "wing": WINGLINE, "flap": WINGLINE, "spoiler": WINGLINE, "flapbay": WINGLINE, "stab": stabline,
-         "fin": fore_aft, "nacelle": fore_aft, "tank": fore_aft, "missile": fore_aft, "fitting": fore_aft, "radome": fore_aft}
+         "fin": finline, "nacelle": fore_aft, "tank": fore_aft, "missile": fore_aft, "fitting": fore_aft, "radome": fore_aft}
 
 
 def texture_and_uvs(bones, twins):
@@ -1206,14 +1172,6 @@ def build():
     print(f"wrote {os.path.relpath(out)}: {len(bones)} bones, {sum(len(b.get('poly_mesh', {}).get('polys', [])) for b in bones)} polys")
     if PREVIEW:
         return
-    anim = os.path.join(ASSETS, 'animations', 'bedrock', 'vehicle', NAME + '.animation.json')
-
-    def recoil(name, px, back):
-        return {"animation_length": back, "bones": {name: {"position": {"0": [0, 0, 0], "0.04": [0, 0, px], f"{back}": [0, 0, 0]}}}}
-    with open(anim, 'w') as f:
-        json.dump({"format_version": "1.8.0", "animations": {
-            "animation.dorsal_gun.fire": recoil("move_tDorsalBarrel", 2.0, 0.12),
-            "animation.ventral_gun.fire": recoil("move_tVentralBarrel", 2.0, 0.12)}}, f, indent=1)
     sys.path.insert(0, os.path.join(HERE, '..', 'bbmesh'))
     import geo_bbmodel
     geo_bbmodel.geo_to_bbmodel(out, TEX_OUT, os.path.join(HERE, NAME + '.bbmodel'))

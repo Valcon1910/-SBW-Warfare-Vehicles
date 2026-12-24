@@ -38,22 +38,22 @@
   ],
   "TerrainCompat": [
     [
-      1.3,
+      1.2,
       0,
       7.7
     ],
     [
-      -1.3,
+      -1.2,
       0,
       7.7
     ],
     [
-      1.3,
+      1.2,
       0,
       -7.7
     ],
     [
-      -1.3,
+      -1.2,
       0,
       -7.7
     ]
@@ -149,7 +149,7 @@
       ],
       "Position": [
         3.75,
-        4.532,
+        4.391,
         2.887
       ]
     },
@@ -161,7 +161,7 @@
       ],
       "Position": [
         -3.75,
-        4.532,
+        4.391,
         2.887
       ]
     },
@@ -173,7 +173,7 @@
       ],
       "Position": [
         8.25,
-        4.356,
+        4.237,
         -0.027
       ]
     },
@@ -185,7 +185,7 @@
       ],
       "Position": [
         -8.25,
-        4.356,
+        4.237,
         -0.027
       ]
     },
@@ -197,7 +197,7 @@
       ],
       "Position": [
         12.75,
-        4.115,
+        4.019,
         -2.941
       ]
     },
@@ -209,7 +209,7 @@
       ],
       "Position": [
         -12.75,
-        4.115,
+        4.019,
         -2.941
       ]
     },
@@ -221,7 +221,7 @@
       ],
       "Position": [
         17.25,
-        3.809,
+        3.735,
         -5.854
       ]
     },
@@ -233,7 +233,7 @@
       ],
       "Position": [
         -17.25,
-        3.809,
+        3.735,
         -5.854
       ]
     },
@@ -245,7 +245,7 @@
       ],
       "Position": [
         21.75,
-        3.438,
+        3.387,
         -8.768
       ]
     },
@@ -257,7 +257,7 @@
       ],
       "Position": [
         -21.75,
-        3.438,
+        3.387,
         -8.768
       ]
     },
@@ -269,7 +269,7 @@
       ],
       "Position": [
         26.1,
-        3.018,
+        2.989,
         -11.585
       ]
     },
@@ -281,7 +281,7 @@
       ],
       "Position": [
         -26.1,
-        3.018,
+        2.989,
         -11.585
       ]
     },
@@ -410,7 +410,7 @@
       }
     },
     {
-      "__comment": "Tail gunner - 20 mm M61, rear cone",
+      "__comment": "Tail gunner - takes over the 20 mm M61, which otherwise works by itself",
       "IsEnclosed": true,
       "BanHand": true,
       "Transform": "Vehicle",
@@ -422,10 +422,10 @@
       "HidePassenger": true,
       "RotateWithVehicle": true,
       "Orientation": 180,
-      "MinYaw": -60,
-      "MaxYaw": 60,
+      "MinYaw": -75,
+      "MaxYaw": 75,
       "MinPitch": -45,
-      "MaxPitch": 45,
+      "MaxPitch": 60,
       "Sensitivity": [
         0.6,
         0.6,
@@ -450,92 +450,6 @@
           3.0,
           0.3,
           -25.0
-        ]
-      }
-    },
-    {
-      "__comment": "Upper gunner - forward upper turret",
-      "IsEnclosed": true,
-      "BanHand": true,
-      "Transform": "Vehicle",
-      "Position": [
-        0.0,
-        3.2,
-        13.8
-      ],
-      "HidePassenger": true,
-      "RotateWithVehicle": true,
-      "MinYaw": -180,
-      "MaxYaw": 180,
-      "MinPitch": -85,
-      "MaxPitch": 8,
-      "Sensitivity": [
-        0.6,
-        0.6,
-        0.6
-      ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          6.3,
-          11.6
-        ]
-      },
-      "Weapons": [
-        "DorsalGun"
-      ],
-      "HasThermalImaging": true,
-      "DismountInfo": {
-        "Transform": "Vehicle",
-        "Position": [
-          3.0,
-          0.3,
-          14.5
-        ]
-      }
-    },
-    {
-      "__comment": "Lower gunner - forward lower turret",
-      "IsEnclosed": true,
-      "BanHand": true,
-      "Transform": "Vehicle",
-      "Position": [
-        0.0,
-        3.2,
-        13.8
-      ],
-      "HidePassenger": true,
-      "RotateWithVehicle": true,
-      "MinYaw": -180,
-      "MaxYaw": 180,
-      "MinPitch": -8,
-      "MaxPitch": 85,
-      "Sensitivity": [
-        0.6,
-        0.6,
-        0.6
-      ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          0.4,
-          11.6
-        ]
-      },
-      "Weapons": [
-        "VentralGun"
-      ],
-      "HasThermalImaging": true,
-      "DismountInfo": {
-        "Transform": "Vehicle",
-        "Position": [
-          3.0,
-          0.3,
-          14.5
         ]
       }
     },
@@ -1004,7 +918,7 @@
           [
             0,
             3.5,
-            -27.15
+            -27.3
           ]
         ],
         "Directions": [
@@ -1018,250 +932,6 @@
         "SeekTime": 12,
         "MinTargetSize": 0.5,
         "OnlyLockEntity": true
-      }
-    },
-    "DorsalGun": {
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
-      "DefaultFireMode": "Auto",
-      "AvailableFireModes": "Auto",
-      "Projectile": "superbwarfare:small_cannon_shell",
-      "ShellType": "AA",
-      "RPM": 900,
-      "DefaultZoom": 3,
-      "Velocity": 19.0,
-      "Gravity": 0.03,
-      "Damage": 26,
-      "ExplosionDamage": 8,
-      "ExplosionRadius": 2.2,
-      "ProjectileLife": 32,
-      "Spread": 0.7,
-      "HeatPerShoot": 1.5,
-      "NaturalCooldown": 1.2,
-      "RecoilTime": 0,
-      "Crosshair": "@VehicleDynamicCross",
-      "CrosshairZooming": "@VehicleCnHpjZooming",
-      "Name": "weapon.warfare_vehicles.b52_upper_turret",
-      "SoundInfo": {
-        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
-        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
-        "Fire3PFar": "superbwarfare:bradley_cannon_far",
-        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
-        "Change": "superbwarfare:into_cannon",
-        "Locking": "superbwarfare:missile_locking",
-        "Locked": "superbwarfare:missile_locked"
-      },
-      "SoundRadius": 32,
-      "AmmoType": [
-        "superbwarfare:small_shell_aa",
-        {
-          "Ammo": "superbwarfare:small_shell_he",
-          "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
-            "ShellType": "HE",
-            "ExplosionDamage": 14,
-            "ExplosionRadius": 3
-          }
-        }
-      ],
-      "ShootPos": {
-        "Transform": "Vehicle",
-        "Positions": [
-          [
-            0,
-            5.67,
-            11.6
-          ]
-        ],
-        "Directions": [
-          "Passenger"
-        ]
-      },
-      "SeekWeaponInfo": {
-        "SeekDirection": "ClientCamera",
-        "SeekRange": 512,
-        "SeekAngle": 18,
-        "SeekTime": 12,
-        "MinTargetSize": 0.5,
-        "OnlyLockEntity": true
-      }
-    },
-    "VentralGun": {
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
-      "DefaultFireMode": "Auto",
-      "AvailableFireModes": "Auto",
-      "Projectile": "superbwarfare:small_cannon_shell",
-      "ShellType": "AA",
-      "RPM": 900,
-      "DefaultZoom": 3,
-      "Velocity": 19.0,
-      "Gravity": 0.03,
-      "Damage": 26,
-      "ExplosionDamage": 8,
-      "ExplosionRadius": 2.2,
-      "ProjectileLife": 32,
-      "Spread": 0.7,
-      "HeatPerShoot": 1.5,
-      "NaturalCooldown": 1.2,
-      "RecoilTime": 0,
-      "Crosshair": "@VehicleDynamicCross",
-      "CrosshairZooming": "@VehicleCnHpjZooming",
-      "Name": "weapon.warfare_vehicles.b52_lower_turret",
-      "SoundInfo": {
-        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
-        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
-        "Fire3PFar": "superbwarfare:bradley_cannon_far",
-        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
-        "Change": "superbwarfare:into_cannon",
-        "Locking": "superbwarfare:missile_locking",
-        "Locked": "superbwarfare:missile_locked"
-      },
-      "SoundRadius": 32,
-      "AmmoType": [
-        "superbwarfare:small_shell_aa",
-        {
-          "Ammo": "superbwarfare:small_shell_he",
-          "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
-            "ShellType": "HE",
-            "ExplosionDamage": 14,
-            "ExplosionRadius": 3
-          }
-        }
-      ],
-      "ShootPos": {
-        "Transform": "Vehicle",
-        "Positions": [
-          [
-            0,
-            1.01,
-            11.6
-          ]
-        ],
-        "Directions": [
-          "Passenger"
-        ]
-      },
-      "SeekWeaponInfo": {
-        "SeekDirection": "ClientCamera",
-        "SeekRange": 512,
-        "SeekAngle": 18,
-        "SeekTime": 12,
-        "MinTargetSize": 0.5,
-        "OnlyLockEntity": true
-      }
-    },
-    "AutoTop": {
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
-      "DefaultFireMode": "Auto",
-      "AvailableFireModes": "Auto",
-      "Projectile": "superbwarfare:small_cannon_shell",
-      "ShellType": "AA",
-      "RPM": 600,
-      "DefaultZoom": 3,
-      "Velocity": 19.0,
-      "Gravity": 0.03,
-      "Damage": 18,
-      "ExplosionDamage": 8,
-      "ExplosionRadius": 2.2,
-      "ProjectileLife": 32,
-      "Spread": 1.1,
-      "HeatPerShoot": 0.8,
-      "NaturalCooldown": 1.2,
-      "RecoilTime": 0,
-      "Crosshair": "@VehicleDynamicCross",
-      "CrosshairZooming": "@VehicleCnHpjZooming",
-      "Name": "weapon.warfare_vehicles.b52_auto_turret",
-      "SoundInfo": {
-        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
-        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
-        "Fire3PFar": "superbwarfare:bradley_cannon_far",
-        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
-        "Change": "superbwarfare:into_cannon",
-        "Locking": "superbwarfare:missile_locking",
-        "Locked": "superbwarfare:missile_locked"
-      },
-      "SoundRadius": 32,
-      "AmmoType": [
-        "superbwarfare:small_shell_aa",
-        {
-          "Ammo": "superbwarfare:small_shell_he",
-          "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
-            "ShellType": "HE",
-            "ExplosionDamage": 14,
-            "ExplosionRadius": 3
-          }
-        }
-      ],
-      "ShootPos": {
-        "Transform": "Vehicle",
-        "Positions": [
-          [
-            0,
-            5.67,
-            -11.0
-          ]
-        ],
-        "Directions": [
-          "Passenger"
-        ]
-      }
-    },
-    "AutoBelly": {
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
-      "DefaultFireMode": "Auto",
-      "AvailableFireModes": "Auto",
-      "Projectile": "superbwarfare:small_cannon_shell",
-      "ShellType": "AA",
-      "RPM": 600,
-      "DefaultZoom": 3,
-      "Velocity": 19.0,
-      "Gravity": 0.03,
-      "Damage": 18,
-      "ExplosionDamage": 8,
-      "ExplosionRadius": 2.2,
-      "ProjectileLife": 32,
-      "Spread": 1.1,
-      "HeatPerShoot": 0.8,
-      "NaturalCooldown": 1.2,
-      "RecoilTime": 0,
-      "Crosshair": "@VehicleDynamicCross",
-      "CrosshairZooming": "@VehicleCnHpjZooming",
-      "Name": "weapon.warfare_vehicles.b52_auto_turret",
-      "SoundInfo": {
-        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
-        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
-        "Fire3PFar": "superbwarfare:bradley_cannon_far",
-        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
-        "Change": "superbwarfare:into_cannon",
-        "Locking": "superbwarfare:missile_locking",
-        "Locked": "superbwarfare:missile_locked"
-      },
-      "SoundRadius": 32,
-      "AmmoType": [
-        "superbwarfare:small_shell_aa",
-        {
-          "Ammo": "superbwarfare:small_shell_he",
-          "Override": {
-            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
-            "ShellType": "HE",
-            "ExplosionDamage": 14,
-            "ExplosionRadius": 3
-          }
-        }
-      ],
-      "ShootPos": {
-        "Transform": "Vehicle",
-        "Positions": [
-          [
-            0,
-            1.01,
-            -11.4
-          ]
-        ],
-        "Directions": [
-          "Passenger"
-        ]
       }
     }
   }

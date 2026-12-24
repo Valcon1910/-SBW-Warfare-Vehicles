@@ -36,18 +36,18 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Seats 2 and 3: a 30 mm Mk 46 gun each on the hangar roof, with armour-piercing or high-explosive shells.
   - Seats 4 and 5: the helicopter launch menu and the aircraft on the pad. The flight deck, hangar, mission bay and ramp are the same on both ships.
   - New ammunition: the RGM-184 Naval Strike Missile, crafted from a seeker, high-energy explosives, a missile engine, copper plates and steel ingots. The Hellfires use SuperB Warfare's medium anti-ground missile, like the Comanche's.
-- Added the B-52H Stratofortress, an eight-engined heavy bomber with a 57-block wingspan, for a crew of five.
+- Added the B-52H Stratofortress, an eight-engined heavy bomber with a 57-block wingspan, for a crew of three.
   - Crafted on the vehicle assembling table (aircraft category) from 24 steel blocks, 8 large motors, 2 heavy and 3 medium armament modules, a radar module, 3 large battery packs and 10 wheels, or taken from the creative tab as a crate.
   - Heavy to turn and slow to climb. It needs a long, straight runway: about 150 blocks before the wheels leave the ground. The landing gear, bomb bay doors, flaps and spoilers all move, the wings bend upwards in flight, and the engines trail smoke.
   - Seat 1 (pilot): flies, drops bombs and launches cruise missiles.
     - 27 Mk 82 or 9 Mk 84 bombs from the bomb bay. Hold fire for a carpet of bombs; the doors open by themselves first.
     - 12 AGM-86B cruise missiles under the wings. They drop clear, unfold their wings and fly low to the target: one you have locked, one you have marked on the ground or at sea, or the point under the crosshair. With several targets marked, they are shared out between them.
     - Mark targets with the new Mark Target key (Z): the target nearest the crosshair, even if the nose hides it. Up to 8 at once. Press it again on the same target to take the mark off.
-  - Seats 2 to 4 (gunners): the 20 mm tail gun, and the twin 20 mm upper and lower turrets behind the cockpit. Hold the seek key on a target until it locks, and the guns follow it and aim ahead of it. They load anti-aircraft or high-explosive rounds.
-  - Seat 5: a passenger seat beside the pilot.
-  - Two automatic turrets, above and below the rear fuselage, fire by themselves at whatever the pilot has marked and at anything that attacks the bomber: whoever hits it, shoots past it or has a missile on its way. They aim ahead of moving targets and hold fire when a wing or the tail is in the way. They only work with someone on board.
-  - The whole crew sees marked targets in red boxes and attackers in amber ones. The pilot also sees what the automatic turrets are doing.
-  - New ammunition: the AGM-86B cruise missile, crafted from a seeker, high-energy explosives, a missile engine, copper plates and steel ingots. Bombs and turrets use SuperB Warfare's own ammunition.
+  - The 20 mm tail gun works by itself while nobody sits in its seat. It fires at whatever the pilot has marked and at anything that attacks the bomber: whoever hits it, shoots past it or has a missile on its way. It covers the rear of the aircraft, aims ahead of moving targets and holds fire when the tail is in the way. It only works with someone on board.
+  - Seat 2 (tail gunner): whoever sits here takes the gun over, and it stops firing at marks and attackers by itself until they leave. Hold the seek key on a target until it locks, and the gun follows it and aims ahead of it. It loads anti-aircraft or high-explosive rounds.
+  - Seat 3: a passenger seat beside the pilot.
+  - The whole crew sees marked targets in red boxes and attackers in amber ones. The pilot also sees what the tail gun is doing, or that it is manned.
+  - New ammunition: the AGM-86B cruise missile, crafted from a seeker, high-energy explosives, a missile engine, copper plates and steel ingots. Bombs and the tail gun use SuperB Warfare's own ammunition.
 - Added the Virginia-class attack submarine, a 77-block boat for four crew.
   - Crafted on the vehicle assembling table (water category) from 96 steel blocks, a large propeller, a radar module, 6 heavy armament modules, 8 large battery packs and 2 large motors, or taken from the creative tab as a crate.
   - Dives and surfaces: the helm holds Shift to dive and Space to come up. The ordered depth moves while the key is held and the boat follows it, tilting bow-down as it dives and bow-up as it rises, then holds that depth. It settles on the sea bottom instead of diving into it, and holds its depth if everyone leaves.

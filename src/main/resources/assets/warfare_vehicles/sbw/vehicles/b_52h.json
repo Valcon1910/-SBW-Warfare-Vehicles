@@ -4,6 +4,5 @@
       "Model": "warfare_vehicles:models/bedrock/vehicle/b_52h.geo.json",
       "Texture": "warfare_vehicles:textures/bedrock/vehicle/b_52h.png"
     }
-  ],
-  "Animation": "warfare_vehicles:animations/bedrock/vehicle/b_52h.animation.json"
+  ]
 }

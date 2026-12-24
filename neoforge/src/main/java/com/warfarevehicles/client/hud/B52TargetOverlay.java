@@ -16,7 +16,7 @@ import net.minecraft.client.gui.LayeredDraw;
 /**
  * What the whole B-52 crew sees of its targets: a red box round each one the pilot has marked, an
  * amber one round whatever has attacked the aircraft; for the pilot also what the mark key would
- * pick and the state of the automatic turrets; for a gunner whether the guns bear.
+ * pick and what the tail gun is doing; for the gunner whether it bears.
  */
 public final class B52TargetOverlay {
 
@@ -37,7 +37,7 @@ public final class B52TargetOverlay {
         for (int id : threats) if (!contains(marks, id)) box(g, mc, plane, id, THREAT, partialTick, true);
         for (int id : marks) box(g, mc, plane, id, MARK, partialTick, true);
         if (seat == B52Entity.SEAT_PILOT) pilot(g, mc, plane, marks, threats, partialTick, w, h);
-        else if (plane.turretAt(seat) != null) gunner(g, mc, plane, seat, w, h);
+        else if (seat == B52Entity.SEAT_TAIL) gunner(g, mc, plane, w, h);
         RenderSystem.disableBlend();
     }
 
@@ -77,21 +77,16 @@ public final class B52TargetOverlay {
                 ModKeys.MARK_TARGET.getTranslatedKeyMessage()), x, y, marks.length > 0 ? MARK : GREY, true);
         g.drawString(mc.font, Component.translatable("hud.warfare_vehicles.b52.threats", threats.length), x, y + 10,
                 threats.length > 0 ? THREAT : GREY, true);
-        turret(g, mc, plane, B52Entity.AUTO_UPPER, "hud.warfare_vehicles.b52.upper", x, y + 24);
-        turret(g, mc, plane, B52Entity.AUTO_LOWER, "hud.warfare_vehicles.b52.lower", x, y + 34);
+        AircraftTurret t = plane.tailGun();
+        boolean manned = plane.gunner() != null, empty = !manned && plane.getAmmoCount(B52Entity.WEAPON_TAIL) <= 0;
+        String state = manned ? "manned" : empty ? "empty" : !t.aiming() ? "ready" : t.laid() ? "firing" : "tracking";
+        g.drawString(mc.font, Component.translatable("hud.warfare_vehicles.b52.tail").append(" ")
+                        .append(Component.translatable("hud.warfare_vehicles.b52." + state)), x, y + 20,
+                empty ? MARK : manned || !t.aiming() ? GREY : t.laid() ? GREEN : THREAT, true);
     }
 
-    private static void turret(GuiGraphics g, Minecraft mc, B52Entity plane, int index, String name, int x, int y) {
-        AircraftTurret t = plane.turrets()[index];
-        boolean empty = plane.getAmmoCount(t.spec.weapon()) <= 0;
-        String state = empty ? "empty" : !t.aiming() ? "ready" : t.laid() ? "firing" : "tracking";
-        g.drawString(mc.font, Component.translatable(name).append(" ").append(Component.translatable("hud.warfare_vehicles.b52." + state)),
-                x, y, empty ? MARK : !t.aiming() ? GREY : t.laid() ? GREEN : THREAT, true);
-    }
-
-    private static void gunner(GuiGraphics g, Minecraft mc, B52Entity plane, int seat, int w, int h) {
-        AircraftTurret t = plane.turretAt(seat);
-        String key = !t.laid() ? "turning" : plane.canFireFrom(seat) ? null : "blocked";
+    private static void gunner(GuiGraphics g, Minecraft mc, B52Entity plane, int w, int h) {
+        String key = !plane.tailGun().laid() ? "turning" : plane.gunBears() ? null : "blocked";
         if (key == null) return;
         Component text = Component.translatable("hud.warfare_vehicles.b52." + key);
         g.drawString(mc.font, text, w / 2 - mc.font.width(text) / 2, h / 2 + 30, THREAT, false);

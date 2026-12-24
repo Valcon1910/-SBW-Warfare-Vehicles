@@ -57,7 +57,7 @@ def gunner(note, weapon, spot, exit_at, yaw, pitch, facing=0):
 LOCK_SOUNDS = {"Locking": SOUND + "missile_locking", "Locked": SOUND + "missile_locked"}
 
 
-def gun(name, spot, rpm, velocity=19.0, damage=26, spread=0.7, heat=1.5, lock=True, sound="bradley_cannon"):
+def gun(name, spot, rpm, velocity=19.0, damage=24, spread=0.9, heat=1.3, sound="bradley_cannon"):
     g = {"Icon": ICONS + "cannon_20mm_aa.png", "DefaultFireMode": "Auto", "AvailableFireModes": "Auto",
          "Projectile": SOUND + "small_cannon_shell", "ShellType": "AA", "RPM": rpm, "DefaultZoom": 3, "Velocity": velocity, "Gravity": 0.03,
          "Damage": damage, "ExplosionDamage": 8, "ExplosionRadius": 2.2, "ProjectileLife": 32, "Spread": spread,
@@ -68,9 +68,8 @@ def gun(name, spot, rpm, velocity=19.0, damage=26, spread=0.7, heat=1.5, lock=Tr
          "SoundRadius": 32, "AmmoType": ["superbwarfare:small_shell_aa", {"Ammo": "superbwarfare:small_shell_he", "Override": {
              "Icon": ICONS + "cannon_20mm_he.png", "ShellType": "HE", "ExplosionDamage": 14, "ExplosionRadius": 3}}],
          "ShootPos": {"Transform": "Vehicle", "Positions": [at(*spot)], "Directions": ["Passenger"]}}
-    if lock:
-        g["SeekWeaponInfo"] = {"SeekDirection": "ClientCamera", "SeekRange": 512, "SeekAngle": 18, "SeekTime": 12, "MinTargetSize": 0.5,
-                               "OnlyLockEntity": True}
+    g["SeekWeaponInfo"] = {"SeekDirection": "ClientCamera", "SeekRange": 512, "SeekAngle": 18, "SeekTime": 12, "MinTargetSize": 0.5,
+                           "OnlyLockEntity": True}
     return g
 
 
@@ -125,19 +124,13 @@ DATA = {
              Sensitivity=[0, 0, 0], Pose="Pilot", Weapons=["Bomb", "Alcm"], HasThermalImaging=True,
              CameraPos={"Transform": "Vehicle", "Position": at(3.3, 4.5, 0.62), "UseFixedCameraPos": True, "UseAircraftCamera": True,
                         "AircraftCameraPos": [0, 11, -44]}),
-        gunner("Tail gunner - 20 mm M61, rear cone", "TailGun", (46.0, 4.3), (45.0, 0.3, 3.0), 60, (-45, 45), 180),
-        gunner("Upper gunner - forward upper turret", "DorsalGun", (8.4, 6.3), DOOR, 180, (-85, 8)),
-        gunner("Lower gunner - forward lower turret", "VentralGun", (8.4, 0.4), DOOR, 180, (-8, 85)),
+        gunner("Tail gunner - takes over the 20 mm M61, which otherwise works by itself", "TailGun", (46.0, 4.3), (45.0, 0.3, 3.0), 75, (-45, 60), 180),
         seat("Co-pilot - passenger", 3.4, 3.35, -0.62, (5.5, 0.3, -3.0), RotateWithVehicle=True,
              CameraPos={"Transform": "Vehicle", "Position": at(3.3, 4.5, -0.62), "UseFixedCameraPos": True}, MinYaw=-100, MaxYaw=100, MinPitch=-60, MaxPitch=60),
     ],
     "Weapons": {
         "Bomb": BOMB, "Alcm": ALCM,
-        "TailGun": gun("b52_tail_gun", (*b.TAIL_GUN, 0), 1200, damage=24, spread=0.9, heat=1.3),
-        "DorsalGun": gun("b52_upper_turret", (8.4, 5.67, 0), 900),
-        "VentralGun": gun("b52_lower_turret", (8.4, 1.01, 0), 900),
-        "AutoTop": gun("b52_auto_turret", (31.0, 5.67, 0), 600, damage=18, spread=1.1, heat=0.8, lock=False),
-        "AutoBelly": gun("b52_auto_turret", (31.4, 1.01, 0), 600, damage=18, spread=1.1, heat=0.8, lock=False),
+        "TailGun": gun("b52_tail_gun", (*b.TAIL_GUN, 0), 1200),
     },
 }
 

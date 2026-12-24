@@ -38,7 +38,7 @@ public final class YamatoAaOverlay {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (!(mc.player.getVehicle() instanceof WarshipEntity ship ? ship.aaShellSpeed(ship.getSeatIndex(mc.player)) > 0
-                : mc.player.getVehicle() instanceof B52Entity plane && plane.turretAt(plane.getSeatIndex(mc.player)) != null)) return;
+                : mc.player.getVehicle() instanceof B52Entity plane && plane.getSeatIndex(mc.player) == B52Entity.SEAT_TAIL)) return;
 
         float yaw = net.minecraft.util.Mth.wrapDegrees(mc.player.getViewYRot(partialTick));
         float pitch = -mc.player.getViewXRot(partialTick);

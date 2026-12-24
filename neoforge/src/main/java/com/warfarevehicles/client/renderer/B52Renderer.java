@@ -13,14 +13,14 @@ import net.minecraft.util.Mth;
 
 /**
  * Draws the B-52H (tools/b52/build_b52.py) with SBW's Bedrock vehicle renderer and drives its
- * moving parts: turrets, fans, landing gear and its doors, bomb bay, flaps, spoilers, tail
+ * moving parts: tail gun, fans, landing gear and its doors, bomb bay, flaps, spoilers, tail
  * surfaces and the wings, which droop on the ground and bend up in flight. The bombs and cruise
  * missiles still aboard are the ones that show.
  */
 public class B52Renderer extends BasicVehicleRenderer {
 
     /** Hinge lines of the port wing's surfaces (flap_axis, spoiler_axis in build_b52.py). */
-    private static final float[] FLAP_AXIS = {0.858f, 0.038f, -0.5124f}, SPOILER_AXIS = {0.8466f, 0.059f, -0.5288f};
+    private static final float[] FLAP_AXIS = {0.858f, 0.0339f, -0.5125f}, SPOILER_AXIS = {0.8469f, 0.0547f, -0.529f};
     private static final float FLAP = rad(32), SPOILER = rad(-40), WING_BEND = rad(5.5f), BAY_DOOR = rad(80), GEAR_DOOR = rad(88);
     /** The flaps slide back and down off their tracks as they come down (model pixels). */
     private static final float FLAP_BACK = 13, FLAP_DROP = 5;
@@ -104,17 +104,14 @@ public class B52Renderer extends BasicVehicleRenderer {
         turn(instance, "move_rudder", 0, rad(Mth.clamp(Mth.wrapDegrees(plane.getYRot() - plane.yRotO) * 9, -18, 18)), 0);
 
         Minecraft mc = Minecraft.getInstance();
-        AircraftTurret mine = mc.player != null && mc.player.getVehicle() == entity && mc.options.getCameraType().isFirstPerson()
-                ? plane.turretAt(plane.getSeatIndex(mc.player)) : null;
-        for (AircraftTurret turret : plane.turrets()) {
-            boolean aft = turret.spec.restYaw() == 180;                              // modelled facing its rest direction
-            BoneState mount = instance.getBone("move_" + turret.spec.name());
-            if (mount != null) {
-                mount.rotation.rotationY(rad(turret.spec.restYaw() - turret.yaw(pt)));
-                mount.visible = turret != mine;                                      // the sight looks out of it
-            }
-            turn(instance, "move_" + turret.spec.name() + "Barrel", rad(aft ? -turret.elev(pt) : turret.elev(pt)), 0, 0);
+        AircraftTurret gun = plane.tailGun();
+        boolean mine = mc.player != null && plane.gunner() == mc.player && mc.options.getCameraType().isFirstPerson();
+        BoneState mount = instance.getBone("move_tailGun");
+        if (mount != null) {
+            mount.rotation.rotationY(rad(gun.spec.restYaw() - gun.yaw(pt)));
+            mount.visible = !mine;                                                   // the sight looks out over it
         }
+        turn(instance, "move_tailGunBarrel", rad(-gun.elev(pt)), 0, 0);              // modelled facing aft
     }
 
     private static void turn(VehicleModelInstance instance, String bone, float x, float y, float z) {
