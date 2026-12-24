@@ -317,23 +317,15 @@ public class YamatoEntity extends WarshipEntity {
     }
 
     private void muzzleSmoke(int i, int b) {
-        Mount m = mounts()[i];
-        Vec3 p = muzzle(i, b, 1f), dir = barrelDirection(i, 1f);
+        Vec3 p = muzzle(i, b, 1f);
         if (tooFarForEffects(p)) return;
-        boolean big = m.weapon().equals("Main") || m.weapon().equals("Secondary");
-        Level level = this.level();
-        if (big) {
-            level.addParticle(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 0, 0, 0);
-            int puffs = m.weapon().equals("Main") ? 8 : 4;
-            for (int k = 0; k < puffs; k++) {
-                double s = 0.15 + 0.6 * this.random.nextDouble();
-                level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z,
-                        dir.x * s + (this.random.nextDouble() - 0.5) * 0.15, dir.y * s + 0.02,
-                        dir.z * s + (this.random.nextDouble() - 0.5) * 0.15);
-            }
-        } else {
-            level.addParticle(ParticleTypes.SMOKE, p.x, p.y, p.z, dir.x * 0.1, dir.y * 0.1, dir.z * 0.1);
-        }
+        float size = switch (mounts()[i].weapon()) {
+            case "Main" -> 2.2f;
+            case "Secondary" -> 1.1f;
+            case "Aa127" -> 0.35f;
+            default -> 0.18f;
+        };
+        com.warfarevehicles.client.fx.WeaponFx.gunBlast(p, barrelDirection(i, 1f), size);
     }
 
     /** Funnel mouth (ship metres: station, height). */

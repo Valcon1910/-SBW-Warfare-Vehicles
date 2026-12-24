@@ -21,6 +21,10 @@ record Look(Sheet sheet, float size0, float size1, int rgb0, int rgb1, float alp
     /** Exhaust pouring out of a launch cell and over the deck. */
     static final Look LAUNCH = new Look(Sheet.PLUME, 0.9f, 4.2f, 0xFFEBD2, 0xB9B6B1, 0.8f, 85, 0.88f, 0.0035f, 0.06f);
 
+    // guns
+    /** Cordite smoke thrown out of a big gun: tan from the flame, then a grey-brown bank. */
+    static final Look GUN = new Look(Sheet.PLUME, 0.9f, 4.4f, 0xF0C896, 0xA0978C, 0.8f, 95, 0.87f, 0.0018f, 0.05f);
+
     // bursts
     static final Look FLASH = new Look(Sheet.FIRE, 1.5f, 4.2f, 0xFFFFFF, 0xFFF0C8, 1f, 4, 0.5f, 0, 1);
     static final Look FIREBALL = new Look(Sheet.FIRE, 1.0f, 3.0f, 0xFFF6D8, 0xC2420E, 0.95f, 15, 0.80f, 0.006f, 1);

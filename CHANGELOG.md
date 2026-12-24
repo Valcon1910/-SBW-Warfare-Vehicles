@@ -102,6 +102,8 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Missiles, rockets, shells and torpedoes: twice as sharp, with access plates, screws, hoist bands and readable type numbers.
 
 ### Fixes
+- The Yamato's guns now fire with a flash, flame and a bank of smoke sized to the gun. Before, the smoke was too small to see from the crew's camera.
+- The spray along a diving Virginia now shows from the crew's own camera, not only close up.
 - Clicks, crosshairs and arrows no longer stop at the empty space around a ship.
 - Ships cost the server much less to move.
 - Radar screens are no longer mirrored left to right.

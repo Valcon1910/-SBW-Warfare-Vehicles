@@ -76,6 +76,22 @@ public final class WeaponFx {
         if (tick < 3) Fx.puff(Look.FLASH, k * 0.7f, cell.x, cell.y + 0.6, cell.z, 0, 0.1, 0);
     }
 
+    /** A gun going off: flash, a tongue of flame and smoke thrown out along the barrel. ``k``: size of the gun. */
+    public static void gunBlast(Vec3 muzzle, Vec3 dir, float k) {
+        Fx.puff(Look.FLASH, k, muzzle.add(dir.scale(k)), dir.x * 0.3 * k, dir.y * 0.3 * k, dir.z * 0.3 * k);
+        if (k < 0.3f) {                                          // light guns fire too fast for more
+            Fx.puff(Look.THIN, 1f, muzzle, dir.x * 0.15, dir.y * 0.15, dir.z * 0.15);
+            return;
+        }
+        for (int i = 0; i < Math.round(3 * k); i++) blastPuff(Look.FIREBALL, 0.9f * k, muzzle, dir, k, 0.2, 0.9, 0.05);
+        for (int i = 0; i < Math.round(8 * k); i++) blastPuff(Look.GUN, k, muzzle, dir, k, 0.1, 1.2, 0.09);
+    }
+
+    private static void blastPuff(Look look, float scale, Vec3 muzzle, Vec3 dir, float k, double slow, double fast, double spread) {
+        double s = Fx.between(slow, fast) * k, w = spread * k;
+        Fx.puff(look, scale, muzzle, dir.x * s + Fx.gauss(w), dir.y * s + Fx.gauss(w), dir.z * s + Fx.gauss(w));
+    }
+
     /** Rising to the surface from a submerged tube in its gas bubble; the sea domes up just before it breaks out. */
     public static void capsuleRising(Entity e) {
         Vec3 to = e.position(), from = before(e);

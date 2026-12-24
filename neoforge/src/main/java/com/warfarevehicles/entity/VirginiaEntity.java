@@ -373,8 +373,8 @@ public class VirginiaEntity extends WarshipEntity {
                 double along = (this.random.nextDouble() - 0.5) * 60.0, side = (this.random.nextDouble() - 0.5) * 5.0;
                 double x = c.x - Math.sin(yaw) * along + Math.cos(yaw) * side;
                 double z = c.z + Math.cos(yaw) * along + Math.sin(yaw) * side;
-                this.level().addParticle(ParticleTypes.SPLASH, x, c.y + depth + 0.2, z, 0, 0.3, 0);
-                if (i % 2 == 0) this.level().addParticle(ParticleTypes.CLOUD, x, c.y + depth + 0.4, z, 0, 0.05, 0);
+                this.level().addParticle(ParticleTypes.SPLASH, true, x, c.y + depth + 0.2, z, 0, 0.3, 0);
+                if (i % 2 == 0) this.level().addParticle(ParticleTypes.CLOUD, true, x, c.y + depth + 0.4, z, 0, 0.05, 0);
             }
         }
     }
