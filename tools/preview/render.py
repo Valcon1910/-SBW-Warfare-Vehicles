@@ -31,14 +31,17 @@ def rot(euler):
 def load(path, hide):
     geo = json.load(open(path))["minecraft:geometry"][0]
     tris, uvs, nrm = [], [], []
+    by_name = {b["name"]: b for b in geo["bones"]}
     for b in geo["bones"]:
         pm = b.get("poly_mesh")
         if not pm or any(b["name"].startswith(h) for h in hide):
             continue
         pos, nn, uv = np.array(pm["positions"], float), np.array(pm["normals"], float), np.array(pm["uvs"], float)
-        if b.get("rotation"):
-            r, pv = rot(b["rotation"]), np.array(b["pivot"], float)
-            pos, nn = (pos - pv) @ r.T + pv, nn @ r.T
+        while b is not None:                       # its own turn, then those of the bones that carry it
+            if b.get("rotation") or b.get("matrix"):
+                r, pv = np.array(b["matrix"]) if b.get("matrix") else rot(b["rotation"]), np.array(b["pivot"], float)
+                pos, nn = (pos - pv) @ r.T + pv + np.array(b.get("shift", (0, 0, 0))), nn @ r.T
+            b = by_name.get(b.get("parent"))
         for p in pm["polys"]:
             for i in range(1, len(p) - 1):
                 t = (p[0], p[i], p[i + 1])
