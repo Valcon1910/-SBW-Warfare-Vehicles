@@ -122,6 +122,12 @@ public abstract class WarshipEntity extends VehicleEntity {
         return null;
     }
 
+    /** Where the ship itself lays mount ``i`` (world, both sides), or null to leave it to its gunner. */
+    @Nullable
+    protected Vec3 autoAim(int i) {
+        return null;
+    }
+
     /** Where ``seat``'s gunner aims (world), sent by their client each tick when wantsAim(seat). */
     public void setSeatAim(int seat, Vec3 aim) {
     }
@@ -449,11 +455,12 @@ public abstract class WarshipEntity extends VehicleEntity {
             Entity gunner = this.getNthEntity(m.seat());
             float yaw = mountYaw[i], elev = mountElev[i];
             float wantYaw, wantElev;
-            if (gunner == null) {                          // unmanned: back to the rest position
+            Vec3 auto = autoAim(i);
+            if (gunner == null && auto == null) {          // unmanned: back to the rest position
                 wantYaw = m.restYaw();
                 wantElev = 0f;
             } else {
-                Vec3 aim = aimPoint(m.seat());
+                Vec3 aim = auto != null ? auto : aimPoint(m.seat());
                 if (aim == null) {
                     wantYaw = Mth.wrapDegrees(gunner.getYHeadRot() - this.getYRot());
                     wantElev = -gunner.getXRot();
@@ -481,7 +488,7 @@ public abstract class WarshipEntity extends VehicleEntity {
             mountYaw[i] = Mth.wrapDegrees(yaw + dyaw);
             mountElev[i] = elev + Mth.clamp(clampedElev - elev, -m.pitchSpeed(), m.pitchSpeed());
             // laid as close as its stops allow (a target below the guns' depression is still engaged)
-            mountBears[i] = gunner != null
+            mountBears[i] = (gunner != null || auto != null)
                     && Math.abs(Mth.wrapDegrees(clampedRel - Mth.wrapDegrees(mountYaw[i] - m.restYaw()))) < BEARING_TOLERANCE
                     && Math.abs(clampedElev - mountElev[i]) < BEARING_TOLERANCE;
         }
@@ -621,6 +628,107 @@ public abstract class WarshipEntity extends VehicleEntity {
     public Vec3 getShootPosForHud(@Nullable Entity entity, float pt) {
         String w = entity == null ? null : this.getGunName(this.getSeatIndex(entity));
         return firingBarrel(w) != null ? getShootPos(w, pt) : super.getShootPosForHud(entity, pt);
+    }
+
+    // ── Firing ──────────────────────────────────────────────────────────────
+
+    /** The mounted guns only fire when one of them bears on its target with a clear line past the ship. */
+    protected boolean laysGuns() {
+        return false;
+    }
+
+    /** Barrel ``barrel`` of mount ``mount`` was chosen for the shot being fired. */
+    protected void onGunLaid(int mount, int barrel) {
+    }
+
+    /** Next barrel (in each weapon's own order) to try first, so the guns fire in turn. */
+    private final Map<String, Integer> nextBarrel = new HashMap<>();
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        if (!layGun(living, weaponName)) return;
+        super.vehicleShoot(living, weaponName, targetPos);
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (!layGun(living, weaponName)) return;
+        super.vehicleShoot(living, weaponName, uuid, targetPos);
+    }
+
+    @Override
+    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        String weaponName = living == null ? null : this.getGunName(this.getSeatIndex(living));
+        if (!layGun(living, weaponName)) return;
+        super.vehicleShoot(living, uuid, targetPos);
+    }
+
+    /**
+     * No gun of this seat can fire (none bears, or every line of fire crosses the ship): SBW then
+     * doesn't fire at all, so the gunner hears no shot that never leaves a barrel.
+     */
+    @Override
+    public boolean canShoot(LivingEntity living) {
+        if (!super.canShoot(living)) return false;
+        String weapon = this.getGunName(this.getSeatIndex(living));
+        if (weapon == null || !laysGuns()) return true;
+        // SBW asks every frame / tick while the trigger is held; the answer only changes per tick
+        if (weapon.equals(canShootWeapon) && this.tickCount == canShootTick) return canShootResult;
+        canShootWeapon = weapon;
+        canShootTick = this.tickCount;
+        canShootResult = gunsBear(weapon);
+        return canShootResult;
+    }
+
+    private String canShootWeapon;
+    private int canShootTick = -1;
+    private boolean canShootResult;
+
+    private boolean gunsBear(String weapon) {
+        boolean mounted = false;
+        Mount[] mounts = mounts();
+        for (int i = 0; i < mounts.length; i++) {
+            if (!mounts[i].weapon().equals(weapon)) continue;
+            mounted = true;
+            if (!mountBears(i)) continue;
+            Vec3 dir = barrelDirection(i, 1f);
+            for (int b = 0; b < mounts[i].barrels().length; b++) {
+                if (clearOfHull(muzzle(i, b, 1f), dir, CLEAR_LINE)) return true;
+            }
+        }
+        return !mounted;
+    }
+
+    /** How far ahead of a muzzle the line of fire must be clear of the ship (blocks). */
+    private static final double CLEAR_LINE = 40.0;
+
+    /**
+     * Picks the barrel this shot leaves from: the next one in turn whose mount bears on the target
+     * and whose line of fire clears the ship. False (no shot, no ammunition used) if none does.
+     */
+    private boolean layGun(@Nullable LivingEntity living, @Nullable String weapon) {
+        if (weapon == null || !laysGuns()) return true;
+        Mount[] mounts = mounts();
+        int total = 0;
+        for (Mount m : mounts) if (m.weapon().equals(weapon)) total += m.barrels().length;
+        if (total == 0) return true;                               // not one of the mounted guns
+        int start = nextBarrel.getOrDefault(weapon, 0);
+        for (int k = 0; k < total; k++) {
+            int n = (start + k) % total, i = 0, b = n;
+            for (; i < mounts.length; i++) {
+                if (!mounts[i].weapon().equals(weapon)) continue;
+                if (b < mounts[i].barrels().length) break;
+                b -= mounts[i].barrels().length;
+            }
+            if (!mountBears(i)) continue;
+            Vec3 muzzle = muzzle(i, b, 1f), dir = barrelDirection(i, 1f);
+            if (!clearOfHull(muzzle, dir, CLEAR_LINE)) continue;
+            nextBarrel.put(weapon, (n + 1) % total);
+            setFiringBarrel(weapon, i, b);
+            onGunLaid(i, b);
+            return true;
+        }
+        return false;
     }
 
     // ── A solid hull ────────────────────────────────────────────────────────

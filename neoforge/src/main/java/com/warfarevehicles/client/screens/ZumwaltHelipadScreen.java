@@ -1,6 +1,6 @@
 package com.warfarevehicles.client.screens;
 
-import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.FlightDeckShip;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
 import com.warfarevehicles.network.ModNetwork;
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,9 +33,9 @@ public class ZumwaltHelipadScreen extends AbstractContainerScreen<ZumwaltHelipad
 
     private void rebuild() {
         this.clearWidgets();
-        List<ZumwaltEntity.HeliCrate> crates = menu.getCrates();
+        List<FlightDeckShip.HeliCrate> crates = menu.getCrates();
         for (int r = 0; r < ROWS && scroll + r < crates.size(); r++) {
-            ZumwaltEntity.HeliCrate crate = crates.get(scroll + r);
+            FlightDeckShip.HeliCrate crate = crates.get(scroll + r);
             Button b = Button.builder(Component.translatable("gui.warfare_vehicles.helipad.deploy"),
                             btn -> ModNetwork.CHANNEL.sendToServer(new ModNetwork.DeployHelicopter(menu.getShipId(), crate.slot())))
                     .bounds(leftPos + imageWidth - 70, topPos + 30 + r * ROW, 60, 20).build();
@@ -65,12 +65,12 @@ public class ZumwaltHelipadScreen extends AbstractContainerScreen<ZumwaltHelipad
         Component status = menu.getBlocked() != null ? menu.getBlocked()
                 : Component.translatable("gui.warfare_vehicles.helipad.ready");
         g.drawString(font, status, 8, 18, menu.getBlocked() != null ? 0xFF5555 : 0x55FF55, false);
-        List<ZumwaltEntity.HeliCrate> crates = menu.getCrates();
+        List<FlightDeckShip.HeliCrate> crates = menu.getCrates();
         if (crates.isEmpty()) {
             g.drawString(font, Component.translatable("gui.warfare_vehicles.helipad.none"), 8, 36, 0xAAAAAA, false);
         }
         for (int r = 0; r < ROWS && scroll + r < crates.size(); r++) {
-            ZumwaltEntity.HeliCrate crate = crates.get(scroll + r);
+            FlightDeckShip.HeliCrate crate = crates.get(scroll + r);
             int y = 32 + r * ROW;
             g.renderItem(crate.stack(), 8, y);
             Component name = EntityType.byString(crate.entityType()).map(EntityType::getDescription)

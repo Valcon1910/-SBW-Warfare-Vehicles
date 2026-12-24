@@ -7,7 +7,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The RAH-66's guided missiles, fired forward off a rail: the motor burns for a moment, then the
+ * Guided missiles fired off a rail or out of a tube along its line (the RAH-66's, and the
+ * Independence's RAM): the motor burns for a moment, then the
  * missile coasts on its speed. Hellfires climb first and come down on the weaker top of a vehicle;
  * Stingers fly a collision course and burst beside an aircraft.
  */
@@ -16,14 +17,27 @@ public class AirMissileEntity extends GuidedMissileEntity {
     /** Tuning of one type (blocks, ticks, degrees); ``loft`` = height gained per block of range. */
     public record Spec(int boostTicks, double accel, double maxSpeed, double drag, double turnDeg, double nav,
                        double proxFuse, double loft, int maxTicks, float effectScale) {
+
+        /** Distance covered in ``ticks`` from the rail. */
+        public double reach(int ticks) {
+            double v = RAIL_SPEED, dist = 0;
+            for (int t = 1; t <= ticks; t++) {
+                v = t <= boostTicks ? Math.min(maxSpeed, v + accel) : v * (1 - drag);
+                dist += v;
+            }
+            return dist;
+        }
     }
 
     public static final Spec HELLFIRE = new Spec(22, 0.26, 5.5, 0.005, 6.0, 4.0, 0, 0.28, 260, 0.45f);
     public static final Spec STINGER = new Spec(18, 0.45, 7.0, 0.012, 13.0, 4.0, 1.8, 0, 160, 0.28f);
 
+    /** RIM-116 Rolling Airframe Missile (SeaRAM): a Sidewinder motor, hard turns, bursts beside its target. */
+    public static final Spec RAM = new Spec(16, 0.6, 8.0, 0.010, 18.0, 4.5, 3.0, 0, 120, 0.4f);
+
     /** Speed it leaves the rail with. */
     private static final double RAIL_SPEED = 1.0;
-    /** Flies straight this long, clear of the helicopter. */
+    /** Flies straight this long, clear of what launched it. */
     private static final int CLEAR_TICKS = 5;
 
     private final Spec spec;

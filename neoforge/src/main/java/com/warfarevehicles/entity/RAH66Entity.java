@@ -1,6 +1,5 @@
 package com.warfarevehicles.entity;
 
-import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.SeatInfo;
 import com.atsuishio.superbwarfare.client.animation.entity.VehicleAnimationInstance;
@@ -205,8 +204,8 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         boolean flare = (keys & 0x40) != 0;
         boolean pressed = flare && !flareHeld;
         flareHeld = flare;
-        if (pressed && !level().isClientSide() && !ZumwaltEntity.toggleDocking(this)
-                && ZumwaltEntity.findDockingShip(this) == null) {
+        if (pressed && !level().isClientSide() && !FlightDeckShip.toggleDocking(this)
+                && FlightDeckShip.findDockingShip(this) == null) {
             stealth.toggle();
         }
         super.processInput((short) (keys & ~0x40));
@@ -269,7 +268,7 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         heightAboveGround = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? GEAR_UP_HEIGHT + 1 : from.y - hit.getLocation().y;
         // over a Zumwalt's pad the gear comes down and stays down for as long as it is there
         // (it has to get a block clear of the zone before it retracts, so it can't flicker)
-        padGear = ZumwaltEntity.overPad(this, padGear ? 1.0 : 0.0);
+        padGear = FlightDeckShip.overPad(this, padGear ? 1.0 : 0.0);
         if (heightAboveGround < GEAR_DOWN_HEIGHT || padGear) gearUp = false;
         else if (heightAboveGround > GEAR_UP_HEIGHT) gearUp = true;
     }

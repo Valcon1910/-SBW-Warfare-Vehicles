@@ -1,0 +1,29 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.mk110.fire": {
+   "animation_length": 0.2,
+   "bones": {
+    "move_gunBarrel": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.04": [
+       0,
+       0,
+       4.5
+      ],
+      "0.2": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

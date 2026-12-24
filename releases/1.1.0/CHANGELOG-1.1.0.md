@@ -20,6 +20,15 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The anti-aircraft seats lock on like SBW's CIWS: hold the seek key on a target until it locks, and the guns lead it. They use SBW's CIWS crosshair, zoom sight and a HUD with bearing, elevation and range.
   - Guns only fire from mounts that can bear on the target and won't hit the ship; if none can, nothing fires. Barrels recoil and smoke, and the kill feed shows which gun scored the kill.
   - Lighter on performance: lighter funnel and gun smoke, no smoke spawned far from the camera, and the guns-bear check runs once per tick.
+- Added the USS Independence (LCS-2) littoral combat ship, an 86-block trimaran for eight crew, and the fastest ship of the fleet.
+  - Crafted on the vehicle assembling table (water category) from 40 steel blocks, 4 large propellers, a radar module, 3 heavy armament modules, 4 large battery packs and 2 large motors, or taken from the creative tab as a crate.
+  - Seat 1 (helm): steers and fires the SeaRAM launcher on the hangar roof, which holds 11 RIM-116 missiles. Hold the seek key on an aircraft or missile until it locks, then fire. It also turns to incoming missiles by itself and shoots them down.
+  - Seat 2: the 57 mm Mk 110 gun on the bow. Seats 3 to 6: four .50 calibre machine guns, two on each side.
+  - The flare key launches decoys from both sides of the ship.
+  - Flight deck: helicopters land, dock and ride along as on the Zumwalt. Seat 7 launches them from crates in the ship's storage, and seat 8 puts you in the aircraft on the pad. The Stern / Hangar Door key opens the hangar.
+  - Mission bay: the Side Ramp key (B) lowers a ramp to the water, so swimmers can climb aboard. It only comes down when the ship is almost stopped, and folds up by itself when she gets under way.
+  - Waterjets instead of propellers: they churn up a long white wake.
+  - New ammunition: the RIM-116 RAM.
 - Added the Virginia-class attack submarine, a 77-block boat for four crew.
   - Crafted on the vehicle assembling table (water category) from 96 steel blocks, a large propeller, a radar module, 6 heavy armament modules, 8 large battery packs and 2 large motors, or taken from the creative tab as a crate.
   - Dives and surfaces: the helm holds Shift to dive and Space to come up. The ordered depth moves while the key is held and the boat follows it, tilting bow-down as it dives and bow-up as it rises, then holds that depth. It settles on the sea bottom instead of diving into it, and holds its depth if everyone leaves.
@@ -39,6 +48,11 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Below 40% health the cloak fails: the vehicle flickers into view and flashes up on enemy radars for a moment, more and more often the worse the damage.
 - Even uncloaked, its shape fools seekers: they lock on from only half the usual distance and keep losing it, and about half of the missiles homing on it fly off to one side.
 - The flare key now switches the cloak off and back on. The line under the crosshair shows CLOAKED, the seconds until it cloaks, CLOAK FAILING or CLOAK OFF.
+
+### Fixes for all ships
+- Players standing on a ship's deck are no longer kicked by servers for "flying".
+- Looking up from the helm of the Zumwalt or the Independence no longer sinks the camera into the sea.
+- The door key at the helm no longer opens the Curios inventory as well.
 
 ### Zumwalt anti-submarine missiles
 - New weapon for the helm: the RUM-139 VL-ASROC. It launches from its cell on a booster, arcs over to the target and drops a Mk 54 torpedo on a parachute. The torpedo sheds the parachute in the water, circles down in search of the submarine and homes in on it.

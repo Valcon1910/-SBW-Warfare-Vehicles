@@ -29,8 +29,9 @@
   "weapon.warfare_vehicles.mk46_30mm_he": "Mk 46 30mm (HE)",
   "tips.warfare_vehicles.sm6_air_lock": "SM-6 needs a locked air target",
   "key.categories.warfare_vehicles": "Warfare Vehicles",
-  "key.warfare_vehicles.stern_door": "Zumwalt: Stern Door",
-  "menu.warfare_vehicles.helipad": "Zumwalt Helipad",
+  "key.warfare_vehicles.stern_door": "Ships: Stern / Hangar Door",
+  "key.warfare_vehicles.side_ramp": "Independence: Side Ramp",
+  "menu.warfare_vehicles.helipad": "Helipad",
   "gui.warfare_vehicles.helipad.ready": "Helicopter crates in ship inventory",
   "gui.warfare_vehicles.helipad.none": "No helicopter crates in the ship inventory",
   "gui.warfare_vehicles.helipad.deploy": "Deploy",
@@ -67,5 +68,15 @@
   "entity.warfare_vehicles.hellfire_missile": "AGM-114 Hellfire",
   "entity.warfare_vehicles.stinger_missile": "AIM-92 Stinger",
   "tips.warfare_vehicles.too_deep_to_launch": "Too deep to launch Tomahawks - come up to 45 m",
-  "item.warfare_vehicles.mk48_torpedo.roles": "Submarine-launched, anti-ship, homing torpedo"
+  "item.warfare_vehicles.mk48_torpedo.roles": "Submarine-launched, anti-ship, homing torpedo",
+  "item.warfare_vehicles.independence": "Independence-Class Littoral Combat Ship",
+  "entity.warfare_vehicles.independence": "USS Independence (LCS-2)",
+  "info.warfare_vehicles.independence": "A 44-knot aluminium trimaran. Its SeaRAM shoots down incoming missiles on its own, and behind the 57 mm gun it carries a helipad, a hangar and a drive-in mission bay with a side ramp.",
+  "entity.warfare_vehicles.rim_116_missile": "RIM-116 RAM",
+  "weapon.warfare_vehicles.rim_116_ram": "SeaRAM (RIM-116)",
+  "weapon.warfare_vehicles.mk110_57mm": "57mm Mk 110 (3P)",
+  "item.warfare_vehicles.rim_116_ram": "RIM-116 Rolling Airframe Missile",
+  "item.warfare_vehicles.rim_116_ram.roles": "Surface-to-air, anti-missile, close range",
+  "tips.warfare_vehicles.ram_air_lock": "SeaRAM needs a locked air target",
+  "tips.warfare_vehicles.ramp_under_way": "Too fast to lower the ramp - slow down first"
 }

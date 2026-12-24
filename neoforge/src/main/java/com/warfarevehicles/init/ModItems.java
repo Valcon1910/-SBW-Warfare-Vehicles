@@ -30,6 +30,9 @@ public class ModItems {
             ITEMS.register("cps_missile", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> RUM_139_ASROC =
             ITEMS.register("rum_139_asroc", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+    // Independence SeaRAM ammunition
+    public static final DeferredHolder<Item, Item> RIM_116_RAM =
+            ITEMS.register("rim_116_ram", () -> new MissileItem(new Item.Properties()));
     // Virginia torpedo ammunition
     public static final DeferredHolder<Item, Item> MK48_TORPEDO =
             ITEMS.register("mk48_torpedo", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));

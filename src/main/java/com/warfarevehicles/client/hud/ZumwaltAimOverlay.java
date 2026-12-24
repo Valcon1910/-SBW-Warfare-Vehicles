@@ -3,6 +3,7 @@ package com.warfarevehicles.client.hud;
 import com.atsuishio.superbwarfare.event.ClientEventHandler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.atsuishio.superbwarfare.tools.VectorToolKt;
+import com.warfarevehicles.entity.IndependenceEntity;
 import com.warfarevehicles.entity.VirginiaEntity;
 import com.warfarevehicles.entity.WarshipEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
@@ -18,7 +19,7 @@ import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import java.util.Set;
 
 /**
- * Weapon sight for the Zumwalt's driver and the Virginia's helm and weapons officer, in SBW's seek-missile style: the dashed seeker circle
+ * Weapon sight for the Zumwalt's and the Independence's helm and the Virginia's helm and weapons officer, in SBW's seek-missile style: the dashed seeker circle
  * with corner brackets fixed in the middle of the screen, the range to the aim point and the
  * seeker state under it, and SBW's lock frame on a locked target. (SBW's own third-person marker
  * follows the launch direction, which for a vertical launcher is straight up.)
@@ -45,7 +46,7 @@ public final class ZumwaltAimOverlay {
         int seat = ship.getSeatIndex(mc.player);
         String weapon = ship.getGunName(seat);
         if (weapon == null || !(ship instanceof ZumwaltEntity ? seat == ZumwaltEntity.SEAT_DRIVER && MISSILES.contains(weapon)
-                : ship instanceof VirginiaEntity)) return;
+                : ship instanceof VirginiaEntity || IndependenceEntity.WEAPON_SEARAM.equals(weapon))) return;
 
         int cx = screenWidth / 2, cy = screenHeight / 2;
         Entity target = ClientEventHandler.seekingEntityVehicle;
@@ -75,6 +76,7 @@ public final class ZumwaltAimOverlay {
             case ZumwaltEntity.WEAPON_ASROC -> "VL-ASROC  ASW";
             case VirginiaEntity.WEAPON_TORPEDO -> "MK 48  ADCAP";
             case ZumwaltEntity.WEAPON_CPS -> "CPS  HYPERSONIC";
+            case IndependenceEntity.WEAPON_SEARAM -> "SEARAM  RIM-116";
             default -> "ESSM  SAM";
         };
         graphics.drawString(mc.font, name, cx - mc.font.width(name) / 2, cy - label - 12, color, false);

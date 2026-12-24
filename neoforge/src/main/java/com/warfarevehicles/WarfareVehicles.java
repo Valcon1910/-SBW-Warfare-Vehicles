@@ -57,6 +57,7 @@ public class WarfareVehicles {
         event.add(ModEntities.ZUMWALT);
         event.add(ModEntities.YAMATO);
         event.add(ModEntities.VIRGINIA);
+        event.add(ModEntities.INDEPENDENCE);
     }
 
     @SuppressWarnings({"SpellCheckingInspection", "unused"})
@@ -86,6 +87,7 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.ZUMWALT.get(), ZumwaltRenderer::new);
             event.registerEntityRenderer(ModEntities.YAMATO.get(), com.warfarevehicles.client.renderer.YamatoRenderer::new);
             event.registerEntityRenderer(ModEntities.VIRGINIA.get(), com.warfarevehicles.client.renderer.VirginiaRenderer::new);
+            event.registerEntityRenderer(ModEntities.INDEPENDENCE.get(), com.warfarevehicles.client.renderer.IndependenceRenderer::new);
             // missiles, rockets, shells and torpedoes: one renderer, a model each
             event.registerEntityRenderer(ModEntities.RIM_162.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.RIM_174.get(), GuidedMissileRenderer::new);
@@ -96,6 +98,7 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.MK54_TORPEDO.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.HELLFIRE.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.STINGER.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.RIM_116.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.HYDRA_ROCKET.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.AA_SHELL.get(), GuidedMissileRenderer::new);
         }

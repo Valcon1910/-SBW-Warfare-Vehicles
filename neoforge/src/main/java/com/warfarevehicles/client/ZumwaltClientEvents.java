@@ -3,6 +3,7 @@ package com.warfarevehicles.client;
 import com.atsuishio.superbwarfare.api.event.ClientVehicleFireEvent;
 import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.WarshipEntity;
+import com.warfarevehicles.entity.FlightDeckShip;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import com.warfarevehicles.network.ModNetwork;
 import net.minecraft.client.Camera;
@@ -20,7 +21,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
 
 /**
  * Remembers which weapon a Zumwalt fired last, so its kill-feed icon shows a missile or a gun,
@@ -37,7 +37,7 @@ public final class ZumwaltClientEvents {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || Minecraft.getInstance().isPaused()) return;
         for (Entity e : level.entitiesForRendering()) {
-            if (e instanceof ZumwaltEntity ship) {
+            if (e instanceof FlightDeckShip ship) {
                 ship.dockStepClient();
                 ship.pinToPad();
             }

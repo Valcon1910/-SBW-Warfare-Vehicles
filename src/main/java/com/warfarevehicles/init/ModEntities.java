@@ -1,6 +1,7 @@
 package com.warfarevehicles.init;
 
 import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.IndependenceEntity;
 import com.warfarevehicles.entity.JetskiEntity;
 import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.VirginiaEntity;
@@ -61,6 +62,13 @@ public class ModEntities {
                             .sized(5.0f, 3.0f)
                             .clientTrackingRange(24)
                             .build("virginia"));
+
+    public static final RegistryObject<EntityType<IndependenceEntity>> INDEPENDENCE =
+            ENTITY_TYPES.register("independence", () ->
+                    EntityType.Builder.<IndependenceEntity>of(IndependenceEntity::new, MobCategory.MISC)
+                            .sized(5.0f, 3.0f)
+                            .clientTrackingRange(24)
+                            .build("independence"));
 
     /** Proximity-fused anti-aircraft shell (Yamato's 12.7 cm and Type 3 46 cm rounds). */
     public static final RegistryObject<EntityType<AaShellEntity>> AA_SHELL =
@@ -129,6 +137,15 @@ public class ModEntities {
                             .clientTrackingRange(24)
                             .updateInterval(1)
                             .build("stinger_missile"));
+
+    /** Rolling Airframe Missile of the Independence's SeaRAM. */
+    public static final RegistryObject<EntityType<AirMissileEntity>> RIM_116 =
+            ENTITY_TYPES.register("rim_116_missile", () ->
+                    EntityType.Builder.<AirMissileEntity>of((t, l) -> new AirMissileEntity(t, l, AirMissileEntity.RAM), MobCategory.MISC)
+                            .sized(0.25f, 0.25f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("rim_116_missile"));
 
     public static final RegistryObject<EntityType<Rim174MissileEntity>> RIM_174 =
             ENTITY_TYPES.register("rim_174_missile", () ->

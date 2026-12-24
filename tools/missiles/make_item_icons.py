@@ -110,6 +110,10 @@ SPECS = {
     "rim_162_essm": dict(role="AA", size="M", lines=(9, 16, 25, 31), tail=4, nose=37, radius=lambda t: 1.6 if t < 34 else 1.6 * (37 - t) / 3 + 0.3,
                          body=segs((33, WHITE), (40, (150, 154, 160))), fin_col=(200, 202, 204),
                          fins=[(4, 8, lambda t: 3.6 - (t - 4) * 0.4, "fin"), (14, 24, lambda t: 2.4, "fin")]),
+    # RAM: the slimmest, dark infrared dome, one pair of canards near the nose, folding tail fins
+    "rim_116_ram": dict(role="AA", size="S", lines=(9, 22, 30), tail=5, nose=36, radius=lambda t: 1.5 if t < 32 else 1.5 * (36 - t) / 4 + 0.3,
+                        body=segs((7, (206, 172, 52)), (31, WHITE), (40, (58, 70, 84))), fin_col=(190, 192, 194),
+                        fins=[(5, 9, lambda t: 4.0 - (t - 5) * 0.5, "fin"), (28, 30, lambda t: 3.6, "fin")]),
     # SM-6: longer, booster section with big fins, dark radome, red band
     "rim_174_sm6": dict(role="AA", size="L", lines=(10, 14, 21, 28, 34), tail=3, nose=39, radius=lambda t: (2.2 if t < 12 else 1.8) if t < 35 else 1.8 * (39 - t) / 4 + 0.3,
                         body=segs((11, (205, 207, 208)), (13, (170, 40, 40)), (35, WHITE), (40, (70, 74, 80))),

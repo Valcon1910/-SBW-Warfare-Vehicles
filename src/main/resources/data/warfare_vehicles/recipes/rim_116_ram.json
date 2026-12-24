@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": {
+      "item": "superbwarfare:seeker"
+    },
+    "b": {
+      "tag": "forge:plates/copper"
+    },
+    "c": {
+      "item": "superbwarfare:high_energy_explosives"
+    },
+    "d": {
+      "item": "superbwarfare:missile_engine"
+    }
+  },
+  "pattern": [
+    "bab",
+    "bcb",
+    " d "
+  ],
+  "result": {
+    "item": "warfare_vehicles:rim_116_ram",
+    "count": 2
+  },
+  "show_notification": true
+}

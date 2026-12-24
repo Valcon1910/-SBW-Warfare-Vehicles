@@ -8,7 +8,8 @@
     "SeekToolStealthMixin",
     "ContainerBlockCompanionMixin",
     "LevelEntityCollisionMixin",
-    "ProjectileUtilMixin"
+    "ProjectileUtilMixin",
+    "ServerGamePacketListenerMixin"
   ],
   "client": [
     "GeoVehicleRendererMixin",

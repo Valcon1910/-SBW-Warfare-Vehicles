@@ -5,7 +5,7 @@ import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.entity.Sonar;
 import com.warfarevehicles.entity.Stealthy;
 import com.warfarevehicles.entity.VirginiaEntity;
-import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.FlightDeckShip;
 import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Naval radar for the Zumwalt: the same scope as the RAH-66's (RadarScope) in blue, with a
+ * Naval radar for the Zumwalt and the Independence: the same scope as the RAH-66's (RadarScope) in blue, with a
  * longer range; picks up aircraft and ships.
  */
 public class ZumwaltRadarHudOverlay {
@@ -45,7 +45,7 @@ public class ZumwaltRadarHudOverlay {
         if (mc.player == null || mc.level == null) return;
 
         Entity vehicle = mc.player.getVehicle();
-        if (!(vehicle instanceof ZumwaltEntity ship)) return;
+        if (!(vehicle instanceof FlightDeckShip ship)) return;
 
         long nowNanos = System.nanoTime();
         float deltaSec = Math.min((nowNanos - lastFrameNanos) / 1_000_000_000f, 0.1f);
@@ -91,7 +91,7 @@ public class ZumwaltRadarHudOverlay {
 
             // a submerged submarine is only there by the hull sonar
             boolean sonar = Stealthy.hidden(entity);
-            if (sonar && !Sonar.hears(ship, entity)) continue;
+            if (sonar && !(ship.hasSonar() && Sonar.hears(ship, entity))) continue;
 
             float radarX = (float) -(dx * cos + dz * sin);     // + = to the right of the heading
             float radarZ = (float) (-dx * sin + dz * cos);

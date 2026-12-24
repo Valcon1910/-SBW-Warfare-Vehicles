@@ -1,0 +1,9 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/independence.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/independence.png"
+    }
+  ],
+  "Animation": "warfare_vehicles:animations/bedrock/vehicle/independence.animation.json"
+}

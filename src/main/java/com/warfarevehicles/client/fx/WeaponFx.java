@@ -136,6 +136,18 @@ public final class WeaponFx {
         }
     }
 
+    /** The churned water thrown out by a ship's waterjets, spread over ``half`` blocks each side of its stern. */
+    public static void waterjets(Entity ship, double surface, double stern, double half) {
+        double dx = ship.getX() - ship.xo, dz = ship.getZ() - ship.zo, v = Math.hypot(dx, dz);
+        if (v < 0.03) return;
+        double yaw = Math.toRadians(ship.getYRot()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        if (dx * fx + dz * fz <= 0) return;
+        float k = (float) Math.min(1, v / 0.9);
+        double out = (Fx.RANDOM.nextDouble() * 2 - 1) * half, s = 0.15 + 0.35 * k;
+        Fx.puff(Look.SURGE, 0.4f + 0.5f * k, ship.getX() - fx * stern + fz * out, surface, ship.getZ() - fz * stern - fx * out,
+                -fx * s, 0.04 + 0.08 * k, -fz * s);
+    }
+
     /** The airframe of a VL-ASROC springs open and lets go of its torpedo. */
     public static void airframeOpens(Entity e) {
         Vec3 p = e.position();

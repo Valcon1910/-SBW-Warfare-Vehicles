@@ -2,7 +2,7 @@ package com.warfarevehicles.client.hud;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.warfarevehicles.client.ZumwaltClientEvents;
-import com.warfarevehicles.entity.YamatoEntity;
+import com.warfarevehicles.entity.WarshipEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.gui.LayeredDraw;
 
 /**
- * Sight HUD for the Yamato's AA gunners, laid out like SBW's CIWS (HPJ-11) artillery HUD: the
+ * Sight HUD for the Yamato's AA gunners and the Independence's 57 mm, laid out like SBW's CIWS (HPJ-11) artillery HUD: the
  * compass tape with the bearing under it, the elevation scale on the right and the range to
  * whatever the crosshair is on. Uses SBW's own HUD textures; the crosshair and the lock frame are
  * SBW's (from the weapon's Crosshair and SeekWeaponInfo).
@@ -36,9 +36,9 @@ public final class YamatoAaOverlay {
     private static void render(GuiGraphics g, float partialTick, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
-        if (!(mc.player.getVehicle() instanceof YamatoEntity ship)) return;
+        if (!(mc.player.getVehicle() instanceof WarshipEntity ship)) return;
         int seat = ship.getSeatIndex(mc.player);
-        if (seat != YamatoEntity.SEAT_HEAVY_AA && seat != YamatoEntity.SEAT_LIGHT_AA) return;
+        if (ship.aaShellSpeed(seat) <= 0) return;
 
         float yaw = net.minecraft.util.Mth.wrapDegrees(mc.player.getViewYRot(partialTick));
         float pitch = -mc.player.getViewXRot(partialTick);

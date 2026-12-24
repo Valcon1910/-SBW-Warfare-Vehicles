@@ -14,6 +14,7 @@ DATA = "src/main/resources/data/warfare_vehicles/recipes"
 # id: (body, nose, band, fins?, length (cells along the diagonal), thick)
 MISSILES = {
     "rim_162_essm": ((236, 236, 232), (140, 140, 132), None, True, 11, False),
+    "rim_116_ram": ((236, 236, 232), (58, 70, 84), None, True, 11, False),
     "rim_174_sm6": ((240, 240, 236), (120, 120, 116), (200, 40, 36), True, 13, True),
     "bgm_109_tomahawk": ((96, 102, 108), (70, 74, 78), (230, 200, 60), True, 13, True),
     "cps_missile": ((44, 46, 50), (24, 24, 26), (210, 210, 205), False, 14, True),
@@ -31,6 +32,10 @@ RECIPES = [
     ("rim_162_essm", "rim_162_essm", ["eae", "bcb", " d "],
      {"a": S + "seeker", "b": "#forge:plates/copper", "c": S + "high_energy_explosives",
       "d": S + "missile_engine", "e": "minecraft:iron_bars"}, 1),
+    # close-in missile (SeaRAM): SBW's seeker, warhead and motor in line, two rounds from one set
+    ("rim_116_ram", "rim_116_ram", ["bab", "bcb", " d "],
+     {"a": S + "seeker", "b": "#forge:plates/copper", "c": S + "high_energy_explosives",
+      "d": S + "missile_engine"}, 2),
     # long-range SAM: two ESSMs joined (like SBW's large AA), and split back into two
     ("rim_174_sm6", "rim_174_sm6", [W + "rim_162_essm", W + "rim_162_essm"], None, 1),
     ("rim_162_essm_from_rim_174_sm6", "rim_162_essm", [W + "rim_174_sm6"], None, 2),

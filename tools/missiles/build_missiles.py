@@ -7,6 +7,7 @@ Dimensions are the real weapons' (metres), at the scale of the vehicle that fire
 submarine weapons at 1:1.5 like the ships, helicopter weapons at 1:1 like the RAH-66.
 
   rim_162_missile    RIM-162 ESSM          3.66 m, 0.254 m motor / 0.203 m forebody, long strakes, tail control
+  rim_116_missile    RIM-116 RAM           2.79 m, 0.127 m, two canards (it rolls), folding tail fins
   rim_174_missile    RIM-174 SM-6          6.55 m with its Mk 72 booster, 0.34 m, 1.57 m span
   tomahawk_missile   BGM-109 Tomahawk      5.56 m + 0.69 m booster, 0.52 m, wings 2.67 m
   cps_missile        CPS / C-HGB           10.1 m two-stage booster 0.88 m, finned cone glide body
@@ -314,6 +315,23 @@ def essm():
     return m
 
 
+def ram():
+    """Rolling Airframe Missile: a Sidewinder motor and warhead behind a slim seeker - an infrared
+    dome with the two radar probes beside it - steered by one pair of canards as it spins."""
+    m = Missile(2.79, SHIP, WHITE)
+    m.band(0, .05, NOZZLE), m.band(.62, .67, BROWN), m.band(1.86, 1.91, YELLOW), m.band(2.34, 2.66, GREY), m.band(2.66, 2.79, GLASS)
+    m.seam(.30, 1.70, 1.82, 2.10, 2.34, 2.62), m.bolts(1.72), m.bolts(2.12), m.bolts(2.36), m.bolts(.32)
+    m.line(.10, .35, 1.7), m.line(.60, .35, 1.7), m.stencil(.8, 1.05, .35, BLACK), m.stencil(1.92, 2.08, .8, BLACK, 3)
+    m.text(1.12, .02, "RIM-116", BLACK), m.text(1.12, .44, "RIM-116", BLACK), m.hatch(2.14, 2.28, .2), m.hatch(2.14, 2.28, .7)
+    m.lathe([(0, .045), (.03, .0635), (2.34, .0635), (2.62, .050), (2.66, .036)] + dome(2.66, 2.79, .036, 3))
+    m.cross("tail", GREY, (.04, .24), (.04, .15), .058, .22, .018, phase=45)
+    m.cross("canard", GREY, (2.40, 2.52), (2.40, 2.46), .055, .17, .014, n=2)
+    for a in (90, 270):                                      # the radar homing probes either side of the dome
+        m.fin("probe", DGREY, (2.55, 2.80), (2.55, 2.80), .042, .062, a, .02, sweep_t=1)
+    m.flare(0, 1.7, .32)
+    return m
+
+
 def sm6():
     m = Missile(6.55, SHIP, WHITE)
     m.band(0, .1, NOZZLE), m.band(.1, 1.72, GREY), m.band(1.72, 1.86, DGREY), m.band(5.75, 6.55, RADOME)
@@ -505,7 +523,7 @@ def shell():
     return m
 
 
-MISSILES = {"rim_162_missile": essm, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "cps_missile": cps,
+MISSILES = {"rim_162_missile": essm, "rim_116_missile": ram, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "cps_missile": cps,
             "vl_asroc_missile": asroc, "mk54_torpedo": mk54, "mk48_torpedo": mk48, "hellfire_missile": hellfire,
             "stinger_missile": stinger, "hydra_rocket": hydra, "aa_shell": shell}
 

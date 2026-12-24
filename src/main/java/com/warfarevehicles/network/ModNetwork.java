@@ -1,7 +1,7 @@
 package com.warfarevehicles.network;
 
 import com.warfarevehicles.WarfareVehicles;
-import com.warfarevehicles.entity.ZumwaltEntity;
+import com.warfarevehicles.entity.FlightDeckShip;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WarfareVehicles.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -24,10 +24,10 @@ public final class ModNetwork {
     }
 
     public static void register() {
-        CHANNEL.messageBuilder(ToggleSternDoor.class, 0)
-                .encoder(ToggleSternDoor::encode)
-                .decoder(ToggleSternDoor::decode)
-                .consumerMainThread(ToggleSternDoor::handle)
+        CHANNEL.messageBuilder(ToggleDoor.class, 0)
+                .encoder(ToggleDoor::encode)
+                .decoder(ToggleDoor::decode)
+                .consumerMainThread(ToggleDoor::handle)
                 .add();
         CHANNEL.messageBuilder(DeployHelicopter.class, 1)
                 .encoder(DeployHelicopter::encode)
@@ -105,7 +105,7 @@ public final class ModNetwork {
 
         static void handle(DockPosition msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && player.level().getEntity(msg.shipId) instanceof ZumwaltEntity ship) {
+            if (player != null && player.level().getEntity(msg.shipId) instanceof FlightDeckShip ship) {
                 ship.acceptDockPosition(player, new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z), msg.hold);
             }
             ctx.get().setPacketHandled(true);
@@ -135,20 +135,21 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: the Zumwalt's driver pressed the stern door key. */
-    public record ToggleSternDoor() {
-        static void encode(ToggleSternDoor msg, FriendlyByteBuf buf) {
+    /** Client -> server: the helmsman pressed a door key (the hangar or stern door, or the side ramp). */
+    public record ToggleDoor(boolean ramp) {
+        static void encode(ToggleDoor msg, FriendlyByteBuf buf) {
+            buf.writeBoolean(msg.ramp);
         }
 
-        static ToggleSternDoor decode(FriendlyByteBuf buf) {
-            return new ToggleSternDoor();
+        static ToggleDoor decode(FriendlyByteBuf buf) {
+            return new ToggleDoor(buf.readBoolean());
         }
 
-        static void handle(ToggleSternDoor msg, Supplier<NetworkEvent.Context> ctx) {
+        static void handle(ToggleDoor msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && player.getVehicle() instanceof ZumwaltEntity ship
-                    && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_DRIVER) {
-                ship.toggleSternDoor();
+            if (player != null && player.getVehicle() instanceof FlightDeckShip ship
+                    && ship.getSeatIndex(player) == FlightDeckShip.SEAT_DRIVER) {
+                ship.toggleDoor(msg.ramp);
             }
             ctx.get().setPacketHandled(true);
         }
@@ -167,8 +168,8 @@ public final class ModNetwork {
 
         static void handle(DeployHelicopter msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && player.getVehicle() instanceof ZumwaltEntity ship && ship.getId() == msg.shipId
-                    && ship.getSeatIndex(player) == ZumwaltEntity.SEAT_SPAWNER) {
+            if (player != null && player.getVehicle() instanceof FlightDeckShip ship && ship.getId() == msg.shipId
+                    && ship.getSeatIndex(player) == ship.spawnerSeat()) {
                 ship.deployFromCrate(player, msg.slot);
             }
             ctx.get().setPacketHandled(true);

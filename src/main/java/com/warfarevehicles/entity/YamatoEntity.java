@@ -8,16 +8,12 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * IJN Yamato as of April 1945 (model, seats and weapons from tools/yamato). WarshipEntity gives it
@@ -58,9 +54,6 @@ public class YamatoEntity extends WarshipEntity {
     }
 
     private int fireSequence;
-    /** Next barrel (in each weapon's own order) to try first, so the guns fire in turn. */
-    private final Map<String, Integer> nextBarrel = new HashMap<>();
-    /** Ticks until a gunner may be told again that their guns don't bear. */
 
     // Client: recoil left on each barrel (ticks), for the renderer.
     private final float[][] recoil;
@@ -134,95 +127,15 @@ public class YamatoEntity extends WarshipEntity {
         return new Vec3(this.getX() + v.x, this.getY() + v.y, this.getZ() + v.z);
     }
 
-    // ── Firing ──────────────────────────────────────────────────────────────
-
     @Override
-    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
-        if (!layGun(living, weaponName)) return;
-        super.vehicleShoot(living, weaponName, targetPos);
+    protected boolean laysGuns() {
+        return true;
     }
 
     @Override
-    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-        if (!layGun(living, weaponName)) return;
-        super.vehicleShoot(living, weaponName, uuid, targetPos);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-        String weaponName = living == null ? null : this.getGunName(this.getSeatIndex(living));
-        if (!layGun(living, weaponName)) return;
-        super.vehicleShoot(living, uuid, targetPos);
-    }
-
-    /**
-     * No gun of this seat can fire (none bears, or every line of fire crosses the ship): SBW then
-     * doesn't fire at all, so the gunner hears no shot that never leaves a barrel.
-     */
-    @Override
-    public boolean canShoot(LivingEntity living) {
-        if (!super.canShoot(living)) return false;
-        String weapon = this.getGunName(this.getSeatIndex(living));
-        if (weapon == null) return true;
-        // SBW asks every frame / tick while the trigger is held; the answer only changes per tick
-        if (weapon.equals(canShootWeapon) && this.tickCount == canShootTick) return canShootResult;
-        canShootWeapon = weapon;
-        canShootTick = this.tickCount;
-        canShootResult = gunsBear(weapon);
-        return canShootResult;
-    }
-
-    private String canShootWeapon;
-    private int canShootTick = -1;
-    private boolean canShootResult;
-
-    private boolean gunsBear(String weapon) {
-        boolean mounted = false;
-        Mount[] mounts = mounts();
-        for (int i = 0; i < mounts.length; i++) {
-            if (!mounts[i].weapon().equals(weapon)) continue;
-            mounted = true;
-            if (!mountBears(i)) continue;
-            Vec3 dir = barrelDirection(i, 1f);
-            for (int b = 0; b < mounts[i].barrels().length; b++) {
-                if (clearOfHull(muzzle(i, b, 1f), dir, CLEAR_LINE)) return true;
-            }
-        }
-        return !mounted;
-    }
-
-    /** How far ahead of a muzzle the line of fire must be clear of the ship (blocks). */
-    private static final double CLEAR_LINE = 40.0;
-
-    /**
-     * Picks the barrel this shot leaves from: the next one in turn whose mount bears on the target
-     * and whose line of fire clears the ship. False (no shot, no ammunition used) if none does.
-     */
-    private boolean layGun(@Nullable LivingEntity living, @Nullable String weapon) {
-        if (weapon == null) return true;
-        Mount[] mounts = mounts();
-        int total = 0;
-        for (Mount m : mounts) if (m.weapon().equals(weapon)) total += m.barrels().length;
-        if (total == 0) return true;                               // not one of the mounted guns
-        int start = nextBarrel.getOrDefault(weapon, 0);
-        for (int k = 0; k < total; k++) {
-            int n = (start + k) % total, i = 0, b = n;
-            for (; i < mounts.length; i++) {
-                if (!mounts[i].weapon().equals(weapon)) continue;
-                if (b < mounts[i].barrels().length) break;
-                b -= mounts[i].barrels().length;
-            }
-            if (!mountBears(i)) continue;
-            Vec3 muzzle = muzzle(i, b, 1f), dir = barrelDirection(i, 1f);
-            if (!clearOfHull(muzzle, dir, CLEAR_LINE)) continue;
-            nextBarrel.put(weapon, (n + 1) % total);
-            setFiringBarrel(weapon, i, b);
-            int seat = mounts[i].seat();
-            fireSequence = (fireSequence + 1) & 0x3FFFFF;
-            this.entityData.set(FIRED[seat], (fireSequence << 9) | (i << 2) | b);
-            return true;
-        }
-        return false;
+    protected void onGunLaid(int mount, int barrel) {
+        fireSequence = (fireSequence + 1) & 0x3FFFFF;
+        this.entityData.set(FIRED[mounts()[mount].seat()], (fireSequence << 9) | (mount << 2) | barrel);
     }
 
     /** Point above the middle of the ship that every seat's camera orbits (blocks above the origin). */
