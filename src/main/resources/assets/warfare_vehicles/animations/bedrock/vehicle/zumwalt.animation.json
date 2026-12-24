@@ -3607,7 +3607,7 @@
   "animation.tomahawk.fire.5": {
    "animation_length": 3.6,
    "bones": {
-    "move_tlamHatch5": {
+    "move_tlamHatch9": {
      "rotation": {
       "0": [
        0,
@@ -3617,12 +3617,12 @@
       "0.35": [
        0,
        0,
-       100.0
+       -100.0
       ],
       "3.0": [
        0,
        0,
-       100.0
+       -100.0
       ],
       "3.6": [
        0,
@@ -3636,7 +3636,7 @@
   "animation.tomahawk.fire.6": {
    "animation_length": 3.6,
    "bones": {
-    "move_tlamHatch6": {
+    "move_tlamHatch8": {
      "rotation": {
       "0": [
        0,
@@ -3646,12 +3646,12 @@
       "0.35": [
        0,
        0,
-       100.0
+       -100.0
       ],
       "3.0": [
        0,
        0,
-       100.0
+       -100.0
       ],
       "3.6": [
        0,
@@ -3694,6 +3694,151 @@
   "animation.tomahawk.fire.8": {
    "animation_length": 3.6,
    "bones": {
+    "move_tlamHatch6": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.35": [
+       0,
+       0,
+       100.0
+      ],
+      "3.0": [
+       0,
+       0,
+       100.0
+      ],
+      "3.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.tomahawk.fire.9": {
+   "animation_length": 3.6,
+   "bones": {
+    "move_tlamHatch5": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.35": [
+       0,
+       0,
+       100.0
+      ],
+      "3.0": [
+       0,
+       0,
+       100.0
+      ],
+      "3.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.asroc.fire": {
+   "animation_length": 3.6,
+   "bones": {
+    "move_tlamHatch5": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.35": [
+       0,
+       0,
+       100.0
+      ],
+      "3.0": [
+       0,
+       0,
+       100.0
+      ],
+      "3.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.asroc.fire.1": {
+   "animation_length": 3.6,
+   "bones": {
+    "move_tlamHatch6": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.35": [
+       0,
+       0,
+       100.0
+      ],
+      "3.0": [
+       0,
+       0,
+       100.0
+      ],
+      "3.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.asroc.fire.2": {
+   "animation_length": 3.6,
+   "bones": {
+    "move_tlamHatch7": {
+     "rotation": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.35": [
+       0,
+       0,
+       -100.0
+      ],
+      "3.0": [
+       0,
+       0,
+       -100.0
+      ],
+      "3.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.asroc.fire.3": {
+   "animation_length": 3.6,
+   "bones": {
     "move_tlamHatch8": {
      "rotation": {
       "0": [
@@ -3720,7 +3865,7 @@
     }
    }
   },
-  "animation.tomahawk.fire.9": {
+  "animation.asroc.fire.4": {
    "animation_length": 3.6,
    "bones": {
     "move_tlamHatch9": {

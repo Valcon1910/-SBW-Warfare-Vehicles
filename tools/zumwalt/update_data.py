@@ -84,9 +84,9 @@ def seats():
             HidePassenger=True, IsEnclosed=True, MinYaw=-180, MaxYaw=180, MinPitch=-5, MaxPitch=70,
             Sensitivity=[0.5, 0.7, 0.9]))
     return [
-        seat("Driver - helm; fires the PVLS (ESSM, SM-6, Tomahawk) and the CPS",
+        seat("Driver - helm; fires the PVLS (ESSM, SM-6, Tomahawk, VL-ASROC) and the CPS",
              v(BRIDGE_D, CREW_FLOOR, 1.5), v(z.DH_FRONT - 2.0, DECK + 0.1, 6.0),
-             weapons=["Essm", "Sm6", "Tomahawk", "Cps"],
+             weapons=["Essm", "Sm6", "Tomahawk", "Asroc", "Cps"],
              camera={"Transform": "Vehicle", "UseFixedCameraPos": True, "Position": CAM_BRIDGE},
              HidePassenger=True, IsEnclosed=True, MinYaw=-150, MaxYaw=150, MinPitch=-30, MaxPitch=80),
         *ags,
@@ -99,8 +99,9 @@ def seats():
 
 
 def pvls_cells(weapon):
-    if weapon == "tomahawk":                          # one Tomahawk per whole module
-        return [v(d, DECK + 0.3, w) for _, d, w, _ in z.tlam_modules()]
+    order = {"tomahawk": z.TLAM_ORDER, "asroc": z.ASROC_ORDER}.get(weapon)
+    if order:                                         # one missile per whole module
+        return [v(z.tlam_modules()[i][1], DECK + 0.3, z.tlam_modules()[i][2]) for i in order]
     first, count = next((f, c) for name, f, c in z.PVLS_LOAD if name == weapon)
     cells = z.pvls_cells()[first:first + count]
     return [v(cd, DECK + 0.3, cw) for _, cd, cw, _ in cells]
@@ -172,6 +173,13 @@ def weapons():
                             OWN + "tomahawk.png", "warfare_vehicles:tomahawk_missile", 10, 800,
                             400, 420, 14, 0.3, TOMAHAWK_RPM, 1200, pvls_cells("tomahawk"), MISSILE_SOUNDS,
                             seek(400, 25, 30, air=False)),
+        # rocket-delivered Mk 54 torpedo; shares the heavy modules with the Tomahawk
+        # (ZumwaltEntity.shareHeavyPods); locks on to things afloat and submarines heard by sonar
+        "Asroc": missile("weapon.warfare_vehicles.rum_139_asroc", "warfare_vehicles:rum_139_asroc",
+                         OWN + "asroc.png", "warfare_vehicles:vl_asroc_missile", 5, 800,
+                         300, 1100, 6, 0.3, TOMAHAWK_RPM, 900, pvls_cells("asroc"), MISSILE_SOUNDS,
+                         {"SeekDirection": "ClientCamera", "SeekRange": 400, "SeekAngle": 30, "SeekTime": 30,
+                          "OnlyLockEntity": True, "MinTargetSize": 0.9}, colour="0x5FE3D0"),
         # hypersonic strike: homes on a locked ground vehicle, else the aim point
         "Cps": missile("weapon.warfare_vehicles.cps", "warfare_vehicles:cps_missile",
                        OWN + "cps.png", "warfare_vehicles:cps_missile", 12, 1200,

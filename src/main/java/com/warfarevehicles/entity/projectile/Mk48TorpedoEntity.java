@@ -39,6 +39,8 @@ public class Mk48TorpedoEntity extends GuidedMissileEntity {
     private static final double DIVE_DEG = 2.5;
     /** It keeps at least this far below the surface (blocks), so it never broaches. */
     private static final double MIN_DEPTH = 1.6;
+    /** It keeps this far off the bottom (blocks). */
+    private static final double FLOOR_CLEARANCE = 2.0;
     /** The warhead goes off this close to the target's hull (blocks). */
     private static final double FUZE = 2.5;
     /** It hears targets up to this far off its nose (degrees)... */
@@ -46,7 +48,7 @@ public class Mk48TorpedoEntity extends GuidedMissileEntity {
     /** ...and listens this often. */
     private static final int PING_TICKS = 10;
 
-    private double surfaceY = Double.NaN;
+    protected double surfaceY = Double.NaN;
     private int fuelLeft = -1;
     private boolean searching;
 
@@ -103,7 +105,7 @@ public class Mk48TorpedoEntity extends GuidedMissileEntity {
             double turn = run.turnDeg(), wantY = pos.y, flat = 12;
             if (searching && target == null) {                      // circling search
                 yaw += Math.toRadians(turn * 0.45);
-                if (aim != null) wantY = aim.y;
+                wantY = searchDepth(pos, aim);
             } else if (aim != null) {
                 // lead a moving ship, so it doesn't end up in a stern chase
                 double t = aim.distanceTo(pos) / speed;
@@ -114,23 +116,38 @@ public class Mk48TorpedoEntity extends GuidedMissileEntity {
                 flat = Math.max(4, Math.hypot(meet.x - pos.x, meet.z - pos.z));
             }
             if (!Double.isNaN(surfaceY)) wantY = Math.min(wantY, surfaceY - MIN_DEPTH);
-            wantY = Math.max(wantY, floorBelow(pos) + 1.0);
+            double floor = floorBelow(pos) + FLOOR_CLEARANCE;
+            if (wantY < floor) {
+                wantY = floor;
+                flat = 6;                                           // pull up smartly
+            }
             double wantPitch = Mth.clamp(Math.atan2(wantY - pos.y, Math.min(flat, 30)), -0.7, 0.7);
-            double step = Math.toRadians(DIVE_DEG);
+            double step = Math.toRadians(pos.y < floor + 2 && wantPitch > pitch ? 3 * DIVE_DEG : DIVE_DEG);
             pitch += Mth.clamp(wantPitch - pitch, -step, step);
             heading = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
         }
         this.setDeltaMovement(heading.scale(speed));
     }
 
-    /** Height of the ground a few blocks ahead under it (very low if it is far down). */
-    private double floorBelow(Vec3 pos) {
-        Vec3 ahead = pos.add(this.getDeltaMovement().scale(6));
-        var p = net.minecraft.core.BlockPos.containing(ahead);
-        for (int i = 0; i < 4; i++, p = p.below()) {
-            if (!this.level().getBlockState(p).getCollisionShape(this.level(), p).isEmpty()) return p.getY() + 1;
+    /** Depth (y) to make for while it circles and listens. */
+    protected double searchDepth(Vec3 pos, @org.jetbrains.annotations.Nullable Vec3 aim) {
+        return aim != null ? aim.y : pos.y;
+    }
+
+    /** Highest ground under and ahead of it, as far as it needs to pull up (very low if it is far down). */
+    protected double floorBelow(Vec3 pos) {
+        Vec3 v = this.getDeltaMovement();
+        double top = -1e9, flat = Math.max(0.1, Math.hypot(v.x, v.z));
+        for (int ahead = 0; ahead <= 16; ahead += 4) {
+            var p = net.minecraft.core.BlockPos.containing(pos.x + v.x / flat * ahead, pos.y + 8, pos.z + v.z / flat * ahead);
+            for (int i = 0; i < 20 && p.getY() >= top; i++, p = p.below()) {
+                if (!this.level().getBlockState(p).getCollisionShape(this.level(), p).isEmpty()) {
+                    top = p.getY() + 1;
+                    break;
+                }
+            }
         }
-        return -1e9;
+        return top;
     }
 
     /** Where to run at ``target``: under a ship's keel, at a submarine's hull, or a boat's middle. */

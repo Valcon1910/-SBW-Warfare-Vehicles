@@ -714,6 +714,12 @@ def pvls_modules():
     return out
 
 
+# The aft row of heavy modules is shared: the VL-ASROC sits there, from port; Tomahawks fill the
+# forward row, then the aft one from the other end, so the two never meet. Launch order by weapon:
+TLAM_ORDER = (0, 1, 2, 3, 4, 9, 8, 7, 6, 5)
+ASROC_ORDER = (5, 6, 7, 8, 9)
+
+
 def tlam_modules():
     """(Tomahawk index, station, half-breadth, hinge side) of the 10 single-missile modules."""
     out = []
@@ -990,9 +996,10 @@ def animations():
             ci, _, _, side = cells[first + i]
             anims[f"animation.{weapon}.fire" + (f".{i}" if i else "")] = hatch_clip(
                 f"move_pvlsHatch{ci}", side * PVLS_HATCH_OPEN, 0.25, 2.2, 2.7)
-    for i, _, _, side in tlam_modules():
-        anims["animation.tomahawk.fire" + (f".{i}" if i else "")] = hatch_clip(
-            f"move_tlamHatch{i}", side * TLAM_HATCH_OPEN, 0.35, 3.0, 3.6)
+    for weapon, order in (("tomahawk", TLAM_ORDER), ("asroc", ASROC_ORDER)):
+        for i, mod in enumerate(order):
+            anims[f"animation.{weapon}.fire" + (f".{i}" if i else "")] = hatch_clip(
+                f"move_tlamHatch{mod}", tlam_modules()[mod][3] * TLAM_HATCH_OPEN, 0.35, 3.0, 3.6)
     # CPS: launch position i is missile i (three per tube): the tube's hatch opens for the shot
     for i, _, w in cps_tubes():
         for k in range(3):

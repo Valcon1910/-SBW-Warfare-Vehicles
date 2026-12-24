@@ -17,6 +17,7 @@ MISSILES = {
     "rim_174_sm6": ((240, 240, 236), (120, 120, 116), (200, 40, 36), True, 13, True),
     "bgm_109_tomahawk": ((96, 102, 108), (70, 74, 78), (230, 200, 60), True, 13, True),
     "cps_missile": ((44, 46, 50), (24, 24, 26), (210, 210, 205), False, 14, True),
+    "rum_139_asroc": ((222, 224, 221), (150, 154, 157), (206, 172, 52), True, 13, True),
     "mk48_torpedo": ((88, 92, 96), (36, 38, 40), None, True, 12, True),
 }
 
@@ -40,6 +41,10 @@ RECIPES = [
     # hypersonic strike: two Tomahawks joined (like SBW's extra large AG), and split back
     ("cps_missile", "cps_missile", [W + "bgm_109_tomahawk", W + "bgm_109_tomahawk"], None, 1),
     ("bgm_109_tomahawk_from_cps_missile", "bgm_109_tomahawk", [W + "cps_missile"], None, 2),
+    # anti-submarine rocket (Zumwalt): a small torpedo (seeker, explosives) on a big booster
+    ("rum_139_asroc", "rum_139_asroc", ["fbf", "ece", "fef"],
+     {"b": S + "seeker", "c": S + "high_energy_explosives", "e": S + "missile_engine",
+      "f": "#forge:ingots/steel"}, 1),
     # heavyweight torpedo (Virginia): seeker and warhead in a steel body, the motor at the tail
     ("mk48_torpedo", "mk48_torpedo", ["fbf", "cdc", "fef"],
      {"b": S + "seeker", "c": S + "high_energy_explosives", "d": "minecraft:tnt",

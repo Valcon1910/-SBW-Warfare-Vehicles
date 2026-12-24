@@ -290,7 +290,7 @@ public abstract class GuidedMissileEntity extends MissileProjectile implements B
         return model;
     }
 
-    private void show(String name, boolean visible) {
+    protected void show(String name, boolean visible) {
         BoneState bone = model.getBone(name);
         if (bone != null) bone.visible = visible;
     }

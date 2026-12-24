@@ -95,6 +95,38 @@ public final class WeaponFx {
         }
     }
 
+    /**
+     * Foam of a ship under way: the bow wave peeling off both sides and the churned water it leaves
+     * astern. ``bow`` / ``stern``: distance (blocks) from the origin; ``half``: half its beam.
+     */
+    public static void shipWake(Entity ship, double surface, double bow, double stern, double half) {
+        double dx = ship.getX() - ship.xo, dz = ship.getZ() - ship.zo, v = Math.hypot(dx, dz);
+        if (v < 0.03) return;
+        double yaw = Math.toRadians(ship.getYRot()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        boolean ahead = dx * fx + dz * fz > 0;
+        float k = (float) Math.min(1, v / 0.6);
+        double lead = ahead ? bow : -stern, trail = ahead ? -stern : bow, way = ahead ? -1 : 1;
+        for (int side = -1; side <= 1; side += 2) {
+            if (Fx.RANDOM.nextFloat() > 0.35f + 0.65f * k) continue;
+            double back = Fx.RANDOM.nextDouble(), along = lead + way * back * bow * 0.5, out = side * (0.6 + half * Math.min(1, back * 1.2));
+            double push = side * (0.05 + 0.10 * k);
+            Fx.puff(Look.SURGE, 0.35f + 0.4f * k, ship.getX() + fx * along + fz * out, surface, ship.getZ() + fz * along - fx * out,
+                    fz * push, 0.015 * k, -fx * push);
+        }
+        for (int i = 0; i < 1 + Math.round(2 * k); i++) {
+            double out = Fx.gauss(half * 0.45), along = trail + way * Fx.RANDOM.nextDouble() * 3;
+            Fx.puff(Look.SURGE, 0.45f + 0.5f * k, ship.getX() + fx * along + fz * out, surface, ship.getZ() + fz * along - fx * out,
+                    Fx.gauss(0.02), 0.01, Fx.gauss(0.02));
+        }
+    }
+
+    /** The airframe of a VL-ASROC springs open and lets go of its torpedo. */
+    public static void airframeOpens(Entity e) {
+        Vec3 p = e.position();
+        for (int i = 0; i < 6; i++) Fx.puff(Look.THIN, 1.4f, p, Fx.gauss(0.10), Fx.gauss(0.06), Fx.gauss(0.10));
+        for (int i = 0; i < 4; i++) Fx.puff(Look.SPARK, 1f, p, Fx.gauss(0.2), Fx.gauss(0.1), Fx.gauss(0.2));
+    }
+
     /** A swimming torpedo: a thin line of bubbles from its propulsor; a splash if it falls in. */
     public static void torpedoWake(Entity e) {
         Vec3 to = e.position(), from = before(e), dir = course(e);

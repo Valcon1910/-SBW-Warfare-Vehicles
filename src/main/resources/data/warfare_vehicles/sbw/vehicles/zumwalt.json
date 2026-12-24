@@ -34,7 +34,7 @@
   ],
   "Seats": [
     {
-      "__comment": "Driver - helm; fires the PVLS (ESSM, SM-6, Tomahawk) and the CPS",
+      "__comment": "Driver - helm; fires the PVLS (ESSM, SM-6, Tomahawk, VL-ASROC) and the CPS",
       "Transform": "Vehicle",
       "Position": [1.0, 7.2, -3.333],
       "CameraPos": {
@@ -52,6 +52,7 @@
         "Essm",
         "Sm6",
         "Tomahawk",
+        "Asroc",
         "Cps"
       ],
       "DismountInfo": {
@@ -343,6 +344,58 @@
           [0.0, 6.067, 33.017],
           [-1.3, 6.067, 33.017],
           [-2.6, 6.067, 33.017],
+          [-2.6, 6.067, 31.717],
+          [-1.3, 6.067, 31.717],
+          [0.0, 6.067, 31.717],
+          [1.3, 6.067, 31.717],
+          [2.6, 6.067, 31.717]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          [0, 1, 0]
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24
+    },
+    "Asroc": {
+      "AmmoType": "warfare_vehicles:rum_139_asroc",
+      "Icon": "warfare_vehicles:textures/gui/weapon/asroc.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 5,
+      "EmptyReloadTime": 800,
+      "Projectile": "warfare_vehicles:vl_asroc_missile",
+      "Name": "weapon.warfare_vehicles.rum_139_asroc",
+      "Damage": 300,
+      "ExplosionDamage": 1100,
+      "ExplosionRadius": 6,
+      "Velocity": 0.3,
+      "RPM": 300,
+      "ProjectileLife": 900,
+      "DefaultZoom": 1.4,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 400,
+        "SeekAngle": 30,
+        "SeekTime": 30,
+        "OnlyLockEntity": true,
+        "MinTargetSize": 0.9
+      },
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [0.0, 17.2, 2.0],
+        "Positions": [
           [2.6, 6.067, 31.717],
           [1.3, 6.067, 31.717],
           [0.0, 6.067, 31.717],
@@ -364,7 +417,7 @@
         "Locked": "superbwarfare:javelin_locked"
       },
       "Crosshair": "@Empty",
-      "CrosshairColor": "0x00AAFF",
+      "CrosshairColor": "0x5FE3D0",
       "SoundRadius": 24
     },
     "Cps": {

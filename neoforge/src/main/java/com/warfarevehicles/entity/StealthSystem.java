@@ -13,8 +13,8 @@ import java.util.UUID;
 
 /**
  * The cloak of a {@link Stealthy} vehicle (RAH-66, Zumwalt). It works by itself while the vehicle
- * is crewed: {@value #AFTER_FIRING} ticks after the last shot, or {@value #AFTER_DAMAGE} after the
- * last hit, the vehicle vanishes from sight, radar and seekers. Badly damaged, the cloak glitches:
+ * is crewed: {@value #AFTER_DAMAGE} ticks after the last hit, or {@value #AFTER_FIRING} after the last
+ * shot of the RAH-66 (the Zumwalt fires without losing its cloak), the vehicle vanishes from sight, radar and seekers. Badly damaged, the cloak glitches:
  * for a moment, more and more often, the vehicle flickers into view and onto radars.
  *
  * <p>Uncloaked, the airframe's shape still fools seekers: they only find it from close by and keep
@@ -106,7 +106,7 @@ public final class StealthSystem {
 
     // ── Events ──────────────────────────────────────────────────────────────
 
-    /** It fired: the cloak drops at once. */
+    /** It gave itself away by firing: the cloak drops at once. */
     void fired() {
         if (vehicle.level().isClientSide()) return;
         wait = Math.max(wait, AFTER_FIRING);

@@ -2,7 +2,9 @@ package com.warfarevehicles.client.hud;
 
 import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.warfarevehicles.entity.Sonar;
 import com.warfarevehicles.entity.Stealthy;
+import com.warfarevehicles.entity.VirginiaEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
@@ -79,13 +81,17 @@ public class ZumwaltRadarHudOverlay {
                 mc.player.getBoundingBox().inflate(RADAR_RANGE),
                 e -> e instanceof VehicleEntity ve
                         && DETECTED.contains(ve.getVehicleType())
-                        && !Stealthy.hidden(e)
+                        && (!Stealthy.hidden(e) || e instanceof VirginiaEntity)
                         && e != vehicle && !passengers.contains(e)));
 
         for (Entity entity : entities) {
             double dx = entity.getX() - px;
             double dz = entity.getZ() - pz;
             if (dx * dx + dz * dz > RADAR_RANGE * RADAR_RANGE) continue;
+
+            // a submerged submarine is only there by the hull sonar
+            boolean sonar = Stealthy.hidden(entity);
+            if (sonar && !Sonar.hears(ship, entity)) continue;
 
             float radarX = (float) -(dx * cos + dz * sin);     // + = to the right of the heading
             float radarZ = (float) (-dx * sin + dz * cos);
@@ -113,6 +119,7 @@ public class ZumwaltRadarHudOverlay {
                 offY *= maxDist / dist;
             }
             float fade = 1f - (float) age / BLIP_FADE_MS;
+            if (sonar) RadarGfx.glow(graphics, cx + offX, cy + offY, 8f, RadarScope.col(0x5FE3D0, 0xC0, fade * a));
             RadarScope.contact(graphics, ((VehicleEntity) entity).getVehicleType(), cx + offX, cy + offY, fade * a);
         }
 

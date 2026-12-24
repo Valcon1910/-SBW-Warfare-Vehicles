@@ -27,6 +27,8 @@ public class ModItems {
             ITEMS.register("bgm_109_tomahawk", () -> new MissileItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CPS_MISSILE =
             ITEMS.register("cps_missile", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> RUM_139_ASROC =
+            ITEMS.register("rum_139_asroc", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     // Virginia torpedo ammunition
     public static final RegistryObject<Item> MK48_TORPEDO =
             ITEMS.register("mk48_torpedo", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));

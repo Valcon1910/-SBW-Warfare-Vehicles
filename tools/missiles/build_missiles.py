@@ -375,14 +375,31 @@ def cps():
 
 
 def asroc():
+    """Booster (thrust-vectored nozzle, folding fins; dropped at burn-out) and the two-piece airframe
+    clamped round the Mk 54, with its frangible nose cap."""
     m = Missile(4.9, SHIP, WHITE)
-    m.band(0, .1, NOZZLE), m.band(2.05, 2.2, DGREY), m.band(4.2, 4.9, GREY), m.band(.7, .78, BROWN), m.band(3.7, 3.78, YELLOW)
-    m.seam(.1, .6, 1.4, 2.05, 2.2, 3.1, 4.2), m.bolts(2.07), m.bolts(2.18), m.line(.0, 2.2, 4.9), m.line(.5, 2.2, 4.9)
-    m.stencil(2.4, 2.9, .34, BLACK), m.stencil(1.0, 1.35, .75, BLACK, 2), m.text(2.4, .02, "RUM-139", BLACK), m.text(2.4, .44, "RUM-139", BLACK)
-    m.hatch(3.2, 3.5, .4), m.hatch(1.5, 1.9, .15), m.bands(2.32, 4.05, 3, LGREY, .04), m.bolts(4.22), m.bolts(.62)
-    m.lathe([(0, .12), (.05, .179), (2.2, .179)], close=(True, False))
-    m.lathe([(2.2, .179), (4.2, .179)] + dome(4.2, 4.9, .179, 4), close=(False, True))
-    m.cross("tail", LGREY, (.08, .48), (.08, .32), .17, .42, .04, phase=45)
+    j, r = 2.12, .179                                       # booster joint, body radius
+    m.band(0, .14, NOZZLE), m.band(.14, .52, LGREY), m.band(.66, .74, BROWN), m.band(j - .10, j, DGREY)
+    m.band(j, j + .16, STEEL), m.band(3.72, 3.80, YELLOW), m.band(4.22, 4.9, GREY), m.band(4.18, 4.22, BLACK)
+    m.seam(.14, .52, 1.32, j, j + .16, 3.02, 4.2)
+    for z in (.17, .49, j - .05, j + .04, j + .12, 4.24):
+        m.bolts(z, 4)
+    m.line(.0, j + .16, 4.18, .55), m.line(.5, j + .16, 4.18, .55)              # the airframe splits here
+    for z in (2.52, 3.34, 3.98):                                                 # clamp bands and their latches
+        m.band(z, z + .05, STEEL), m.seam(z - .02, z + .06, k=.8)
+        m.band(z - .02, z + .07, DGREY, .97, 1.0), m.band(z - .02, z + .07, DGREY, 0, .03), m.band(z - .02, z + .07, DGREY, .47, .53)
+    m.text(2.62, .06, "RUM-139", BLACK), m.text(2.62, .40, "RUM-139", BLACK), m.text(3.12, .72, "MK 54", BLACK)
+    m.stencil(.85, 1.25, .30, BLACK, 2), m.stencil(1.45, 1.9, .78, RED, 3), m.stencil(3.45, 3.68, .22, BLACK, 5)
+    m.hatch(1.45, 1.85, .10), m.hatch(3.08, 3.28, .30), m.hatch(3.45, 3.68, .60), m.hatch(.85, 1.2, .55)
+    for v in (.12, .37, .62, .87):                                               # scored lines the nose cap breaks on
+        m.line(v, 4.26, 4.86, .72)
+    m.lathe([(0, .150), (.09, .105), (.14, r), (j - .10, r), (j, r * .97)], "booster")
+    m.cross("tail", LGREY, (.16, .50), (.16, .36), .17, .40, .035, phase=45, bone="booster")
+    for a in (0, 180):
+        m.fin("conduit", DGREY, (.55, 1.98), (.62, 1.90), .175, .212, a, .07, bone="booster")          # cable tunnels
+    m.lathe([(j, r * .97), (j + .16, r), (4.2, r), (4.24, r * .985)] + dome(4.24, 4.9, r * .985, 5))
+    for a in (0, 180):
+        m.fin("lug", STEEL, (2.42, 2.62), (2.45, 2.59), .175, .215, a, .06), m.fin("lug", STEEL, (3.88, 4.08), (3.91, 4.05), .175, .215, a, .06)
     m.flare(0, 3.0, .8)
     return m
 
@@ -419,7 +436,29 @@ def mk48():
 
 
 def mk54():
-    return torpedo("MK 54", 2.71, .162, GREY, .20, DGREY, [(2.02, .06, YELLOW)])
+    m = torpedo("MK 54", 2.71, .162, GREY, .20, DGREY, [(2.02, .06, YELLOW), (1.52, .04, BROWN), (.62, .05, ORANGE)])
+    # the parachute it comes down on, trailing behind the tail: "chute", hidden once it is in the water
+    mesh, k, n = m.mesh("chute"), m.k, 8
+    rings = [(-2.15, .78), (-2.62, .70), (-2.95, .40), (-3.05, .10)]
+    for i in range(n):
+        x, y = m.cell("gore0" if i % 2 else "gore1", ORANGE if i % 2 else WHITE, 1.0)
+        uv = [(x + 2, WRAP + y + 2), (x + 13, WRAP + y + 2), (x + 13, WRAP + y + 13), (x + 2, WRAP + y + 13)]
+        a0, a1 = (2 * math.pi * (i + d) / n for d in (0, 1))
+        mid = (a0 + a1) / 2
+        at = lambda ring, a: [ring[1] * k * math.cos(a), ring[1] * k * math.sin(a), m.z(ring[0])]
+        for lo, hi in zip(rings, rings[1:]):
+            for s in (1, -1):
+                m.quad(mesh, [at(lo, a0), at(lo, a1), at(hi, a1), at(hi, a0)], uv, [s * math.cos(mid), s * math.sin(mid), -s * .5])
+        x, y = m.cell("cord", LGREY, 1.0)
+        uv = [(x + 2, WRAP + y + 2), (x + 13, WRAP + y + 2), (x + 13, WRAP + y + 13), (x + 2, WRAP + y + 13)]
+        if i % 2 == 0:                                       # shroud lines
+            w = .012
+            t = [-w * k * math.sin(a0), w * k * math.cos(a0)]
+            p, q = at((.02, .05), a0), at(rings[0], a0)
+            pts = [[p[0] - t[0], p[1] - t[1], p[2]], [p[0] + t[0], p[1] + t[1], p[2]], [q[0] + t[0], q[1] + t[1], q[2]], [q[0] - t[0], q[1] - t[1], q[2]]]
+            for s in (1, -1):
+                m.quad(mesh, pts, uv, [s * math.cos(a0), s * math.sin(a0), s * .3])
+    return m
 
 
 def hellfire():

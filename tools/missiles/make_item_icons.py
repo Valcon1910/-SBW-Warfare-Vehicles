@@ -123,6 +123,11 @@ SPECS = {
     "cps_missile": dict(role="AG", size="E", lines=(8, 14, 21, 28), tail=2, nose=39, radius=lambda t: 3.0 if t < 22 else 3.0 * (39 - t) / 17 + 0.4,
                         body=segs((20, WHITE), (22, (40, 42, 46)), (40, (64, 66, 72))), fin_col=(180, 182, 184),
                         fins=[(2, 6, lambda t: 4.8 - (t - 2) * 0.3, "fin")]),
+    # VL-ASROC: white booster with small fins, dark interstage, yellow-banded torpedo section, grey nose cap
+    "rum_139_asroc": dict(role="AS", size="L", lines=(9, 17, 24, 32), tail=3, nose=39,
+                          radius=lambda t: 2.3 if t < 33 else 2.3 * math.sqrt(max(0.0, (39 - t) / 6)) + 0.3,
+                          body=segs((16, WHITE), (18, (74, 77, 81)), (28, WHITE), (30, (206, 172, 52)), (32, WHITE), (40, (150, 154, 157))),
+                          fin_col=(184, 187, 188), fins=[(3, 7, lambda t: 4.4 - (t - 3) * 0.3, "fin")]),
     # Mk 48: fat dark-grey cylinder, blunt black seeker nose, small fins inside the pump-jet shroud
     "mk48_torpedo": dict(role="AS", size="H", lines=(10, 18, 28), tail=4, nose=37,
                          radius=lambda t: (1.6 + (t - 4) * 0.4 if t < 7 else 2.8) if t < 34 else math.sqrt(max(0.0, 2.8 ** 2 - (t - 34) ** 2 * 0.9)) + 0.5,

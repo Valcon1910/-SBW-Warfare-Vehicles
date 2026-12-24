@@ -3,6 +3,7 @@ package com.warfarevehicles.mixin;
 import com.atsuishio.superbwarfare.tools.SeekTool;
 import com.warfarevehicles.entity.Stealthy;
 import com.warfarevehicles.entity.VirginiaEntity;
+import com.warfarevehicles.entity.ZumwaltEntity;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,9 +26,13 @@ public abstract class SeekToolStealthMixin {
     @Inject(method = "evaluate$lambda$2", at = @At("HEAD"), cancellable = true)
     private static void warfare_vehicles$hideStealthed(SeekTool.Builder builder, Entity e,
                                                        CallbackInfoReturnable<Boolean> cir) {
+        Entity seeker = ((SeekToolStealthMixin) (Object) builder).entity;
+        if (seeker != null && seeker.getRootVehicle() instanceof ZumwaltEntity ship && ship.aimsAsroc(seeker)) {
+            if (!ship.asrocSeeks(e)) cir.setReturnValue(false);
+            return;
+        }
         if (!Stealthy.hidden(e) && !Stealthy.slipsLock(e)) return;
         // a submarine's own crew find another one by sonar
-        Entity seeker = ((SeekToolStealthMixin) (Object) builder).entity;
         if (e instanceof VirginiaEntity && seeker != null && seeker.getRootVehicle() instanceof VirginiaEntity) return;
         cir.setReturnValue(false);
     }

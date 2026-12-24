@@ -839,13 +839,19 @@ public abstract class WarshipEntity extends VehicleEntity {
 
     /** Distance from a point to the nearest of the ship's hull boxes (0 inside one). */
     public double distanceToHull(Vec3 p) {
-        Vector3d point = new Vector3d(p.x, p.y, p.z);
+        // not SBW's getClosestPointOBB: it leaves the positive side of every axis unbounded
+        Vector3d[] axes = {new Vector3d(), new Vector3d(), new Vector3d()};
         double best = Double.MAX_VALUE;
         for (OBB obb : this.getOBBs()) {
-            Vector3d near = OBB.Companion.getClosestPointOBB(new Vector3d(point), obb);
-            best = Math.min(best, near.distance(point));
+            obb.getAxesInto(axes);
+            Vector3d ext = obb.extents();
+            Vector3d to = new Vector3d(p.x, p.y, p.z).sub(obb.center);
+            double x = Math.max(0, Math.abs(to.dot(axes[0])) - ext.x);
+            double y = Math.max(0, Math.abs(to.dot(axes[1])) - ext.y);
+            double z = Math.max(0, Math.abs(to.dot(axes[2])) - ext.z);
+            best = Math.min(best, x * x + y * y + z * z);
         }
-        return best;
+        return Math.sqrt(best);
     }
 
     /**

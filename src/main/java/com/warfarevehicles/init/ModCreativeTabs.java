@@ -35,6 +35,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.RIM_174_SM6.get());
                         output.accept(ModItems.BGM_109_TOMAHAWK.get());
                         output.accept(ModItems.CPS_MISSILE.get());
+                        output.accept(ModItems.RUM_139_ASROC.get());
                         output.accept(ModItems.MK48_TORPEDO.get());
                     })
                     .build());

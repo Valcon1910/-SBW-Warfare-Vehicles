@@ -28,7 +28,7 @@ public final class ZumwaltAimOverlay {
     private static final ResourceLocation SEEK =
             ResourceLocation.fromNamespaceAndPath("superbwarfare", "textures/overlay/vehicle/crosshair/common_seek_missile.png");
     private static final Set<String> MISSILES = Set.of(ZumwaltEntity.WEAPON_ESSM, ZumwaltEntity.WEAPON_SM6,
-            ZumwaltEntity.WEAPON_TOMAHAWK, ZumwaltEntity.WEAPON_CPS);
+            ZumwaltEntity.WEAPON_TOMAHAWK, ZumwaltEntity.WEAPON_ASROC, ZumwaltEntity.WEAPON_CPS);
     private static final int SIZE = 72;           // seeker circle texture drawn at this size
     private static final int BRACKET = 22, ARM = 6;
     private static final int COLOR = 0xFFFFFFFF, LOCK_COLOR = 0xFFFF5555;
@@ -60,20 +60,21 @@ public final class ZumwaltAimOverlay {
         int label = zoomed && ZumwaltEntity.WEAPON_ESSM.equals(weapon) ? drawSimple(graphics, cx, cy, color) : switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> drawSm6(graphics, cx, cy, locked ? LOCK_COLOR : SM6_COLOR);
             case ZumwaltEntity.WEAPON_TOMAHAWK -> drawTomahawk(graphics, cx, cy, locked ? LOCK_COLOR : TOMAHAWK_COLOR);
-            case VirginiaEntity.WEAPON_TORPEDO -> drawTorpedo(graphics, cx, cy, locked ? LOCK_COLOR : TORPEDO_COLOR);
+            case VirginiaEntity.WEAPON_TORPEDO, ZumwaltEntity.WEAPON_ASROC -> drawTorpedo(graphics, cx, cy, locked ? LOCK_COLOR : TORPEDO_COLOR);
             case ZumwaltEntity.WEAPON_CPS -> drawCps(graphics, cx, cy, locked ? LOCK_COLOR : CPS_COLOR);
             default -> drawEssm(graphics, cx, cy, color);
         };
         color = locked ? LOCK_COLOR : switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> SM6_COLOR;
             case ZumwaltEntity.WEAPON_TOMAHAWK -> TOMAHAWK_COLOR;
-            case VirginiaEntity.WEAPON_TORPEDO -> TORPEDO_COLOR;
+            case VirginiaEntity.WEAPON_TORPEDO, ZumwaltEntity.WEAPON_ASROC -> TORPEDO_COLOR;
             case ZumwaltEntity.WEAPON_CPS -> CPS_COLOR;
             default -> COLOR;
         };
         String name = switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> "SM-6  AAW";
             case ZumwaltEntity.WEAPON_TOMAHAWK -> "TLAM  STRIKE";
+            case ZumwaltEntity.WEAPON_ASROC -> "VL-ASROC  ASW";
             case VirginiaEntity.WEAPON_TORPEDO -> "MK 48  ADCAP";
             case ZumwaltEntity.WEAPON_CPS -> "CPS  HYPERSONIC";
             default -> "ESSM  SAM";

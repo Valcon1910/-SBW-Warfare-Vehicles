@@ -90,6 +90,9 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     public static final String WEAPON_SM6 = "Sm6";
     public static final String WEAPON_TOMAHAWK = "Tomahawk";
     public static final String WEAPON_CPS = "Cps";
+    public static final String WEAPON_ASROC = "Asroc";
+    /** The heavy PVLS modules, and how many of them (the aft row) take an anti-submarine missile. */
+    public static final int HEAVY_PODS = 10, ASROC_PODS = 5;
 
     // ── Gun mounts ──────────────────────────────────────────────────────────
     // Ags2 traverses ±110°: further round, its barrel would swing into the deckhouse front.
@@ -273,13 +276,10 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     public void tick() {
         super.tick();
         stealth.tick();
-    }
-
-    /** Any shot drops the cloak. */
-    @Override
-    public void afterShoot(@Nullable com.atsuishio.superbwarfare.data.gun.GunData gunData, Vec3 shootVec) {
-        super.afterShoot(gunData, shootVec);
-        stealth.fired();
+        // the cloak hides the ship, not the foam it makes
+        if (this.level().isClientSide() && this.isInWater() && !this.isWreck()) {
+            com.warfarevehicles.client.fx.WeaponFx.shipWake(this, this.getY() + 0.35, HALF_LENGTH - 3, HALF_LENGTH - 2, 6.5);
+        }
     }
 
     @Override
@@ -318,6 +318,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
 
     @Override
     protected void serverTick() {
+        if (this.tickCount % 5 == 0) shareHeavyPods();
         if (--scanTick <= 0) {
             scanTick = SCAN_INTERVAL;
             scanAndIntercept();
@@ -409,7 +410,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     private Vec3 driverAim;
 
     private static boolean isPvlsMissile(@Nullable String w) {
-        return WEAPON_ESSM.equals(w) || WEAPON_SM6.equals(w) || WEAPON_TOMAHAWK.equals(w) || WEAPON_CPS.equals(w);
+        return WEAPON_ESSM.equals(w) || WEAPON_SM6.equals(w) || WEAPON_TOMAHAWK.equals(w) || WEAPON_ASROC.equals(w) || WEAPON_CPS.equals(w);
     }
 
     /** The driver's crosshair point: sent by their client every tick, and kept on that client too. */
@@ -432,7 +433,8 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     private Vec3 aimIfNone(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid,
                            @Nullable Vec3 targetPos) {
         if (living == null || uuid != null) return targetPos;
-        if (!(WEAPON_ESSM.equals(weaponName) || WEAPON_TOMAHAWK.equals(weaponName) || WEAPON_CPS.equals(weaponName))) {
+        if (!(WEAPON_ESSM.equals(weaponName) || WEAPON_TOMAHAWK.equals(weaponName) || WEAPON_ASROC.equals(weaponName)
+                || WEAPON_CPS.equals(weaponName))) {
             return targetPos;
         }
         if (driverAim != null && this.getSeatIndex(living) == SEAT_DRIVER) return driverAim;
@@ -441,6 +443,39 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
         Vec3 end = eye.add(living.getViewVector(1f).scale(1024));
         HitResult hit = this.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, living));
         return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+    }
+
+    /** ``crew`` has the anti-submarine missile selected. */
+    public boolean aimsAsroc(Entity crew) {
+        return WEAPON_ASROC.equals(this.getGunName(this.getSeatIndex(crew)));
+    }
+
+    /** The VL-ASROC locks on to things afloat, and to a submerged submarine the ship's sonar hears. */
+    public boolean asrocSeeks(Entity e) {
+        if (!(e instanceof WarshipEntity) && !(e instanceof VehicleEntity v
+                && v.getVehicleType() == com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType.BOAT)) return false;
+        if (e instanceof VirginiaEntity sub && sub.isHidden()) return Sonar.hears(this, sub);
+        return !Stealthy.hidden(e) && !Stealthy.slipsLock(e);
+    }
+
+    /**
+     * The Tomahawks and VL-ASROCs share the ten heavy modules: each anti-submarine missile loaded,
+     * or aboard and about to be, keeps one of the aft five for itself and Tomahawks get the rest.
+     * With none aboard Tomahawks fill all ten. Tomahawks in the way go back into the ship's hold.
+     */
+    private void shareHeavyPods() {
+        GunData asroc = this.getGunData(WEAPON_ASROC), tomahawk = this.getGunData(WEAPON_TOMAHAWK);
+        if (asroc == null || tomahawk == null) return;
+        int loaded = asroc.ammo.get();
+        int kept = Math.min(ASROC_PODS, loaded > 0 ? loaded : asroc.countBackupAmmo(this));
+        int free = HEAVY_PODS - kept, extra = tomahawk.ammo.get() - free;
+        if (extra <= 0 && tomahawk.get(GunProp.MAGAZINE) == free) return;
+        this.modifyGunData(WEAPON_TOMAHAWK, gun -> {
+            gun.propertyOverrideString.set("{\"Magazine\":" + free + "}");
+            if (extra <= 0) return;
+            gun.ammo.set(free);
+            if (!gun.hasInfiniteBackupAmmo(this)) gun.selectedAmmoConsumer(gun.get(GunProp.AMMO_CONSUMER)).withdraw(this, extra);
+        });
     }
 
     // ── Stern door ──────────────────────────────────────────────────────────
@@ -1124,7 +1159,6 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
             if (!canIntercept(threat)) continue;
             if (!launchEssm(threat)) break;
             interceptedMissiles.add(threat.getUUID());
-            stealth.fired();
         }
         if (level instanceof ServerLevel serverLevel) {
             interceptedMissiles.removeIf(uuid -> {

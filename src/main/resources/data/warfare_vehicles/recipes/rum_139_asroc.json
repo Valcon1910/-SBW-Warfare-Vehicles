@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "b": {
+      "item": "superbwarfare:seeker"
+    },
+    "c": {
+      "item": "superbwarfare:high_energy_explosives"
+    },
+    "e": {
+      "item": "superbwarfare:missile_engine"
+    },
+    "f": {
+      "tag": "forge:ingots/steel"
+    }
+  },
+  "pattern": [
+    "fbf",
+    "ece",
+    "fef"
+  ],
+  "result": {
+    "item": "warfare_vehicles:rum_139_asroc",
+    "count": 1
+  },
+  "show_notification": true
+}

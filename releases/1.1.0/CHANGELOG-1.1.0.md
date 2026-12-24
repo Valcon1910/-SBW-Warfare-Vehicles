@@ -31,13 +31,22 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - New ammunition: the Mk 48 ADCAP torpedo, crafted from a seeker, high-energy explosives, TNT, a missile engine and steel ingots.
 
 ### Automatic cloak (RAH-66 and Zumwalt)
-- Replaces Stealth Mode. While it has a crew, the vehicle cloaks by itself once it hasn't fired for 10 s, or 29 s after it was last hit. It fades out block by block and becomes invisible, crew included.
+- Replaces Stealth Mode. While it has a crew, the vehicle cloaks by itself: 29 s after it was last hit and, for the RAH-66, once it hasn't fired for 10 s. It fades out block by block and becomes invisible, crew included.
 - Up close, a faint shimmer that bends and blurs whatever is behind it gives it away. Further off there is nothing to see.
 - Cloaked, it doesn't show on radar, can't be locked on, and missiles chasing it lose it. SBW's name and health bar under the crosshair are hidden too.
-- Firing drops the cloak at once. The Zumwalt's automatic ESSM defence counts as firing. The RAH-66's cannon first swings out of its fairing, so it starts firing about a second after the trigger is pulled.
+- A hit drops the cloak at once. So does firing on the RAH-66, whose cannon first swings out of its fairing, so it starts firing about a second after the trigger is pulled.
+- The Zumwalt can fire everything, automatic missile defence included, without losing its cloak. Its wake still shows while it moves.
 - Below 40% health the cloak fails: the vehicle flickers into view and flashes up on enemy radars for a moment, more and more often the worse the damage.
 - Even uncloaked, its shape fools seekers: they lock on from only half the usual distance and keep losing it, and about half of the missiles homing on it fly off to one side.
 - The flare key now switches the cloak off and back on. The line under the crosshair shows CLOAKED, the seconds until it cloaks, CLOAK FAILING or CLOAK OFF.
+
+### Zumwalt anti-submarine missiles
+- New weapon for the helm: the RUM-139 VL-ASROC. It launches from its cell on a booster, arcs over to the target and drops a Mk 54 torpedo on a parachute. The torpedo sheds the parachute in the water, circles down in search of the submarine and homes in on it.
+- Hold the seek key to lock on to a ship, a boat or a submarine the sonar can hear. Unlocked, it goes to the point under the crosshair and the torpedo searches from there.
+- The Zumwalt now hears submarines under water and shows them as a teal glow on its radar. A still one is heard within about 70 blocks, a fast one much further off, and the ship hears less the faster it moves.
+- VL-ASROC and Tomahawks share the ten heavy launch cells. Each VL-ASROC on board takes one, up to five; Tomahawks fill the rest, or all ten if there are none. Tomahawks that no longer fit go back into the ship's storage.
+- New ammunition: the RUM-139 VL-ASROC, crafted from a seeker, high-energy explosives, missile engines and steel ingots.
+- The Zumwalt now throws up a bow wave and leaves a foaming wake.
 
 ### RAH-66 cockpit
 - New window layout after the real prototypes: a flat windscreen with a small quarter light on each side, slanting pillars, a braced pilot's window and a square one for the gunner. The frames are olive like the hull and no longer stick out past the windows.
@@ -58,6 +67,8 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - ESSM and SM-6 lead their target, burn their motor out and coast, and burst beside aircraft and missiles.
   - Mk 48 torpedoes search at the end of their run, come around again after a miss, and sink when the fuel runs out. They hit much harder: a salvo of four is meant to sink a destroyer.
   - The RAH-66 fires its own Hellfires and Stingers.
+- Torpedoes steer clear of the sea bottom instead of running into it.
+- Fixed missiles and torpedoes going off too early above or beside a ship, sometimes dozens of blocks away.
 - New smoke trails, launch clouds and motor flames. Explosions differ on the ground, on a hull, in the air, on the water and under water, and distant ones are heard late.
 - Blast damage to ships is measured from the hull instead of from the middle of the ship.
 
