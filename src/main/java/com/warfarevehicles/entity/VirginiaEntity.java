@@ -323,6 +323,14 @@ public class VirginiaEntity extends WarshipEntity {
         Vec3 cam = at.add(0, ORBIT_HEIGHT, 0).subtract(player.getViewVector(partialTicks).scale(ORBIT_DISTANCE));
         double depth = getDepth();
         if (depth > CAMERA_UNDER_DEPTH) cam = new Vec3(cam.x, Math.min(cam.y, at.y + depth - 1.0), cam.z);
+        // short of the sea bottom or a cliff, rather than inside it
+        Vec3 pivot = at.add(0, Math.min(ORBIT_HEIGHT, Math.max(2.0, depth - 1.0)), 0), out = cam.subtract(pivot);
+        var hit = this.level().clip(new net.minecraft.world.level.ClipContext(pivot, cam,
+                net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            double d = hit.getLocation().distanceTo(pivot);
+            cam = pivot.add(out.normalize().scale(Math.max(d - 1.0, d * 0.5)));
+        }
         return cam;
     }
 

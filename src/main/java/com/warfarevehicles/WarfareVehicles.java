@@ -70,6 +70,7 @@ public class WarfareVehicles {
         public static void registerOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("radar", RadarHudOverlay.RADAR);
             event.registerAboveAll("zumwalt_radar", ZumwaltRadarHudOverlay.RADAR);
+            event.registerAboveAll("virginia_helm", com.warfarevehicles.client.hud.VirginiaHelmOverlay.HELM);
             event.registerAboveAll("zumwalt_aim", com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
             event.registerAboveAll("yamato_aa", com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
             event.registerAboveAll("virginia_depth", com.warfarevehicles.client.hud.VirginiaDepthOverlay.DEPTH);

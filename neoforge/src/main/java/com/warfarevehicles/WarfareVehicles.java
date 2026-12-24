@@ -67,6 +67,7 @@ public class WarfareVehicles {
         public static void registerOverlays(RegisterGuiLayersEvent event) {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "radar"), RadarHudOverlay.RADAR);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_radar"), ZumwaltRadarHudOverlay.RADAR);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_helm"), com.warfarevehicles.client.hud.VirginiaHelmOverlay.HELM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_aim"), com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "yamato_aa"), com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_depth"), com.warfarevehicles.client.hud.VirginiaDepthOverlay.DEPTH);

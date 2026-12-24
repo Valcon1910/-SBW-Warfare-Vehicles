@@ -18,9 +18,14 @@ public final class Sonar {
     private Sonar() {
     }
 
+    /** Distance (blocks) at which something lying still and silent hears ``source``. */
+    public static double loudness(Entity source) {
+        return QUIET_RANGE + NOISE_RANGE * Math.min(1, moved(source) / 0.8);
+    }
+
     /** Distance (blocks) at which ``listener`` hears ``source``. */
     public static double range(Entity listener, Entity source) {
-        return (QUIET_RANGE + NOISE_RANGE * Math.min(1, moved(source) / 0.8)) * (1 - SELF_NOISE * Math.min(1, moved(listener) / 0.65));
+        return loudness(source) * (1 - SELF_NOISE * Math.min(1, moved(listener) / 0.65));
     }
 
     public static boolean hears(Entity listener, Entity source) {
@@ -28,7 +33,7 @@ public final class Sonar {
     }
 
     /** Blocks moved over the last tick. */
-    private static double moved(Entity e) {
+    public static double moved(Entity e) {
         return new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo).length();
     }
 }

@@ -80,6 +80,18 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Tomahawks can't be launched from deeper than 45 m on the gauge.
 - New passive sonar scope (top left) and a torpedo sight.
 
+### Virginia: view and displays
+- The sea looks like the sea. In place of the flat blue, colours fade with distance and get darker the deeper the boat goes, sunlight comes down in shafts and ripples over the hull and the sea bottom, the surface shimmers overhead, and specks drift past. It is darker at night, but the boat and the bottom nearby stay visible.
+- Water runs off the lens when the camera breaks the surface, and the blue tint over the crew's eyes is gone.
+- Zoomed in, the crew look through the round frame of the photonics mast on the sail.
+- The camera stops at the sea bottom and cliffs instead of going inside them.
+- New displays in one style:
+  - a compass tape with the bow, the boat's heading and speed, and everything the sonar hears;
+  - a smaller depth display that shows a slice of the sea around the boat, with periscope depth, the launch limit for Tomahawks, the depth the hull stands and the sea bottom;
+  - a waterfall under the sonar scope with the noise from every side over the last half minute, and a bar that shows how far off the boat itself is heard.
+- An enemy torpedo sets off a warning with its bearing and distance, and the edges of the screen pulse red. They also flash when the boat is hit.
+- With a shader pack on, the pack draws the water; the displays stay the same.
+
 ### Model detail
 - Every vehicle and weapon has a much more detailed texture, worked from photos of the real ones. No shapes were added, so they cost no more to draw.
   - Zumwalt: panelled composite tower with sensor openings, mooring ports, hull doors and plates, her name on the stern, and water streaks.

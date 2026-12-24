@@ -14,6 +14,7 @@ final class RadarScope {
     record Style(int accent, int bgCentre, int bgEdge) {}
 
     static final Style GREEN = new Style(0x3CFF78, 0xE0031208, 0xC0010703);
+    static final Style TEAL = new Style(0x5FE3D0, 0xE0051A22, 0xC802080E);
     static final Style BLUE = new Style(0x36C8FF, 0xE0031420, 0xC0010811);
 
     static int col(int rgb, int alpha, float k) {
