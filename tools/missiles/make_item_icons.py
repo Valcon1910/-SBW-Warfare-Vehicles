@@ -132,6 +132,11 @@ SPECS = {
                         radius=lambda t: 1.7 if t < 9 else (2.4 if t < 29 else 2.4 * (37 - t) / 8 + 0.3),
                         body=segs((9, WHITE), (24, (142, 148, 152)), (26, (206, 172, 52)), (34, (142, 148, 152)), (40, (58, 70, 84))),
                         fin_col=(112, 118, 122), fins=[(9, 12, lambda t: 4.4 - (t - 9) * 0.4, "fin"), (15, 20, lambda t: 5.6 - (t - 15) * 0.6, "fin")]),
+    # ALCM: long dark grey body, shark nose, long swept wings, small tail
+    "agm_86_alcm": dict(role="AG", size="L", lines=(9, 17, 26, 34), tail=2, nose=40,
+                        radius=lambda t: 1.5 + t * 0.1 if t < 10 else (2.5 if t < 32 else 2.5 * (40 - t) / 8 + 0.3),
+                        body=segs((3, (74, 77, 81)), (12, (112, 117, 122)), (14, (206, 172, 52)), (33, (112, 117, 122)), (41, (92, 96, 101))),
+                        fin_col=(98, 103, 108), fins=[(3, 6, lambda t: 4.6 - (t - 3) * 0.4, "fin"), (16, 22, lambda t: 7.6 - (t - 16) * 0.8, "fin")]),
     # VL-ASROC: white booster with small fins, dark interstage, yellow-banded torpedo section, grey nose cap
     "rum_139_asroc": dict(role="AS", size="L", lines=(9, 17, 24, 32), tail=3, nose=39,
                           radius=lambda t: 2.3 if t < 33 else 2.3 * math.sqrt(max(0.0, (39 - t) / 6)) + 0.3,

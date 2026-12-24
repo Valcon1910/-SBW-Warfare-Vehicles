@@ -17,6 +17,7 @@ record Look(Sheet sheet, float size0, float size1, int rgb0, int rgb1, float alp
     /** Low-smoke motor: a thin grey line that is soon gone. */
     static final Look THIN = new Look(Sheet.PLUME, 0.3f, 1.3f, 0xE6E7E8, 0xBFC2C5, 0.45f, 42, 0.90f, 0.0008f, 0);
     static final Look HAZE = new Look(Sheet.PLUME, 0.25f, 0.8f, 0xB9BCC0, 0xA8ABAF, 0.14f, 16, 0.9f, 0, 0);
+    static final Look SOOT = new Look(Sheet.PLUME, 0.9f, 3.0f, 0x4A4744, 0x77777A, 0.12f, 45, 0.90f, 0.0006f, 0);
     static final Look PLASMA = new Look(Sheet.FIRE, 0.7f, 0.2f, 0xFFE0C0, 0xFF7038, 0.7f, 7, 0.8f, 0, 1);
     /** Exhaust pouring out of a launch cell and over the deck. */
     static final Look LAUNCH = new Look(Sheet.PLUME, 0.9f, 4.2f, 0xFFEBD2, 0xB9B6B1, 0.8f, 85, 0.88f, 0.0035f, 0.06f);

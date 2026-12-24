@@ -2,6 +2,9 @@ package com.warfarevehicles.client;
 
 import com.atsuishio.superbwarfare.api.event.ClientVehicleFireEvent;
 import com.warfarevehicles.WarfareVehicles;
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.warfarevehicles.entity.B52Entity;
+import com.warfarevehicles.entity.CrosshairAimed;
 import com.warfarevehicles.entity.WarshipEntity;
 import com.warfarevehicles.entity.FlightDeckShip;
 import com.warfarevehicles.entity.ZumwaltEntity;
@@ -49,14 +52,17 @@ public final class ZumwaltClientEvents {
      * the camera (not the player's eye, which the ship's camera is far from) looks at. */
     private static void sendAim() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.player.getVehicle() instanceof WarshipEntity ship)) return;
-        int seat = ship.getSeatIndex(mc.player);
-        if (!ship.wantsAim(seat)) return;
-        Vec3 aim = cameraAim(mc, !(ship instanceof ZumwaltEntity));
-        double aaSpeed = ship.aaShellSpeed(seat);
-        if (aaSpeed > 0) aim = AaLock.aim(ship, aaSpeed, aim);
-        ship.setSeatAim(seat, aim);
-        ModNetwork.CHANNEL.sendToServer(new ModNetwork.AimPoint(aim.x, aim.y, aim.z));
+        if (mc.player == null || !(mc.player.getVehicle() instanceof VehicleEntity vehicle)
+                || !(vehicle instanceof CrosshairAimed gunner)) return;
+        int seat = vehicle.getSeatIndex(mc.player);
+        if (!gunner.wantsAim(seat)) return;
+        Vec3 aim = cameraAim(mc, !(vehicle instanceof ZumwaltEntity));
+        double aaSpeed = vehicle instanceof WarshipEntity ship ? ship.aaShellSpeed(seat) : 0;
+        if (aaSpeed > 0) aim = AaLock.aim(vehicle, aaSpeed, aim);
+        gunner.setSeatAim(seat, aim);
+        // an aircraft's turrets are laid by the server, which leads the locked target itself
+        Entity locked = vehicle instanceof B52Entity ? AaLock.target(vehicle) : null;
+        ModNetwork.CHANNEL.sendToServer(new ModNetwork.AimPoint(aim.x, aim.y, aim.z, locked == null ? -1 : locked.getId()));
     }
 
     /** Range (blocks) within which a gunner's crosshair picks out entities as well as blocks. */
@@ -101,7 +107,7 @@ public final class ZumwaltClientEvents {
 
     @SubscribeEvent
     public static void onVehicleFireAim(ClientVehicleFireEvent event) {
-        if (event.getVehicle() instanceof WarshipEntity) sendAim();
+        if (event.getVehicle() instanceof CrosshairAimed) sendAim();
     }
 
     @SubscribeEvent

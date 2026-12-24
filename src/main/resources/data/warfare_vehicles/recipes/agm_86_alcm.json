@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "a": {
+      "tag": "forge:plates/copper"
+    },
+    "b": {
+      "item": "superbwarfare:seeker"
+    },
+    "c": {
+      "item": "superbwarfare:high_energy_explosives"
+    },
+    "e": {
+      "item": "superbwarfare:missile_engine"
+    },
+    "f": {
+      "tag": "forge:ingots/steel"
+    }
+  },
+  "pattern": [
+    "fbf",
+    "aca",
+    " e "
+  ],
+  "result": {
+    "item": "warfare_vehicles:agm_86_alcm",
+    "count": 1
+  },
+  "show_notification": true
+}

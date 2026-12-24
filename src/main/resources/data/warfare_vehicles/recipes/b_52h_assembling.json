@@ -1,0 +1,16 @@
+{
+  "type": "superbwarfare:vehicle_assembling",
+  "category": "aircraft",
+  "inputs": [
+    "24 superbwarfare:steel_block",
+    "3 superbwarfare:large_battery_pack",
+    "8 superbwarfare:large_motor",
+    "2 superbwarfare:heavy_armament_module",
+    "3 superbwarfare:medium_armament_module",
+    "warfare_vehicles:radar_module",
+    "10 superbwarfare:wheel"
+  ],
+  "result": {
+    "entity": "warfare_vehicles:b_52h"
+  }
+}

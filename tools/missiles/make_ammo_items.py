@@ -18,6 +18,7 @@ MISSILES = {
     "rim_174_sm6": ((240, 240, 236), (120, 120, 116), (200, 40, 36), True, 13, True),
     "bgm_109_tomahawk": ((96, 102, 108), (70, 74, 78), (230, 200, 60), True, 13, True),
     "rgm_184_nsm": ((142, 148, 152), (58, 70, 84), (230, 200, 60), True, 12, False),
+    "agm_86_alcm": ((112, 117, 122), (92, 96, 101), (230, 200, 60), True, 13, True),
     "cps_missile": ((44, 46, 50), (24, 24, 26), (210, 210, 205), False, 14, True),
     "rum_139_asroc": ((222, 224, 221), (150, 154, 157), (206, 172, 52), True, 13, True),
     "mk48_torpedo": ((88, 92, 96), (36, 38, 40), None, True, 12, True),
@@ -47,6 +48,10 @@ RECIPES = [
     # anti-ship / land-attack missile (Independence strike module): the Tomahawk's layout with one
     # warhead in place of the TNT
     ("rgm_184_nsm", "rgm_184_nsm", [" b ", "aca", "fef"],
+     {"a": "#forge:plates/copper", "b": S + "seeker", "c": S + "high_energy_explosives",
+      "e": S + "missile_engine", "f": "#forge:ingots/steel"}, 1),
+    # air-launched cruise missile (B-52): seeker, warhead and motor in line in a steel and copper body
+    ("agm_86_alcm", "agm_86_alcm", ["fbf", "aca", " e "],
      {"a": "#forge:plates/copper", "b": S + "seeker", "c": S + "high_energy_explosives",
       "e": S + "missile_engine", "f": "#forge:ingots/steel"}, 1),
     # hypersonic strike: two Tomahawks joined (like SBW's extra large AG), and split back

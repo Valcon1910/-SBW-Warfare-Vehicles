@@ -1,0 +1,1268 @@
+{
+  "ID": "warfare_vehicles:b_52h",
+  "MaxHealth": 1200,
+  "MaxEnergy": 48000000,
+  "MouseSensitivity": 0.2,
+  "Type": "Airplane",
+  "EngineType": "Aircraft",
+  "EngineInfo": {
+    "EnergyCostRate": 320,
+    "Increment": 0.7,
+    "Decrement": 0.5,
+    "PitchSpeed": 0.35,
+    "YawSpeed": 0.8,
+    "RollSpeed": 0.22,
+    "LiftSpeed": 1.05,
+    "SpeedRate": 0.75,
+    "ClampPitch": 40,
+    "ClampRoll": 45,
+    "EngineStartSound": "superbwarfare:a_10a_engine_start",
+    "EngineSoundVolume": 1.4
+  },
+  "EngineSound": "superbwarfare:a_10a_engine",
+  "HudType": "@Aircraft",
+  "HUDColor": "0x66FF00",
+  "UpStep": 1.1,
+  "Mass": 70,
+  "AllowFreeCam": true,
+  "HasDecoy": true,
+  "SmokeDecoy": false,
+  "DecoyMagazineSize": 32,
+  "DecoyReloadTime": 600,
+  "SendHitParticles": false,
+  "RotateOffsetHeight": 3.4,
+  "ThirdPersonCameraPos": [
+    0,
+    5,
+    20
+  ],
+  "TerrainCompat": [
+    [
+      1.3,
+      0,
+      7.7
+    ],
+    [
+      -1.3,
+      0,
+      7.7
+    ],
+    [
+      1.3,
+      0,
+      -7.7
+    ],
+    [
+      -1.3,
+      0,
+      -7.7
+    ]
+  ],
+  "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/aircraft.png",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/aircraft.png",
+  "VehicleContainerType": "Huge",
+  "DestroyInfo": {
+    "ExplosionDamage": 1200,
+    "ExplosionRadius": 26,
+    "CrashPassengers": true
+  },
+  "DamageModifiers": [
+    "minecraft:arrow * 0.1",
+    "minecraft:mob_attack * 0.3",
+    "minecraft:player_attack * 0.2",
+    "minecraft:lava * 1.5",
+    "minecraft:explosion * 2",
+    "minecraft:player_explosion * 2",
+    "#superbwarfare:projectile * 0.06",
+    "superbwarfare:vehicle_strike * 12",
+    "@superbwarfare:cannon_shell * 1.5",
+    "@superbwarfare:small_cannon_shell * 0.6",
+    "All * 0.6",
+    "All - 6"
+  ],
+  "OBB": [
+    {
+      "Size": [
+        1.0,
+        1.2,
+        1.3
+      ],
+      "Position": [
+        0.0,
+        3.4,
+        18.3
+      ]
+    },
+    {
+      "Size": [
+        1.525,
+        1.99,
+        18.5
+      ],
+      "Position": [
+        0.0,
+        3.34,
+        -1.5
+      ]
+    },
+    {
+      "Size": [
+        1.1,
+        1.465,
+        3.6
+      ],
+      "Position": [
+        0.0,
+        3.865,
+        -23.6
+      ]
+    },
+    {
+      "Size": [
+        0.25,
+        1.835,
+        2.1
+      ],
+      "Position": [
+        0.0,
+        7.165,
+        -21.9
+      ]
+    },
+    {
+      "Size": [
+        0.2,
+        1.7,
+        1.75
+      ],
+      "Position": [
+        0.0,
+        10.7,
+        -24.25
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.511,
+        4.423
+      ],
+      "Position": [
+        3.75,
+        4.532,
+        2.887
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.511,
+        4.423
+      ],
+      "Position": [
+        -3.75,
+        4.532,
+        2.887
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.428,
+        3.953
+      ],
+      "Position": [
+        8.25,
+        4.356,
+        -0.027
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.428,
+        3.953
+      ],
+      "Position": [
+        -8.25,
+        4.356,
+        -0.027
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.352,
+        3.483
+      ],
+      "Position": [
+        12.75,
+        4.115,
+        -2.941
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.352,
+        3.483
+      ],
+      "Position": [
+        -12.75,
+        4.115,
+        -2.941
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.283,
+        3.012
+      ],
+      "Position": [
+        17.25,
+        3.809,
+        -5.854
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.283,
+        3.012
+      ],
+      "Position": [
+        -17.25,
+        3.809,
+        -5.854
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.25,
+        2.542
+      ],
+      "Position": [
+        21.75,
+        3.438,
+        -8.768
+      ]
+    },
+    {
+      "Size": [
+        2.25,
+        0.25,
+        2.542
+      ],
+      "Position": [
+        -21.75,
+        3.438,
+        -8.768
+      ]
+    },
+    {
+      "Size": [
+        2.1,
+        0.25,
+        2.088
+      ],
+      "Position": [
+        26.1,
+        3.018,
+        -11.585
+      ]
+    },
+    {
+      "Size": [
+        2.1,
+        0.25,
+        2.088
+      ],
+      "Position": [
+        -26.1,
+        3.018,
+        -11.585
+      ]
+    },
+    {
+      "Size": [
+        3.65,
+        0.2,
+        2.4
+      ],
+      "Position": [
+        4.25,
+        3.95,
+        -24.0
+      ]
+    },
+    {
+      "Size": [
+        3.65,
+        0.2,
+        2.4
+      ],
+      "Position": [
+        -4.25,
+        3.95,
+        -24.0
+      ]
+    },
+    {
+      "Part": "MainEngine",
+      "Size": [
+        1.75,
+        0.9,
+        2.65
+      ],
+      "Position": [
+        12.5,
+        2.68,
+        6.85
+      ]
+    },
+    {
+      "Part": "MainEngine",
+      "Size": [
+        1.75,
+        0.9,
+        2.65
+      ],
+      "Position": [
+        -12.5,
+        2.68,
+        6.85
+      ]
+    },
+    {
+      "Part": "SubEngine",
+      "Size": [
+        1.75,
+        0.9,
+        2.65
+      ],
+      "Position": [
+        18.6,
+        2.38,
+        -1.05
+      ]
+    },
+    {
+      "Part": "SubEngine",
+      "Size": [
+        1.75,
+        0.9,
+        2.65
+      ],
+      "Position": [
+        -18.6,
+        2.38,
+        -1.05
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "__comment": "Pilot - flies, marks targets, drops the bombs and launches the cruise missiles",
+      "IsEnclosed": true,
+      "BanHand": true,
+      "Transform": "Vehicle",
+      "Position": [
+        0.62,
+        3.35,
+        16.6
+      ],
+      "CanRotateHead": false,
+      "Sensitivity": [
+        0,
+        0,
+        0
+      ],
+      "Pose": "Pilot",
+      "Weapons": [
+        "Bomb",
+        "Alcm"
+      ],
+      "HasThermalImaging": true,
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [
+          0.62,
+          4.5,
+          16.7
+        ],
+        "UseFixedCameraPos": true,
+        "UseAircraftCamera": true,
+        "AircraftCameraPos": [
+          0,
+          11,
+          -44
+        ]
+      },
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          3.0,
+          0.3,
+          14.5
+        ]
+      }
+    },
+    {
+      "__comment": "Tail gunner - 20 mm M61, rear cone",
+      "IsEnclosed": true,
+      "BanHand": true,
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        3.2,
+        13.8
+      ],
+      "HidePassenger": true,
+      "RotateWithVehicle": true,
+      "Orientation": 180,
+      "MinYaw": -60,
+      "MaxYaw": 60,
+      "MinPitch": -45,
+      "MaxPitch": 45,
+      "Sensitivity": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          4.3,
+          -26.0
+        ]
+      },
+      "Weapons": [
+        "TailGun"
+      ],
+      "HasThermalImaging": true,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          3.0,
+          0.3,
+          -25.0
+        ]
+      }
+    },
+    {
+      "__comment": "Upper gunner - forward upper turret",
+      "IsEnclosed": true,
+      "BanHand": true,
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        3.2,
+        13.8
+      ],
+      "HidePassenger": true,
+      "RotateWithVehicle": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -85,
+      "MaxPitch": 8,
+      "Sensitivity": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          6.3,
+          11.6
+        ]
+      },
+      "Weapons": [
+        "DorsalGun"
+      ],
+      "HasThermalImaging": true,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          3.0,
+          0.3,
+          14.5
+        ]
+      }
+    },
+    {
+      "__comment": "Lower gunner - forward lower turret",
+      "IsEnclosed": true,
+      "BanHand": true,
+      "Transform": "Vehicle",
+      "Position": [
+        0.0,
+        3.2,
+        13.8
+      ],
+      "HidePassenger": true,
+      "RotateWithVehicle": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -8,
+      "MaxPitch": 85,
+      "Sensitivity": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          0.4,
+          11.6
+        ]
+      },
+      "Weapons": [
+        "VentralGun"
+      ],
+      "HasThermalImaging": true,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          3.0,
+          0.3,
+          14.5
+        ]
+      }
+    },
+    {
+      "__comment": "Co-pilot - passenger",
+      "IsEnclosed": true,
+      "BanHand": true,
+      "Transform": "Vehicle",
+      "Position": [
+        -0.62,
+        3.35,
+        16.6
+      ],
+      "RotateWithVehicle": true,
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [
+          -0.62,
+          4.5,
+          16.7
+        ],
+        "UseFixedCameraPos": true
+      },
+      "MinYaw": -100,
+      "MaxYaw": 100,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -3.0,
+          0.3,
+          14.5
+        ]
+      }
+    }
+  ],
+  "Weapons": {
+    "Bomb": {
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/mk_82.png",
+      "DefaultZoom": 2,
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "RPM": 240,
+      "Magazine": 27,
+      "EmptyReloadTime": 600,
+      "Projectile": "superbwarfare:mk_82",
+      "Gravity": 0.06,
+      "Spread": 1.2,
+      "Name": "weapon.superbwarfare.mk_82_bomb",
+      "ExplosionDamage": 480,
+      "ExplosionRadius": 14,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 0.95,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0.0,
+          1.6,
+          0.9
+        ],
+        "ShootDirectionForHud": "Bomb",
+        "Positions": [
+          [
+            -0.58,
+            2.2,
+            4.65
+          ],
+          [
+            0.0,
+            2.2,
+            4.65
+          ],
+          [
+            0.58,
+            2.2,
+            4.65
+          ],
+          [
+            -0.58,
+            2.2,
+            1.9
+          ],
+          [
+            0.0,
+            2.2,
+            1.9
+          ],
+          [
+            0.58,
+            2.2,
+            1.9
+          ],
+          [
+            -0.58,
+            2.2,
+            -0.85
+          ],
+          [
+            0.0,
+            2.2,
+            -0.85
+          ],
+          [
+            0.58,
+            2.2,
+            -0.85
+          ],
+          [
+            -0.58,
+            2.2,
+            4.65
+          ],
+          [
+            0.0,
+            2.2,
+            4.65
+          ],
+          [
+            0.58,
+            2.2,
+            4.65
+          ],
+          [
+            -0.58,
+            2.2,
+            1.9
+          ],
+          [
+            0.0,
+            2.2,
+            1.9
+          ],
+          [
+            0.58,
+            2.2,
+            1.9
+          ],
+          [
+            -0.58,
+            2.2,
+            -0.85
+          ],
+          [
+            0.0,
+            2.2,
+            -0.85
+          ],
+          [
+            0.58,
+            2.2,
+            -0.85
+          ],
+          [
+            -0.58,
+            2.2,
+            4.65
+          ],
+          [
+            0.0,
+            2.2,
+            4.65
+          ],
+          [
+            0.58,
+            2.2,
+            4.65
+          ],
+          [
+            -0.58,
+            2.2,
+            1.9
+          ],
+          [
+            0.0,
+            2.2,
+            1.9
+          ],
+          [
+            0.58,
+            2.2,
+            1.9
+          ],
+          [
+            -0.58,
+            2.2,
+            -0.85
+          ],
+          [
+            0.0,
+            2.2,
+            -0.85
+          ],
+          [
+            0.58,
+            2.2,
+            -0.85
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          "DeltaMovement"
+        ],
+        "ViewPosition": [
+          0.0,
+          1.2,
+          15.6
+        ],
+        "ViewDirection": "Bomb"
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile"
+      },
+      "Crosshair": "@AirBomb",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 8,
+      "AmmoType": [
+        {
+          "Ammo": "superbwarfare:medium_aerial_bomb",
+          "ShouldUnload": true
+        },
+        {
+          "Ammo": "superbwarfare:large_aerial_bomb",
+          "ShouldUnload": true,
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/mk_84.png",
+            "Name": "weapon.superbwarfare.mk_84_bomb",
+            "Projectile": "superbwarfare:mk_84",
+            "RPM": 90,
+            "Magazine": 9,
+            "ExplosionDamage": 1400,
+            "ExplosionRadius": 28,
+            "ShootPos": {
+              "Transform": "Vehicle",
+              "ShootPositionForHud": [
+                0.0,
+                1.6,
+                0.9
+              ],
+              "ShootDirectionForHud": "Bomb",
+              "Positions": [
+                [
+                  -0.58,
+                  2.2,
+                  4.65
+                ],
+                [
+                  0.0,
+                  2.2,
+                  4.65
+                ],
+                [
+                  0.58,
+                  2.2,
+                  4.65
+                ],
+                [
+                  -0.58,
+                  2.2,
+                  1.9
+                ],
+                [
+                  0.0,
+                  2.2,
+                  1.9
+                ],
+                [
+                  0.58,
+                  2.2,
+                  1.9
+                ],
+                [
+                  -0.58,
+                  2.2,
+                  -0.85
+                ],
+                [
+                  0.0,
+                  2.2,
+                  -0.85
+                ],
+                [
+                  0.58,
+                  2.2,
+                  -0.85
+                ]
+              ],
+              "BoundUpWithAmmoAmount": true,
+              "Directions": [
+                "DeltaMovement"
+              ],
+              "ViewPosition": [
+                0.0,
+                1.2,
+                15.6
+              ],
+              "ViewDirection": "Bomb"
+            }
+          }
+        }
+      ]
+    },
+    "Alcm": {
+      "Icon": "warfare_vehicles:textures/gui/weapon/alcm.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "DefaultZoom": 1.4,
+      "RPM": 60,
+      "Magazine": 12,
+      "EmptyReloadTime": 700,
+      "Projectile": "warfare_vehicles:alcm_missile",
+      "Name": "weapon.warfare_vehicles.agm_86_alcm",
+      "Damage": 650,
+      "ExplosionDamage": 480,
+      "ExplosionRadius": 14,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 1.0,
+      "ProjectileLife": 1500,
+      "AmmoType": "warfare_vehicles:agm_86_alcm",
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0.0,
+          2.2,
+          1.0
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          "DeltaMovement"
+        ],
+        "Positions": [
+          [
+            6.7,
+            2.7,
+            6.0
+          ],
+          [
+            -6.7,
+            2.7,
+            6.0
+          ],
+          [
+            7.28,
+            3.22,
+            6.0
+          ],
+          [
+            -7.28,
+            3.22,
+            6.0
+          ],
+          [
+            6.12,
+            3.22,
+            6.0
+          ],
+          [
+            -6.12,
+            3.22,
+            6.0
+          ],
+          [
+            6.7,
+            2.7,
+            -0.3
+          ],
+          [
+            -6.7,
+            2.7,
+            -0.3
+          ],
+          [
+            7.28,
+            3.22,
+            -0.3
+          ],
+          [
+            -7.28,
+            3.22,
+            -0.3
+          ],
+          [
+            6.12,
+            3.22,
+            -0.3
+          ],
+          [
+            -6.12,
+            3.22,
+            -0.3
+          ]
+        ]
+      },
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 20,
+        "SeekTime": 15,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9,
+        "OnlyLockEntity": true
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "Crosshair": "@AirCraftMissile",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 24
+    },
+    "TailGun": {
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 1200,
+      "DefaultZoom": 3,
+      "Velocity": 19.0,
+      "Gravity": 0.03,
+      "Damage": 24,
+      "ExplosionDamage": 8,
+      "ExplosionRadius": 2.2,
+      "ProjectileLife": 32,
+      "Spread": 0.9,
+      "HeatPerShoot": 1.3,
+      "NaturalCooldown": 1.2,
+      "RecoilTime": 0,
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "Name": "weapon.warfare_vehicles.b52_tail_gun",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "SoundRadius": 32,
+      "AmmoType": [
+        "superbwarfare:small_shell_aa",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
+            "ShellType": "HE",
+            "ExplosionDamage": 14,
+            "ExplosionRadius": 3
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            0,
+            3.5,
+            -27.15
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      },
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 18,
+        "SeekTime": 12,
+        "MinTargetSize": 0.5,
+        "OnlyLockEntity": true
+      }
+    },
+    "DorsalGun": {
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 900,
+      "DefaultZoom": 3,
+      "Velocity": 19.0,
+      "Gravity": 0.03,
+      "Damage": 26,
+      "ExplosionDamage": 8,
+      "ExplosionRadius": 2.2,
+      "ProjectileLife": 32,
+      "Spread": 0.7,
+      "HeatPerShoot": 1.5,
+      "NaturalCooldown": 1.2,
+      "RecoilTime": 0,
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "Name": "weapon.warfare_vehicles.b52_upper_turret",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "SoundRadius": 32,
+      "AmmoType": [
+        "superbwarfare:small_shell_aa",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
+            "ShellType": "HE",
+            "ExplosionDamage": 14,
+            "ExplosionRadius": 3
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            0,
+            5.67,
+            11.6
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      },
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 18,
+        "SeekTime": 12,
+        "MinTargetSize": 0.5,
+        "OnlyLockEntity": true
+      }
+    },
+    "VentralGun": {
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 900,
+      "DefaultZoom": 3,
+      "Velocity": 19.0,
+      "Gravity": 0.03,
+      "Damage": 26,
+      "ExplosionDamage": 8,
+      "ExplosionRadius": 2.2,
+      "ProjectileLife": 32,
+      "Spread": 0.7,
+      "HeatPerShoot": 1.5,
+      "NaturalCooldown": 1.2,
+      "RecoilTime": 0,
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "Name": "weapon.warfare_vehicles.b52_lower_turret",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "SoundRadius": 32,
+      "AmmoType": [
+        "superbwarfare:small_shell_aa",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
+            "ShellType": "HE",
+            "ExplosionDamage": 14,
+            "ExplosionRadius": 3
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            0,
+            1.01,
+            11.6
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      },
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 18,
+        "SeekTime": 12,
+        "MinTargetSize": 0.5,
+        "OnlyLockEntity": true
+      }
+    },
+    "AutoTop": {
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 600,
+      "DefaultZoom": 3,
+      "Velocity": 19.0,
+      "Gravity": 0.03,
+      "Damage": 18,
+      "ExplosionDamage": 8,
+      "ExplosionRadius": 2.2,
+      "ProjectileLife": 32,
+      "Spread": 1.1,
+      "HeatPerShoot": 0.8,
+      "NaturalCooldown": 1.2,
+      "RecoilTime": 0,
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "Name": "weapon.warfare_vehicles.b52_auto_turret",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "SoundRadius": 32,
+      "AmmoType": [
+        "superbwarfare:small_shell_aa",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
+            "ShellType": "HE",
+            "ExplosionDamage": 14,
+            "ExplosionRadius": 3
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            0,
+            5.67,
+            -11.0
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "AutoBelly": {
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_aa.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 600,
+      "DefaultZoom": 3,
+      "Velocity": 19.0,
+      "Gravity": 0.03,
+      "Damage": 18,
+      "ExplosionDamage": 8,
+      "ExplosionRadius": 2.2,
+      "ProjectileLife": 32,
+      "Spread": 1.1,
+      "HeatPerShoot": 0.8,
+      "NaturalCooldown": 1.2,
+      "RecoilTime": 0,
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "Name": "weapon.warfare_vehicles.b52_auto_turret",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "SoundRadius": 32,
+      "AmmoType": [
+        "superbwarfare:small_shell_aa",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_20mm_he.png",
+            "ShellType": "HE",
+            "ExplosionDamage": 14,
+            "ExplosionRadius": 3
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            0,
+            1.01,
+            -11.4
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    }
+  }
+}

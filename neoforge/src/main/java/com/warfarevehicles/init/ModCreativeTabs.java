@@ -33,12 +33,14 @@ public class ModCreativeTabs {
                         output.accept(ContainerBlockItem.createInstance(ModEntities.VIRGINIA.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.INDEPENDENCE.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.INDEPENDENCE_STRIKE.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.B52.get()));
                         output.accept(ModItems.RADAR_MODULE.get());
                         output.accept(ModItems.RIM_162_ESSM.get());
                         output.accept(ModItems.RIM_116_RAM.get());
                         output.accept(ModItems.RIM_174_SM6.get());
                         output.accept(ModItems.BGM_109_TOMAHAWK.get());
                         output.accept(ModItems.RGM_184_NSM.get());
+                        output.accept(ModItems.AGM_86_ALCM.get());
                         output.accept(ModItems.CPS_MISSILE.get());
                         output.accept(ModItems.RUM_139_ASROC.get());
                         output.accept(ModItems.MK48_TORPEDO.get());

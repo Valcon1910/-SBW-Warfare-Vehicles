@@ -59,6 +59,7 @@ public class WarfareVehicles {
         event.add(ModEntities.VIRGINIA);
         event.add(ModEntities.INDEPENDENCE);
         event.add(ModEntities.INDEPENDENCE_STRIKE);
+        event.add(ModEntities.B52);
     }
 
     @SuppressWarnings({"SpellCheckingInspection", "unused"})
@@ -72,6 +73,7 @@ public class WarfareVehicles {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_helm"), com.warfarevehicles.client.hud.VirginiaHelmOverlay.HELM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_aim"), com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "yamato_aa"), com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "b52_targets"), com.warfarevehicles.client.hud.B52TargetOverlay.TARGETS);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_depth"), com.warfarevehicles.client.hud.VirginiaDepthOverlay.DEPTH);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_sonar"), com.warfarevehicles.client.hud.VirginiaSonarOverlay.SONAR);
         }
@@ -90,11 +92,13 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.VIRGINIA.get(), com.warfarevehicles.client.renderer.VirginiaRenderer::new);
             event.registerEntityRenderer(ModEntities.INDEPENDENCE.get(), com.warfarevehicles.client.renderer.IndependenceRenderer::new);
             event.registerEntityRenderer(ModEntities.INDEPENDENCE_STRIKE.get(), com.warfarevehicles.client.renderer.IndependenceRenderer::new);
+            event.registerEntityRenderer(ModEntities.B52.get(), com.warfarevehicles.client.renderer.B52Renderer::new);
             // missiles, rockets, shells and torpedoes: one renderer, a model each
             event.registerEntityRenderer(ModEntities.RIM_162.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.RIM_174.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.TOMAHAWK.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.NSM.get(), GuidedMissileRenderer::new);
+            event.registerEntityRenderer(ModEntities.ALCM.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.CPS.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.VL_ASROC.get(), GuidedMissileRenderer::new);
             event.registerEntityRenderer(ModEntities.MK48_TORPEDO.get(), GuidedMissileRenderer::new);

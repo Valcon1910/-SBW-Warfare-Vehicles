@@ -1,6 +1,9 @@
 package com.warfarevehicles.network;
 
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.B52Entity;
+import com.warfarevehicles.entity.CrosshairAimed;
 import com.warfarevehicles.entity.FlightDeckShip;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +19,7 @@ import java.util.function.Supplier;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WarfareVehicles.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -53,6 +56,11 @@ public final class ModNetwork {
                 .encoder(BurstEffect::encode)
                 .decoder(BurstEffect::decode)
                 .consumerMainThread(BurstEffect::handle)
+                .add();
+        CHANNEL.messageBuilder(MarkTarget.class, 6)
+                .encoder(MarkTarget::encode)
+                .decoder(MarkTarget::decode)
+                .consumerMainThread(MarkTarget::handle)
                 .add();
     }
 
@@ -112,25 +120,50 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: where a warship gunner's crosshair (camera centre) points. */
-    public record AimPoint(double x, double y, double z) {
+    /** Client -> server: where a gunner's crosshair (camera centre) points, and the entity their sight has locked (-1: none). */
+    public record AimPoint(double x, double y, double z, int locked) {
         static void encode(AimPoint msg, FriendlyByteBuf buf) {
             buf.writeDouble(msg.x);
             buf.writeDouble(msg.y);
             buf.writeDouble(msg.z);
+            buf.writeVarInt(msg.locked + 1);
         }
 
         static AimPoint decode(FriendlyByteBuf buf) {
-            return new AimPoint(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            return new AimPoint(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt() - 1);
         }
 
         static void handle(AimPoint msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && player.getVehicle() instanceof com.warfarevehicles.entity.WarshipEntity ship
-                    && ship.wantsAim(ship.getSeatIndex(player))
-                    && ship.position().distanceToSqr(msg.x, msg.y, msg.z) < 2048 * 2048) {
-                ship.setSeatAim(ship.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
+            if (player != null && player.getVehicle() instanceof VehicleEntity vehicle
+                    && vehicle instanceof CrosshairAimed gunner && gunner.wantsAim(vehicle.getSeatIndex(player))
+                    && vehicle.position().distanceToSqr(msg.x, msg.y, msg.z) < 2048 * 2048) {
+                gunner.setSeatAim(vehicle.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z),
+                        msg.locked < 0 ? null : player.level().getEntity(msg.locked));
             }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    private static void mark(ServerPlayer player, int entityId) {
+        if (!(player.getVehicle() instanceof B52Entity plane) || plane.getSeatIndex(player) != B52Entity.SEAT_PILOT) return;
+        net.minecraft.world.entity.Entity target = player.level().getEntity(entityId);
+        if (target != null) plane.toggleMark(player, target);
+    }
+
+    /** Client -> server: the B-52's pilot marks an entity as a target, or takes its mark off. */
+    public record MarkTarget(int entityId) {
+        static void encode(MarkTarget msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.entityId);
+        }
+
+        static MarkTarget decode(FriendlyByteBuf buf) {
+            return new MarkTarget(buf.readVarInt());
+        }
+
+        static void handle(MarkTarget msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            if (player != null) mark(player, msg.entityId);
             ctx.get().setPacketHandled(true);
         }
     }

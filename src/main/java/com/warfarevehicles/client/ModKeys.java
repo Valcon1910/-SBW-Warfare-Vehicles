@@ -28,6 +28,10 @@ public final class ModKeys {
     public static final KeyMapping SIDE_RAMP = new KeyMapping("key.warfare_vehicles.side_ramp",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
 
+    /** In the B-52's pilot seat: mark what the crosshair is on as a target, or take the mark off. */
+    public static final KeyMapping MARK_TARGET = new KeyMapping("key.warfare_vehicles.mark_target",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+
     private ModKeys() {
     }
 
@@ -37,6 +41,7 @@ public final class ModKeys {
         public static void register(RegisterKeyMappingsEvent event) {
             event.register(STERN_DOOR);
             event.register(SIDE_RAMP);
+            event.register(MARK_TARGET);
         }
     }
 
@@ -72,6 +77,7 @@ public final class ModKeys {
             }
             while (STERN_DOOR.consumeClick()) toggleDoor(mc, STERN_DOOR, false);
             while (SIDE_RAMP.consumeClick()) toggleDoor(mc, SIDE_RAMP, true);
+            while (MARK_TARGET.consumeClick()) TargetMarking.mark(mc);
         }
     }
 }

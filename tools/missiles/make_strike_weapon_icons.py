@@ -1,5 +1,5 @@
 """
-Draws the strike ship's missile loadout icons (textures/gui/weapon/nsm.png and hellfire.png,
+Draws the strike ship's and the B-52's missile loadout icons (textures/gui/weapon/nsm.png, hellfire.png and alcm.png,
 300x64): white side silhouettes, nose left, with the name bottom right (added by
 label_weapon_icons.py, so run that afterwards).
 """
@@ -33,7 +33,17 @@ def hellfire(d):
         d.line([(x, CY - 9), (x, CY + 9)], fill=CLEAR)
 
 
-for name, draw in (("nsm", nsm), ("hellfire", hellfire)):
+def alcm(d):
+    d.polygon([(30, CY + 2), (44, CY - 5), (66, CY - 9), (212, CY - 9), (238, CY - 5), (238, CY + 5), (212, CY + 9), (66, CY + 9), (44, CY + 6)], fill=WHITE)
+    d.polygon([(186, CY - 9), (190, CY - 16), (214, CY - 16), (218, CY - 8)], fill=WHITE)         # intake
+    d.polygon([(112, CY + 2), (150, CY + 2), (182, CY + 19), (168, CY + 19)], fill=WHITE)         # wing
+    d.line([(110, CY + 1), (152, CY + 1), (166, CY + 9)], fill=CLEAR, width=2)
+    d.polygon([(214, CY - 7), (236, CY - 22), (246, CY - 22), (238, CY - 4)], fill=WHITE)         # fin
+    for x in (66, 98, 176, 206):
+        d.line([(x, CY - 10), (x, CY + 9)], fill=CLEAR)
+
+
+for name, draw in (("nsm", nsm), ("hellfire", hellfire), ("alcm", alcm)):
     im = Image.new("RGBA", (300, 64), CLEAR)
     draw(ImageDraw.Draw(im))
     body = im.crop(im.getbbox())                         # sized to end clear of the ammunition counter

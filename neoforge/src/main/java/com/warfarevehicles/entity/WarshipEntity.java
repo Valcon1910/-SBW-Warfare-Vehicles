@@ -38,7 +38,7 @@ import java.util.UUID;
  * </ul>
  * Local frame (blocks): origin on the waterline at mid-length, +z forward, +x port.
  */
-public abstract class WarshipEntity extends VehicleEntity {
+public abstract class WarshipEntity extends VehicleEntity implements CrosshairAimed {
 
     /** The longest warship's half-length (blocks): entity searches round a point reach this far. */
     public static final double MAX_HALF_LENGTH = 90.0;
@@ -129,10 +129,12 @@ public abstract class WarshipEntity extends VehicleEntity {
     }
 
     /** Where ``seat``'s gunner aims (world), sent by their client each tick when wantsAim(seat). */
+    @Override
     public void setSeatAim(int seat, Vec3 aim) {
     }
 
     /** ``seat``'s client should send where its camera aims (see setSeatAim). */
+    @Override
     public boolean wantsAim(int seat) {
         return false;
     }

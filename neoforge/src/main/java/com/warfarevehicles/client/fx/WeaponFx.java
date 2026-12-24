@@ -53,6 +53,12 @@ public final class WeaponFx {
         Fx.puff(Look.HAZE, 1f, p, Fx.gauss(0.01), Fx.gauss(0.01), Fx.gauss(0.01));
     }
 
+    /** Dark exhaust of old turbojets, left hanging behind the aircraft. ``power``: 0 to 1. */
+    public static void jetSmoke(Entity e, Vec3 nozzle, float power) {
+        Vec3 v = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo).scale(0.25);
+        Fx.puff(Look.SOOT, 0.5f + 0.7f * power, nozzle.subtract(v.scale(4 * Fx.RANDOM.nextDouble())), v.x + Fx.gauss(0.02), v.y + Fx.gauss(0.02), v.z + Fx.gauss(0.02));
+    }
+
     /** Burnt out: nothing, or the glow round a body moving fast enough to burn. */
     public static void coast(Entity e, float k, boolean hypersonic) {
         if (!hypersonic) return;

@@ -1,6 +1,9 @@
 package com.warfarevehicles.network;
 
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.B52Entity;
+import com.warfarevehicles.entity.CrosshairAimed;
 import com.warfarevehicles.entity.FlightDeckShip;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +20,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
 
     /** Kept so call sites read the same as on Forge: {@code CHANNEL.sendToServer(packet)}. */
     public static final Channel CHANNEL = new Channel();
@@ -42,6 +45,7 @@ public final class ModNetwork {
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
+        r.playToServer(MarkTarget.TYPE, MarkTarget.CODEC, MarkTarget::handle);
         r.playToServer(DockPosition.TYPE, DockPosition.CODEC, DockPosition::handle);
     }
 
@@ -103,16 +107,17 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: where a warship gunner's crosshair (camera centre) points. */
-    public record AimPoint(double x, double y, double z) implements CustomPacketPayload {
+    /** Client -> server: where a gunner's crosshair (camera centre) points, and the entity their sight has locked (-1: none). */
+    public record AimPoint(double x, double y, double z, int locked) implements CustomPacketPayload {
         public static final Type<AimPoint> TYPE = payloadType("aim_point");
         public static final StreamCodec<FriendlyByteBuf, AimPoint> CODEC = StreamCodec.of(
                 (buf, msg) -> {
                     buf.writeDouble(msg.x);
                     buf.writeDouble(msg.y);
                     buf.writeDouble(msg.z);
+                    buf.writeVarInt(msg.locked + 1);
                 },
-                buf -> new AimPoint(buf.readDouble(), buf.readDouble(), buf.readDouble()));
+                buf -> new AimPoint(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt() - 1));
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -120,11 +125,34 @@ public final class ModNetwork {
         }
 
         static void handle(AimPoint msg, IPayloadContext ctx) {
-            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof com.warfarevehicles.entity.WarshipEntity ship
-                    && ship.wantsAim(ship.getSeatIndex(player))
-                    && ship.position().distanceToSqr(msg.x, msg.y, msg.z) < 2048 * 2048) {
-                ship.setSeatAim(ship.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z));
+            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof VehicleEntity vehicle
+                    && vehicle instanceof CrosshairAimed gunner && gunner.wantsAim(vehicle.getSeatIndex(player))
+                    && vehicle.position().distanceToSqr(msg.x, msg.y, msg.z) < 2048 * 2048) {
+                gunner.setSeatAim(vehicle.getSeatIndex(player), new net.minecraft.world.phys.Vec3(msg.x, msg.y, msg.z),
+                        msg.locked < 0 ? null : player.level().getEntity(msg.locked));
             }
+        }
+    }
+
+    private static void mark(ServerPlayer player, int entityId) {
+        if (!(player.getVehicle() instanceof B52Entity plane) || plane.getSeatIndex(player) != B52Entity.SEAT_PILOT) return;
+        net.minecraft.world.entity.Entity target = player.level().getEntity(entityId);
+        if (target != null) plane.toggleMark(player, target);
+    }
+
+    /** Client -> server: the B-52's pilot marks an entity as a target, or takes its mark off. */
+    public record MarkTarget(int entityId) implements CustomPacketPayload {
+        public static final Type<MarkTarget> TYPE = payloadType("mark_target");
+        public static final StreamCodec<FriendlyByteBuf, MarkTarget> CODEC =
+                StreamCodec.of((buf, msg) -> buf.writeVarInt(msg.entityId), buf -> new MarkTarget(buf.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(MarkTarget msg, IPayloadContext ctx) {
+            if (ctx.player() instanceof ServerPlayer player) mark(player, msg.entityId);
         }
     }
 

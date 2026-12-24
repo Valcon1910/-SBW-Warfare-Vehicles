@@ -395,6 +395,25 @@ def nsm():
     return m
 
 
+def alcm():
+    """AGM-86B: a long slab-sided grey body with a shark-like nose, swept wings and tail that unfold,
+    and the turbofan's intake popped up on top."""
+    m = Missile(6.3, AIR, (112, 117, 122))
+    m.band(0, .10, NOZZLE), m.band(5.55, 6.3, (92, 96, 101)), m.band(1.02, 1.06, YELLOW), m.band(4.42, 4.46, BROWN)
+    m.seam(.10, .85, 1.6, 2.6, 3.6, 4.6, 5.55), m.bolts(.87), m.bolts(2.62), m.bolts(4.62)
+    m.line(.25, .8, 5.5, .85), m.line(.75, .8, 5.5, .85)
+    m.text(3.0, .02, "AGM-86B", BLACK), m.text(3.0, .44, "AGM-86B", BLACK)
+    m.stencil(1.8, 2.3, .14, BLACK), m.hatch(3.8, 4.3, .15), m.hatch(1.2, 1.5, .32), m.hatch(4.8, 5.3, .82)
+    m.lathe([(0, .16), (.12, .20), (.85, .27), (1.6, .31), (4.7, .31), (5.5, .25), (6.0, .14), (6.3, .02)], sides=8)
+    for a in (0, 180):
+        m.fin("wing", (100, 105, 110), (2.75, 3.35), (2.05, 2.40), .28, 1.83, a, .05, bone="wings", y=.10)
+        m.fin("tail", (100, 105, 110), (.25, .75), (.15, .45), .18, .72, a, .04, bone="wings")
+    m.fin("rudder", (100, 105, 110), (.25, .80), (.10, .42), .18, .80, 90, .04, bone="wings")
+    m.box("inlet", DGREY, (-.13, .13), (.27, .47), (1.05, 1.75), "wings")
+    m.flare(0, 2.4, .6)
+    return m
+
+
 def cps():
     m = Missile(10.1, SHIP, WHITE)
     m.band(0, .15, NOZZLE), m.band(4.55, 4.85, BLACK), m.band(6.9, 7.1, BLACK), m.band(7.1, 10.1, (52, 52, 55))
@@ -545,7 +564,7 @@ def shell():
     return m
 
 
-MISSILES = {"rim_162_missile": essm, "rim_116_missile": ram, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "nsm_missile": nsm, "cps_missile": cps,
+MISSILES = {"rim_162_missile": essm, "rim_116_missile": ram, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "nsm_missile": nsm, "alcm_missile": alcm, "cps_missile": cps,
             "vl_asroc_missile": asroc, "mk54_torpedo": mk54, "mk48_torpedo": mk48, "hellfire_missile": hellfire,
             "stinger_missile": stinger, "hydra_rocket": hydra, "aa_shell": shell}
 

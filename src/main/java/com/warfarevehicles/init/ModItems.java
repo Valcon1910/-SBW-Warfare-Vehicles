@@ -35,6 +35,9 @@ public class ModItems {
     // Independence strike module: Naval Strike Missile
     public static final RegistryObject<Item> RGM_184_NSM =
             ITEMS.register("rgm_184_nsm", () -> new MissileItem(new Item.Properties()));
+    // B-52 air-launched cruise missile
+    public static final RegistryObject<Item> AGM_86_ALCM =
+            ITEMS.register("agm_86_alcm", () -> new MissileItem(new Item.Properties()));
     // Virginia torpedo ammunition
     public static final RegistryObject<Item> MK48_TORPEDO =
             ITEMS.register("mk48_torpedo", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
