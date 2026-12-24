@@ -112,21 +112,16 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     private static final EntityDataAccessor<Boolean> STERN_OPEN =
             SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.BOOLEAN);
 
-    // ── Stealth Mode (the driver's flare key): radars and seekers lose the ship ──
-    private static final EntityDataAccessor<Boolean> STEALTH =
-            SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Integer> STEALTH_TICKS =
+    // ── Cloak: see StealthSystem ──
+    private static final EntityDataAccessor<Integer> STEALTH_STATE =
             SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> STEALTH_COOLDOWN =
+    private static final EntityDataAccessor<Integer> STEALTH_SECONDS =
             SynchedEntityData.defineId(ZumwaltEntity.class, EntityDataSerializers.INT);
-    public static final int STEALTH_DURATION = 1200;                       // 60 s
-    /** Counted from activation: 60 s active, then 400 s before it can be used again. */
-    public static final int STEALTH_COOLDOWN_TICKS = STEALTH_DURATION + 8000;
     private static final double STEALTH_SHAKE_RANGE = 512;
+    /** No use before the constructor is done: SBW calls into this class from its own. */
+    private final StealthSystem stealth = new StealthSystem(this, STEALTH_STATE, STEALTH_SECONDS, STEALTH_SHAKE_RANGE);
     /** Detection range multiplier for seekers and radars while stealthed. */
     private static final double STEALTH_TRACK_MULTIPLIER = 0.05;
-    /** Left false (no initializer): SBW calls computed() before our data entries exist. */
-    private boolean stealthDataDefined;
     private com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData trackedData;
     private double baseTrackMultiplier = 1.0;
     private boolean flareHeld;
@@ -187,26 +182,21 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
         this.entityData.define(ATTACHED_VEHICLE_UUID, "");
         this.entityData.define(DOCKING_UUID, "");
         this.entityData.define(STERN_OPEN, false);
-        this.entityData.define(STEALTH, false);
-        this.entityData.define(STEALTH_TICKS, 0);
-        this.entityData.define(STEALTH_COOLDOWN, 0);
-        stealthDataDefined = true;
+        this.entityData.define(STEALTH_STATE, 0);
+        this.entityData.define(STEALTH_SECONDS, 0);
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("StealthTicks", getStealthTicks());
-        tag.putInt("StealthCooldown", getStealthCooldown());
+        stealth.save(tag);
         tag.putBoolean("SternOpen", this.entityData.get(STERN_OPEN));
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.entityData.set(STEALTH_TICKS, tag.getInt("StealthTicks"));
-        this.entityData.set(STEALTH_COOLDOWN, tag.getInt("StealthCooldown"));
-        this.entityData.set(STEALTH, tag.getInt("StealthTicks") > 0);
+        stealth.load(tag);
         this.entityData.set(STERN_OPEN, tag.getBoolean("SternOpen"));
     }
 
@@ -270,71 +260,65 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
     }
 
     @Override
-    public boolean isStealthActive() {
-        return this.entityData.get(STEALTH);
+    public StealthSystem stealth() {
+        return stealth;
     }
 
     @Override
-    public int getStealthTicks() {
-        return this.entityData.get(STEALTH_TICKS);
+    public void onHurt(float amount, @Nullable net.minecraft.world.entity.Entity attacker, boolean send) {
+        super.onHurt(amount, attacker, send);
+        if (send && amount > 0) stealth.damaged();           // SBW's own burning-out isn't sent
     }
 
     @Override
-    public int getStealthCooldown() {
-        return this.entityData.get(STEALTH_COOLDOWN);
+    public void tick() {
+        super.tick();
+        stealth.tick();
     }
 
-    /** Switches Stealth Mode on if it is off cooldown. Server side only. */
-    public boolean activateStealth() {
-        if (this.level().isClientSide() || this.isWreck() || getStealthCooldown() > 0) return false;
-        this.entityData.set(STEALTH_TICKS, STEALTH_DURATION);
-        this.entityData.set(STEALTH_COOLDOWN, STEALTH_COOLDOWN_TICKS);
-        this.entityData.set(STEALTH, true);
-        return true;
+    /** Any shot drops the cloak. */
+    @Override
+    public void afterShoot(@Nullable com.atsuishio.superbwarfare.data.gun.GunData gunData, Vec3 shootVec) {
+        super.afterShoot(gunData, shootVec);
+        stealth.fired();
     }
 
-    private void tickStealth() {
-        int ticks = getStealthTicks();
-        if (ticks > 0) {
-            this.entityData.set(STEALTH_TICKS, ticks - 1);
-            if (ticks == 1 || this.isWreck()) this.entityData.set(STEALTH, false);
-        }
-        if (isStealthActive() && (ticks == STEALTH_DURATION || this.tickCount % 5 == 0)) Stealthy.shakeOffMissiles(this, STEALTH_SHAKE_RANGE);
-        int cooldown = getStealthCooldown();
-        if (cooldown > 0) this.entityData.set(STEALTH_COOLDOWN, cooldown - 1);
+    @Override
+    public boolean isInvisible() {
+        return isStealthActive() || super.isInvisible();
     }
 
-    /** The driver's (seat 1) flare key switches Stealth Mode on; the ship has no flares. */
+    /** The driver's (seat 1) flare key switches the cloak off or back on; the ship has no flares. */
     @Override
     public void processInput(short keys) {
         boolean flare = (keys & 0x40) != 0;
         boolean pressed = flare && !flareHeld;
         flareHeld = flare;
-        if (pressed) activateStealth();
+        if (pressed) stealth.toggle();
         super.processInput((short) (keys & ~0x40));
     }
 
     @Override
     public void releaseDecoy() {
-        // no flares: the flare key switches stealth on (processInput)
+        // no flares: the flare key works the cloak (processInput)
     }
 
     /** Seekers and radars shrink their range by this vehicle's TrackDistanceMultiply (per-entity copy). */
     @Override
     public com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData computed() {
         var data = super.computed();
-        if (!stealthDataDefined) return data;
+        if (stealth == null) return data;
         if (data != trackedData) {
             trackedData = data;
             baseTrackMultiplier = data.trackDistanceMultiply;
         }
-        data.trackDistanceMultiply = isStealthActive() ? baseTrackMultiplier * STEALTH_TRACK_MULTIPLIER : baseTrackMultiplier;
+        data.trackDistanceMultiply = isStealthActive() ? baseTrackMultiplier * STEALTH_TRACK_MULTIPLIER
+                : baseTrackMultiplier * StealthSystem.PASSIVE_TRACK_MULTIPLIER;
         return data;
     }
 
     @Override
     protected void serverTick() {
-        tickStealth();
         if (--scanTick <= 0) {
             scanTick = SCAN_INTERVAL;
             scanAndIntercept();
@@ -1141,6 +1125,7 @@ public class ZumwaltEntity extends WarshipEntity implements Stealthy {
             if (!canIntercept(threat)) continue;
             if (!launchEssm(threat)) break;
             interceptedMissiles.add(threat.getUUID());
+            stealth.fired();
         }
         if (level instanceof ServerLevel serverLevel) {
             interceptedMissiles.removeIf(uuid -> {

@@ -8,7 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  * mode and stretch them into large dark wedges, so the glass never uses one. A vertex is complete
  * when the next one starts, so call {@link #finish()} after the last.
  */
-final class TriangleAsQuads implements VertexConsumer {
+public final class TriangleAsQuads implements VertexConsumer {
 
     private final VertexConsumer out;
     private boolean pending;
@@ -16,7 +16,7 @@ final class TriangleAsQuads implements VertexConsumer {
     private float x, y, z, u, v, nx, ny, nz;
     private int r, g, b, a, overlayU, overlayV, lightU, lightV;
 
-    TriangleAsQuads(VertexConsumer out) {
+    public TriangleAsQuads(VertexConsumer out) {
         this.out = out;
     }
 
@@ -69,7 +69,7 @@ final class TriangleAsQuads implements VertexConsumer {
     }
 
     /** Sends the vertex being built (and the quad's fourth corner after each third). */
-    void finish() {
+    public void finish() {
         if (!pending) return;
         pending = false;
         emit();

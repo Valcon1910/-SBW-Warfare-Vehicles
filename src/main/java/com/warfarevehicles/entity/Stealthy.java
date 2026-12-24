@@ -3,29 +3,34 @@ package com.warfarevehicles.entity;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * A vehicle with a Stealth Mode (RAH-66, Zumwalt): while active, seekers and radars can't find
- * it and missiles already homing on it lose it. Switched on with SBW's flare key.
- */
+/** A vehicle with a cloak (RAH-66, Zumwalt); see {@link StealthSystem}. */
 public interface Stealthy {
 
-    boolean isStealthActive();
+    /** Its cloak; null only while the entity is still being constructed. */
+    @Nullable
+    StealthSystem stealth();
 
-    /** Nothing shows ``e`` on radar or locks on to it: Stealth Mode is on, or it is a submerged submarine. */
-    static boolean hidden(Entity e) {
-        return e instanceof Stealthy s && s.isStealthActive() || e instanceof VirginiaEntity boat && boat.isHidden();
+    default boolean isStealthActive() {
+        StealthSystem s = stealth();
+        return s != null && s.cloaked();
     }
 
-    /** Ticks of stealth left while active. */
-    int getStealthTicks();
+    /** Nothing shows ``e`` on radar or locks on to it: cloaked (and not glitching), or a submerged submarine. */
+    static boolean hidden(Entity e) {
+        return e instanceof Stealthy s && s.isStealthActive() && !s.stealth().glitching()
+                || e instanceof VirginiaEntity boat && boat.isHidden();
+    }
 
-    /** Ticks until it can be switched on again (counted from activation). */
-    int getStealthCooldown();
+    /** A failing cloak is giving ``e`` away right now: radars paint it at once. */
+    static boolean flashing(Entity e) {
+        return e instanceof Stealthy s && s.isStealthActive() && s.stealth().glitching();
+    }
 
-    /** Too damaged to go stealthy. */
-    default boolean stealthDamaged() {
-        return false;
+    /** Uncloaked, but a seeker loses it at this moment. */
+    static boolean slipsLock(Entity e) {
+        return e instanceof Stealthy s && s.stealth() != null && s.stealth().slipsLock();
     }
 
     /**
@@ -37,10 +42,15 @@ public interface Stealthy {
         for (MissileProjectile missile : self.level().getEntitiesOfClass(MissileProjectile.class,
                 self.getBoundingBox().inflate(range), m -> me.equals(m.getTargetUUID()))) {
             Vec3 v = missile.getDeltaMovement();
-            Vec3 heading = v.lengthSqr() > 1e-6 ? v.normalize() : missile.getLookAngle();
-            missile.setTargetUUID("none");
-            missile.setTargetPos(missile.position().add(heading.scale(4096)));
-            missile.setLostTarget(true);
+            sendAway(missile, v.lengthSqr() > 1e-6 ? v.normalize() : missile.getLookAngle());
         }
+    }
+
+    /** ``missile`` forgets its target and flies on along ``heading``. */
+    static void sendAway(MissileProjectile missile, Vec3 heading) {
+        missile.setTargetUUID("none");
+        missile.setTargetPos(missile.position().add(heading.scale(4096)));
+        missile.setDeltaMovement(heading.scale(missile.getDeltaMovement().length()));
+        missile.setLostTarget(true);
     }
 }

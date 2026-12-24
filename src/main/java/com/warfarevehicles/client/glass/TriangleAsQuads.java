@@ -7,7 +7,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  * twice). Shader packs (Iris / Oculus, e.g. BSL) mishandle translucent entity render types in
  * TRIANGLES mode and stretch them into large dark wedges, so the glass never uses one.
  */
-final class TriangleAsQuads implements VertexConsumer {
+public final class TriangleAsQuads implements VertexConsumer {
 
     private final VertexConsumer out;
     private int inTriangle;
@@ -15,7 +15,7 @@ final class TriangleAsQuads implements VertexConsumer {
     private int r, g, b, a, overlayU, overlayV, lightU, lightV;
     private float u, v, nx, ny, nz;
 
-    TriangleAsQuads(VertexConsumer out) {
+    public TriangleAsQuads(VertexConsumer out) {
         this.out = out;
     }
 

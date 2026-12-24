@@ -11,8 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Every SBW seeker (vehicle missiles, guided anti-air, MANPADS, radars) picks its targets through
- * SeekTool.Builder, which runs each candidate through this filter: a vehicle in Stealth
- * Mode or a submerged submarine never passes it, so nothing can lock on to it.
+ * SeekTool.Builder, which runs each candidate through this filter: a cloaked
+ * vehicle or a submerged submarine never passes it, so nothing can lock on to it. An uncloaked
+ * stealth vehicle passes it most of the time, so locks on it keep breaking.
  */
 @Mixin(value = SeekTool.Builder.class, remap = false)
 public abstract class SeekToolStealthMixin {
@@ -24,7 +25,7 @@ public abstract class SeekToolStealthMixin {
     @Inject(method = "evaluate$lambda$2", at = @At("HEAD"), cancellable = true)
     private static void warfare_vehicles$hideStealthed(SeekTool.Builder builder, Entity e,
                                                        CallbackInfoReturnable<Boolean> cir) {
-        if (!Stealthy.hidden(e)) return;
+        if (!Stealthy.hidden(e) && !Stealthy.slipsLock(e)) return;
         // a submarine's own crew find another one by sonar
         Entity seeker = ((SeekToolStealthMixin) (Object) builder).entity;
         if (e instanceof VirginiaEntity && seeker != null && seeker.getRootVehicle() instanceof VirginiaEntity) return;

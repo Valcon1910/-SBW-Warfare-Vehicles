@@ -32,17 +32,22 @@ CANOPY = [
 ]
 LINES = {"sill": 1, "mid": 2, "roof": 3}
 
-# Transverse frame lines, as the station d where they cross the sill, mid and roof lines.
-# From the side three-view and photos: the pilot's side window runs from the A-pillar back
-# to a divider that leans aft at the top; the gunner's window ends at a near-vertical frame.
+# Transverse frame lines, as the station d where they cross the sill, mid and roof lines, from
+# photos of the prototypes: the windscreen runs back to the A-pillar, whose foot kinks aft round
+# a body-coloured cheek; from the top of the A-pillar a brace slants aft down to the sill, making
+# the pilot's side window a kite with a small triangular pane behind it; the crew stations are
+# split by a near-upright divider, and the gunner's square window ends at the pylon.
 FRONT = {"sill": 1.18, "mid": 1.18, "roof": 1.18}       # canopy base on the nose deck
-WS_TOP = {"sill": 2.20, "mid": 2.20, "roof": 2.20}      # windscreen top arch
-DIVIDER = {"sill": 2.66, "mid": 2.74, "roof": 2.80}     # between the crew stations
+PILLAR = {"sill": 1.98, "mid": 1.72, "roof": 2.20}      # A-pillar: edge of the pilot's hood
+BRACE = {"sill": 2.72, "mid": 2.53, "roof": 2.29}       # slanting brace in the pilot's hood
+DIVIDER = {"sill": 2.92, "mid": 2.95, "roof": 3.00}     # between the crew stations
 REAR = {"sill": 4.30, "mid": 4.30, "roof": 4.30}        # aft end of the gunner's glazing
 END = 4.62
 
-FRAME_W = 0.05          # frame bar width (on the canopy surface)
-FRAME_T = 0.035         # frame bar depth (out of the surface)
+POST = 0.055            # width of a frame along its own hood's edge
+RAIL = 0.050            # height of the sill rail and of the roof rails
+FRAME_OUT = 0.012       # the frames stand this far proud of the glass ...
+FRAME_IN = 0.022        # ... and reach this far inside it
 
 
 def line_wh(line, d):
@@ -63,47 +68,6 @@ def cpt(line, d, side):
     return (side * w, h, d)
 
 
-def line_run(line, d0, d1, side):
-    """Points along a canopy line from d0 to d1, including the loft stations in between."""
-    ds = [d0] + [r[0] for r in CANOPY if min(d0, d1) < r[0] < max(d0, d1)] + [d1]
-    if d1 < d0:
-        ds = [d0] + sorted([r[0] for r in CANOPY if d1 < r[0] < d0], reverse=True) + [d1]
-    return [cpt(line, d, side) for d in ds]
-
-
-def interior(d):
-    """A point inside the canopy at station d (for orienting faces and bars outward)."""
-    return (0.0, 1.95, d)
-
-
-def facet(kind, side, b0, b1):
-    """Polygon of one canopy facet between transverse lines b0 and b1.
-    kind: 'L' lower side (sill->mid), 'U' upper side (mid->roof), 'C' roof (both roof edges)."""
-    if kind == "L":
-        return line_run("sill", b0["sill"], b1["sill"], side) + line_run("mid", b1["mid"], b0["mid"], side)
-    if kind == "U":
-        return line_run("mid", b0["mid"], b1["mid"], side) + line_run("roof", b1["roof"], b0["roof"], side)
-    return line_run("roof", b0["roof"], b1["roof"], 1) + line_run("roof", b1["roof"], b0["roof"], -1)
-
-
-def newell(pts):
-    nx = ny = nz = 0.0
-    for i, a in enumerate(pts):
-        b = pts[(i + 1) % len(pts)]
-        nx += (a[1] - b[1]) * (a[2] + b[2])
-        ny += (a[2] - b[2]) * (a[0] + b[0])
-        nz += (a[0] - b[0]) * (a[1] + b[1])
-    return norm((nx, ny, nz))
-
-
-def outward(pts):
-    n = newell(pts)
-    c = mul(sum_pts(pts), 1.0 / len(pts))
-    if sum(n[k] * (c[k] - interior(c[2])[k]) for k in range(3)) < 0:
-        n = mul(n, -1)
-    return n
-
-
 def sum_pts(pts):
     s = (0.0, 0.0, 0.0)
     for p in pts:
@@ -111,136 +75,212 @@ def sum_pts(pts):
     return s
 
 
-def bar(p, a, b, out, toward=None, w=FRAME_W, t=FRAME_T, swatch="frame"):
-    """Rectangular frame bar along a->b lying on the surface with normal ``out``.
-    With ``toward`` (a point on the panel side) the bar is shifted onto that panel so the
-    frames of a hood and of the fixed canopy sit side by side instead of overlapping."""
-    e = norm(sub(b, a))
-    n = norm(sub(out, mul(e, sum(out[k] * e[k] for k in range(3)))))
-    s = norm(cross(n, e))
-    off = 0.0
-    if toward is not None:
-        mid = lerp(a, b, 0.5)
-        if sum(s[k] * (toward[k] - mid[k]) for k in range(3)) < 0:
-            s = mul(s, -1)
-        off = w / 2
-    a = sub(a, mul(e, w / 2))
-    b = add(b, mul(e, w / 2))
-    lo0 = add(add(a, mul(s, off - w / 2)), mul(n, -0.3 * t))
-    lo1 = add(add(b, mul(s, off - w / 2)), mul(n, -0.3 * t))
-    lo2 = add(add(b, mul(s, off + w / 2)), mul(n, -0.3 * t))
-    lo3 = add(add(a, mul(s, off + w / 2)), mul(n, -0.3 * t))
-    hi = [add(q, mul(n, t)) for q in (lo0, lo1, lo2, lo3)]
-    p.hexa([lo0, lo1, lo2, lo3] + hi, swatch=swatch)
+def shift(b, by):
+    """Boundary ``b`` moved ``by`` metres aft."""
+    return {k: v + by for k, v in b.items()}
 
 
-def frame_polyline(p, pts, outs, toward=None, **kw):
-    for i in range(len(pts) - 1):
-        bar(p, pts[i], pts[i + 1], outs[i], toward=toward, **kw)
+# The canopy skin is three strips of facets, each addressed by (d, v): d = station, v = 0..1
+# across the strip. L: sill -> mid, U: mid -> roof edge (one each side), C: across the roof.
+# Frames and panes are polygons cut out of the same strips along common edges, so they always
+# meet exactly and nothing can stick out past a corner.
+STRIP = {"L": ("sill", "mid"), "U": ("mid", "roof")}
 
 
-def facet_normal(kind, side, b0, b1):
-    return outward(facet(kind, side, b0, b1))
+def skin(kind, side, d, v):
+    if kind == "C":
+        return lerp(cpt("roof", d, 1), cpt("roof", d, -1), v)
+    a, b = STRIP[kind]
+    return lerp(cpt(a, d, side), cpt(b, d, side), v)
 
 
-def edge_frames(p, b, which, toward_d, sides=(1, -1), with_sill=True):
-    """Transverse frame along boundary b (sill->mid->roof->roof->mid->sill), shifted toward toward_d.
-    ``which`` limits it to 'L' (sill->mid), 'UC' (mid->roof->other roof) or 'all'."""
-    tw = lambda q: (q[0] * 0.9, q[1], toward_d)          # noqa: E731
-    nL = lambda s: outward([cpt("sill", b["sill"], s), cpt("mid", b["mid"], s), cpt("mid", b["mid"] + 0.3, s), cpt("sill", b["sill"] + 0.3, s)])  # noqa: E731,E501
-    nU = lambda s: outward([cpt("mid", b["mid"], s), cpt("roof", b["roof"], s), cpt("roof", b["roof"] + 0.3, s), cpt("mid", b["mid"] + 0.3, s)])  # noqa: E731,E501
-    for s in sides:
-        if which in ("L", "all") and with_sill:
-            a, c = cpt("sill", b["sill"], s), cpt("mid", b["mid"], s)
-            bar(p, a, c, nL(s), toward=tw(lerp(a, c, 0.5)))
-        if which in ("UC", "all"):
-            a, c = cpt("mid", b["mid"], s), cpt("roof", b["roof"], s)
-            bar(p, a, c, nU(s), toward=tw(lerp(a, c, 0.5)))
-    if which in ("UC", "all"):
-        a, c = cpt("roof", b["roof"], 1), cpt("roof", b["roof"], -1)
-        bar(p, a, c, (0, 1, 0), toward=tw(lerp(a, c, 0.5)))
+def facet_normal(kind, side, d):
+    d = min(max(d, CANOPY[0][0] + 0.03), CANOPY[-1][0] - 0.03)
+    along = sub(skin(kind, side, d + 0.02, 0.5), skin(kind, side, d - 0.02, 0.5))
+    n = norm(cross(along, sub(skin(kind, side, d, 1), skin(kind, side, d, 0))))
+    out = sub(skin(kind, side, d, 0.5), (0.0, cpt("sill", d, 1)[1] - 0.3, d))
+    return n if sum(n[k] * out[k] for k in range(3)) > 0 else mul(n, -1)
 
 
-def run_frames(p, line, d0, d1, side, normal_fn, toward_fn=None):
-    pts = line_run(line, d0, d1, side)
-    for a, c in zip(pts, pts[1:]):
-        m = lerp(a, c, 0.5)
-        bar(p, a, c, normal_fn(m), toward=toward_fn(m) if toward_fn else None)
+def skin_normal(kind, side, d, v):
+    """Facet normal; on a line two strips share, their average, so frames join across it."""
+    if kind == "C":
+        if v < 1e-6 or v > 1 - 1e-6:
+            return norm(add(facet_normal("C", 1, d), facet_normal("U", 1 if v < 0.5 else -1, d)))
+    elif kind == "U":
+        if v < 1e-6:
+            return norm(add(facet_normal("U", side, d), facet_normal("L", side, d)))
+        if v > 1 - 1e-6:
+            return norm(add(facet_normal("U", side, d), facet_normal("C", 1, d)))
+    elif v > 1 - 1e-6:
+        return norm(add(facet_normal("L", side, d), facet_normal("U", side, d)))
+    return facet_normal(kind, side, d)
 
 
-def surf_normal(kind, side):
-    """Outward normal of the facet type near a point (sampled from the facet around it)."""
-    def fn(m):
-        d = m[2]
-        d0, d1 = max(CANOPY[0][0], d - 0.2), min(CANOPY[-1][0], d + 0.2)
-        b0 = {"sill": d0, "mid": d0, "roof": d0}
-        b1 = {"sill": d1, "mid": d1, "roof": d1}
-        return facet_normal(kind, side, b0, b1)
-    return fn
+def _split(poly, d):
+    """Convex (d, v, edge) polygon cut at station d into (front, aft); edge i runs to vertex i+1."""
+    front, aft = [], []
+    n = len(poly)
+    for i, (pd, pv, e) in enumerate(poly):
+        qd, qv, _ = poly[(i + 1) % n]
+        if pd <= d + 1e-9:
+            front.append((pd, pv, e))
+        if pd >= d - 1e-9:
+            aft.append((pd, pv, e))
+        if (pd - d) * (qd - d) < -1e-15:
+            t = (d - pd) / (qd - pd)
+            x = (d, pv + (qv - pv) * t)
+            if pd < d:
+                front.append((*x, False))          # the cut itself is no edge of the frame
+                aft.append((*x, e))
+            else:
+                aft.append((*x, False))
+                front.append((*x, e))
+    return front, aft
 
 
-def avg_normal(f1, f2):
-    return lambda m: norm(add(f1(m), f2(m)))  # noqa: E731
+def pieces(poly):
+    """``poly`` cut at the canopy's stations, where the skin bends."""
+    out = []
+    for d in [r[0] for r in CANOPY]:
+        if min(q[0] for q in poly) < d - 1e-6 and max(q[0] for q in poly) > d + 1e-6:
+            front, poly = _split(poly, d)
+            out.append(front)
+    return out + [poly]
+
+
+def region(b0, b1, v0, v1, kind, edges=(True, True, True, True)):
+    """The part of a strip between boundaries b0 and b1 and heights v0..v1, as (d, v, edge) corners.
+    ``edges``: which of (b0, top, b1, bottom) are free edges that need a side wall."""
+    if kind == "C":
+        at = lambda b, v: b["roof"]                                            # noqa: E731
+    else:
+        lo, hi = STRIP[kind]
+        at = lambda b, v: b[lo] + (b[hi] - b[lo]) * v                          # noqa: E731
+    e0, top, e1, bottom = edges
+    return [(at(b0, v0), v0, e0), (at(b0, v1), v1, top), (at(b1, v1), v1, e1), (at(b1, v0), v0, bottom)]
+
+
+def frame(p, kind, side, poly):
+    """A frame member: ``poly`` of the skin given thickness, body colour outside, dark inside."""
+    for piece in pieces(poly):
+        pts = [skin(kind, side, d, v) for d, v, _ in piece]
+        ns = [skin_normal(kind, side, d, v) for d, v, _ in piece]
+        hi = [add(q, mul(n, FRAME_OUT)) for q, n in zip(pts, ns)]
+        lo = [add(q, mul(n, -FRAME_IN)) for q, n in zip(pts, ns)]
+        out = facet_normal(kind, side, piece[0][0])
+        p.face(hi, out=out, swatch="hull")
+        p.face(lo, out=mul(out, -1), swatch="frame")
+        c = mul(sum_pts(pts), 1.0 / len(pts))
+        for i, (_, _, edge) in enumerate(piece):
+            k = (i + 1) % len(piece)
+            if edge:
+                p.face([lo[i], lo[k], hi[k], hi[i]], out=sub(lerp(pts[i], pts[k], 0.5), c), swatch="frame")
+
+
+def pane(p, kind, side, poly, swatch="glass"):
+    for piece in pieces(poly):
+        p.face([skin(kind, side, d, v) for d, v, _ in piece], out=facet_normal(kind, side, piece[0][0]), swatch=swatch)
+
+
+def rail_v(kind, b0, b1):
+    """RAIL as a fraction of the strip's width, taken in the middle of b0..b1."""
+    key = "roof" if kind == "C" else STRIP[kind][0]
+    d = (b0[key] + b1[key]) / 2
+    a, b = skin(kind, 1, d, 0), skin(kind, 1, d, 1)
+    return RAIL / math.dist(a, b)
+
+
+def side_window(frames, glass, side, b0, b1):
+    """One side window between two posts: the glass runs unbroken over the mid line, with a rail
+    along the sill and one along the roof edge."""
+    vl, vu = rail_v("L", b0, b1), 1 - rail_v("U", b0, b1)
+    if frames:
+        frame(frames, "L", side, region(b0, b1, 0, vl, "L", (False, True, False, True)))
+        frame(frames, "U", side, region(b0, b1, vu, 1, "U", (False, False, False, True)))
+    if glass:
+        pane(glass, "L", side, region(b0, b1, vl, 1, "L"))
+        pane(glass, "U", side, region(b0, b1, 0, vu, "U"))
+
+
+def post(p, side, b0, b1):
+    for kind in ("L", "U"):
+        frame(p, kind, side, region(b0, b1, 0, 1, kind, (True, False, True, kind == "L")))
+
+
+def roof(frames, glass, b0, b1):
+    """Roof pane with its rails, between two arches."""
+    v = rail_v("C", b0, b1)
+    if frames:
+        frame(frames, "C", 1, region(b0, b1, 0, v, "C", (False, True, False, False)))
+        frame(frames, "C", 1, region(b0, b1, 1 - v, 1, "C", (False, False, False, True)))
+    if glass:
+        pane(glass, "C", 1, region(b0, b1, v, 1 - v, "C"))
+
+
+def arch(p, b0, b1):
+    frame(p, "C", 1, region(b0, b1, 0, 1, "C", (True, False, True, False)))
 
 
 # ── Canopy pieces ─────────────────────────────────────────────────────────────
-def glass_part(Mesh, pieces):
-    p = Part(Mesh, "glass")
-    for kind, side, b0, b1 in pieces:
-        pts = facet(kind, side, b0, b1)
-        p.face(pts, out=outward(pts))
-    return p.m
-
-
-def windscreen_glass(Mesh):
-    return glass_part(Mesh, [("U", 1, FRONT, WS_TOP), ("U", -1, FRONT, WS_TOP), ("C", 1, FRONT, WS_TOP)])
-
-
-def hood_glass(Mesh, front, rear, lower_front=None):
-    lf = lower_front or front
-    return glass_part(Mesh, [("L", 1, lf, rear), ("L", -1, lf, rear), ("U", 1, front, rear),
-                             ("U", -1, front, rear), ("C", 1, front, rear)])
-
-
-def windscreen_frame(Mesh):
-    """Fixed windscreen frame: base, A-pillars, facet edges and the top arch."""
-    p = Part(Mesh, "frame")
-    up = lambda s: surf_normal("U", s)                             # noqa: E731
+def windscreen(frames, glass):
+    """The windscreen (part of the pilot's hood): a flat front pane and a quarter light either
+    side, over the body-coloured cheeks."""
+    base, top = shift(FRONT, POST), shift(PILLAR, -POST * 0.5)
+    vu = 1 - rail_v("U", base, top)
     for s in (1, -1):
-        # A-pillar on the mid line, carried by the windscreen (sits on the upper facet)
-        run_frames(p, "mid", FRONT["mid"], WS_TOP["mid"], s, up(s),
-                   toward_fn=lambda m, s=s: cpt("roof", m[2], s))
-        # windscreen facet edge (roof line), centred
-        run_frames(p, "roof", FRONT["roof"], WS_TOP["roof"], s, avg_normal(up(s), lambda m: (0, 1, 0)))
-    # base on the nose deck and top arch
-    edge_frames(p, FRONT, "UC", FRONT["roof"] + 0.5)
-    edge_frames(p, WS_TOP, "UC", WS_TOP["roof"] - 0.5)
-    return p.m
+        if frames:
+            frame(frames, "L", s, region(FRONT, PILLAR, 0, 1, "L", (True, True, False, True)))      # cheek
+            frame(frames, "U", s, region(FRONT, base, 0, 1, "U", (True, False, True, False)))
+            frame(frames, "U", s, region(top, PILLAR, 0, 1, "U", (True, False, False, False)))
+            frame(frames, "U", s, region(base, top, vu, 1, "U", (False, False, False, True)))
+        if glass:
+            pane(glass, "U", s, region(base, top, 0, vu, "U"))
+    if frames:
+        arch(frames, FRONT, base)
+        arch(frames, top, PILLAR)
+    roof(frames, glass, base, top)
 
 
-def hood_frame(Mesh, front, rear, lower_front=None):
-    """Complete border frame of an opening hood plus its facet edges."""
-    p = Part(Mesh, "frame")
-    lf = lower_front or front
-    mid_d = (front["roof"] + rear["roof"]) / 2
+def front_hood(frames, glass):
+    """The pilot's hood behind the A-pillar: kite window, brace, triangular pane, divider."""
+    a0, a1 = PILLAR, shift(PILLAR, POST * 0.6)
+    b0, b1 = shift(BRACE, -POST / 2), shift(BRACE, POST / 2)
+    c0, c1 = shift(DIVIDER, -POST * 0.6), DIVIDER
+    # the brace meets the A-pillar at the roof edge
+    b0 = dict(b0, roof=max(b0["roof"], a1["roof"]))
     for s in (1, -1):
-        low = surf_normal("L", s)
-        upn = surf_normal("U", s)
-        # sill rail
-        run_frames(p, "sill", lf["sill"], rear["sill"], s, low, toward_fn=lambda m, s=s: cpt("mid", m[2], s))
-        # mid line: inside the hood it is a facet edge; ahead of `front` it is the A-pillar
-        if lf is not front:
-            run_frames(p, "mid", lf["mid"], front["mid"], s, low, toward_fn=lambda m, s=s: cpt("sill", m[2], s))
-            run_frames(p, "mid", front["mid"], rear["mid"], s, avg_normal(low, upn))
-        else:
-            run_frames(p, "mid", front["mid"], rear["mid"], s, avg_normal(low, upn))
-        run_frames(p, "roof", front["roof"], rear["roof"], s, avg_normal(upn, lambda m: (0, 1, 0)))
-    if lf is not front:
-        edge_frames(p, lf, "L", lf["sill"] + 0.5)
-        edge_frames(p, front, "UC", front["roof"] + 0.5)
-    else:
-        edge_frames(p, front, "all", mid_d)
-    edge_frames(p, rear, "all", mid_d)
+        if frames:
+            post(frames, s, a0, a1)
+            post(frames, s, b0, b1)
+            post(frames, s, c0, c1)
+        side_window(frames, glass, s, a1, b0)
+        side_window(frames, glass, s, b1, c0)
+    if frames:
+        arch(frames, a0, a1)
+        arch(frames, c0, c1)
+    roof(frames, glass, a1, c0)
+
+
+def rear_hood(frames, glass):
+    """The gunner's hood: one square window a side."""
+    a0, a1 = DIVIDER, shift(DIVIDER, POST * 0.6)
+    c0, c1 = shift(REAR, -POST), REAR
+    for s in (1, -1):
+        if frames:
+            post(frames, s, a0, a1)
+            post(frames, s, c0, c1)
+        side_window(frames, glass, s, a1, c0)
+    if frames:
+        arch(frames, a0, a1)
+        arch(frames, c0, c1)
+    roof(frames, glass, a1, c0)
+
+
+def hood_mesh(Mesh, builders, glass):
+    p = Part(Mesh, "glass" if glass else "frame")
+    for build in builders:
+        build(None if glass else p, p if glass else None)
     return p.m
 
 
@@ -256,9 +296,9 @@ def build_rear_fairing(Mesh, loft):
     return m
 
 
-def hinge(rear_bound, front_sill_d, side=-1):
+def hinge(front, rear, side=-1):
     """Hood hinge on the right sill (geo -x): front and rear points."""
-    return cpt("sill", front_sill_d, side), cpt("sill", rear_bound["sill"], side)
+    return cpt("sill", front["sill"], side), cpt("sill", rear["sill"], side)
 
 
 # Bone helpers for a hood that turns about an arbitrary (sloped) hinge line.
@@ -356,38 +396,54 @@ def seat(p, d, y):
         p.box((s * 0.13, FLOOR_H, d + 0.25), (s * 0.19, top - 0.02, d + 0.31), swatch="metal")      # stroking column
 
 
-def sidestick(p, d, y):
+def console(p, d, y):
+    """The side consoles the sidestick and the collective stand on, and a switch box on each wall."""
+    z = d - HAND_FWD
+    top = y + HAND_UP - 0.22
+    p.box((-0.56, FLOOR_H, z - 0.16), (-0.40, top, z + 0.30), swatch="interior")
+    p.box((-0.555, top, z - 0.15), (-0.405, top + 0.01, z + 0.29), swatch="panel")
+    p.box((0.40, FLOOR_H, z - 0.12), (0.56, top - 0.03, z + 0.32), swatch="interior")
+    p.box((0.405, top - 0.03, z - 0.11), (0.555, top - 0.02, z + 0.31), swatch="panel")
+    for s in (1, -1):
+        a, b = (0.50, 0.555) if s > 0 else (-0.555, -0.50)
+        p.box((a, top + 0.22, z - 0.02), (b, top + 0.40, z + 0.34), swatch="panel")
+
+
+def sidestick(Mesh, d, y):
+    """(pivot, mesh) of the cyclic sidestick, moved by the addon."""
+    p = Part(Mesh, "stick")
     hand = (-HAND_W - 0.05, y + HAND_UP, d - HAND_FWD)
-    base_h = hand[1] - 0.22
-    p.box((-0.56, FLOOR_H, hand[2] - 0.16), (-0.40, base_h, hand[2] + 0.30), swatch="interior")  # right console
-    p.box((-0.555, base_h, hand[2] - 0.15), (-0.405, base_h + 0.01, hand[2] + 0.29), swatch="panel")
+    base_h = hand[1] - 0.21
     p.prism((hand[0], base_h, hand[2]), (hand[0], base_h + 0.05, hand[2]), 0.045, n=6, r_b=0.02, swatch="rubber")
-    grip0 = (hand[0], base_h + 0.04, hand[2])
-    grip1 = (hand[0], hand[1] + 0.03, hand[2] - 0.03)
-    p.prism(grip0, grip1, 0.024, n=6, swatch="stick")
-    p.box((hand[0] - 0.02, grip1[1] - 0.01, grip1[2] - 0.025), (hand[0] + 0.02, grip1[1] + 0.03, grip1[2] + 0.02),
-          swatch="stick")
+    top = (hand[0], hand[1] + 0.03, hand[2] - 0.03)
+    p.prism((hand[0], base_h + 0.04, hand[2]), top, 0.024, n=6)
+    p.box((hand[0] - 0.02, top[1] - 0.01, top[2] - 0.025), (hand[0] + 0.02, top[1] + 0.03, top[2] + 0.02))
+    p.box((hand[0] - 0.006, top[1] - 0.03, top[2] - 0.04), (hand[0] + 0.006, top[1], top[2] - 0.02), swatch="navRed")   # trigger
+    return (hand[0], base_h, hand[2]), p.m
 
 
-def collective(p, d, y):
+def collective(Mesh, d, y):
+    """(pivot, mesh) of the collective lever, moved by the addon."""
+    p = Part(Mesh, "stick")
     hand = (HAND_W + 0.03, y + HAND_UP, d - HAND_FWD)
-    p.box((0.40, FLOOR_H, hand[2] - 0.12), (0.56, hand[1] - 0.25, hand[2] + 0.32), swatch="interior")  # left console
     pivot = (0.46, hand[1] - 0.22, hand[2] + 0.26)
     head = (hand[0], hand[1] - 0.02, hand[2])
     p.prism(pivot, head, 0.018, n=6, swatch="metal")
-    p.prism(add(head, (0, 0, 0.03)), add(head, (0, 0, -0.10)), 0.03, n=6, swatch="stick")         # grip
-    p.box((head[0] - 0.035, head[1] - 0.005, head[2] - 0.14), (head[0] + 0.035, head[1] + 0.045, head[2] - 0.08),
-          swatch="stick")                                                                        # switch box
+    p.prism(add(head, (0, 0, 0.03)), add(head, (0, 0, -0.10)), 0.03, n=6)                      # grip
+    p.box((head[0] - 0.035, head[1] - 0.005, head[2] - 0.14), (head[0] + 0.035, head[1] + 0.045, head[2] - 0.08))
+    return pivot, p.m
 
 
-def pedals(p, d, y):
+def pedal(Mesh, d, y, side):
+    """(pivot, mesh) of one pedal, moved by the addon."""
+    p = Part(Mesh, "metal")
     foot = (0.0, y + 0.63, d - 0.74)
-    for s in (1, -1):
-        x = s * 0.30
-        p.plate([(x - 0.05, foot[1] - 0.12, foot[2]), (x + 0.05, foot[1] - 0.12, foot[2]),
-                 (x + 0.05, foot[1] + 0.10, foot[2] - 0.06), (x - 0.05, foot[1] + 0.10, foot[2] - 0.06)],
-                (0, 0.26, -0.97), 0.02, swatch="metal")
-        p.box((x - 0.012, FLOOR_H, foot[2] - 0.05), (x + 0.012, foot[1] - 0.10, foot[2] - 0.02), swatch="metal")
+    x = side * 0.30
+    p.plate([(x - 0.05, foot[1] - 0.12, foot[2]), (x + 0.05, foot[1] - 0.12, foot[2]),
+             (x + 0.05, foot[1] + 0.10, foot[2] - 0.06), (x - 0.05, foot[1] + 0.10, foot[2] - 0.06)],
+            (0, 0.26, -0.97), 0.02)
+    p.box((x - 0.012, FLOOR_H, foot[2] - 0.05), (x + 0.012, foot[1] - 0.10, foot[2] - 0.02))
+    return (x, FLOOR_H, foot[2] - 0.035), p.m
 
 
 class PanelPlane:
@@ -423,12 +479,12 @@ def cube(centre, size, rx=0.0, swatch="panel"):
 
 
 def panel_cubes(pp, screens):
-    """MFD bezels and screens as cubes on the panel face (cubes so the emissive pass can light them).
+    """MFD bezels and screens as cubes on the panel face .
     screens: list of (x, v, width, height)."""
     rx = -pp.tilt                      # geo +rx leans the top toward the nose; panels lean aft
     cubes = []
     for x, v, w, h in screens:
-        cubes.append(cube(pp.at(x, v, 0.012), (w + 0.05, h + 0.05, 0.024), rx, "panel"))
+        cubes.append(cube(pp.at(x, v, 0.012), (w + 0.03, h + 0.03, 0.024), rx, "panel"))
         cubes.append(cube(pp.at(x, v, 0.026), (w, h, 0.006), rx, "screen"))
     return cubes
 
@@ -448,31 +504,34 @@ def panel_body(p, pp, depth, box_floor=None):
         p.box((-hw, lo, box_floor), (hw, t0[1], b0[2]), swatch="interior")
 
 
-PILOT_PANEL = PanelPlane(bottom=(1.62, 1.26), top=(1.71, 1.68), half_w=0.45)
-GUNNER_PANEL = PanelPlane(bottom=(2.80, 1.37), top=(2.89, 1.86), half_w=0.45)
-# Two large colour MFDs side by side and a smaller display between them (per crew station)
-MFDS = [(0.145, 0.22, 0.19, 0.24), (-0.145, 0.22, 0.19, 0.24), (0.0, 0.06, 0.08, 0.07)]
+PILOT_PANEL = PanelPlane(bottom=(1.50, 1.35), top=(1.58, 1.83), half_w=0.45)
+GUNNER_PANEL = PanelPlane(bottom=(2.80, 1.55), top=(2.90, 2.02), half_w=0.45)
+# As on the real aircraft: two large MFDs side by side, a small multi-purpose display below and
+# outboard of each; plus a strip of warning lights under the glareshield. (x, v, width, height);
+# the addon draws the live pages on them (CockpitDisplays.java has the same table).
+DISPLAYS = [(0.118, 0.265, 0.20, 0.22), (-0.118, 0.265, 0.20, 0.22),
+            (0.340, 0.170, 0.13, 0.13), (-0.340, 0.170, 0.13, 0.13), (0.0, 0.442, 0.62, 0.034)]
 
 
 def build_cockpit(Mesh, shoulder_at):
     p = Part(Mesh, "interior")
     for d, y in (PILOT, GUNNER):
         seat(p, d, y)
-        sidestick(p, d, y)
-        collective(p, d, y)
-        pedals(p, d, y)
-    # pilot panel hangs below the windscreen deck, with a glareshield lip
+        console(p, d, y)
+    # pilot panel hangs below the windscreen deck, with a glareshield lip and a compass on it
     panel_body(p, PILOT_PANEL, 0.05)
-    p.box((-0.47, 1.68, 1.64), (0.47, 1.715, 1.78), swatch="panel")
+    top = PILOT_PANEL.at(0, PILOT_PANEL.len)
+    p.box((-0.39, top[1], top[2] - 0.05), (0.39, top[1] + 0.02, top[2] + 0.07), swatch="rubber")
+    p.box((-0.035, top[1] + 0.02, top[2] - 0.01), (0.035, top[1] + 0.07, top[2] + 0.05), swatch="stick")
     # gunner panel is the aft face of a console box behind the pilot's seat
     panel_body(p, GUNNER_PANEL, 0.05, box_floor=2.60)
     top = GUNNER_PANEL.at(0, GUNNER_PANEL.len)
-    p.box((-0.47, top[1], 2.58), (0.47, top[1] + 0.035, top[2] + 0.07), swatch="panel")
+    p.box((-0.47, top[1], 2.58), (0.47, top[1] + 0.02, top[2] + 0.07), swatch="rubber")
     return p.m
 
 
 def build_screens():
-    return panel_cubes(PILOT_PANEL, MFDS) + panel_cubes(GUNNER_PANEL, MFDS)
+    return panel_cubes(PILOT_PANEL, DISPLAYS) + panel_cubes(GUNNER_PANEL, DISPLAYS)
 
 
 # ── External lights (cubes, so the emissive texture makes them glow) ──────────

@@ -1,6 +1,5 @@
 package com.warfarevehicles.entity;
 
-import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import net.minecraft.resources.ResourceLocation;
 import com.atsuishio.superbwarfare.data.vehicle.DefaultVehicleData;
 import com.atsuishio.superbwarfare.data.vehicle.subdata.SeatInfo;
@@ -28,14 +27,12 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
     public static final int BAY_HELLFIRES = 6;
     public static final String STINGER_WEAPON = "Stinger";
     public static final int WING_STINGERS = 12;
-    /** The XM301 is stowed while stealthed, so it can't fire then. */
+    /** The XM301 is stowed while cloaked and has to swing out before it can fire. */
     private static final String CANNON_WEAPON = "Cannon";
 
-    private static final EntityDataAccessor<Boolean> STEALTH =
-            SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Integer> STEALTH_TICKS =
+    private static final EntityDataAccessor<Integer> STEALTH_STATE =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> STEALTH_COOLDOWN =
+    private static final EntityDataAccessor<Integer> STEALTH_SECONDS =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.INT);
 
     /** Optional fits: Longbow mast radar and EFAMS stub wings, fitted by default (NBT "MastRadar" / "NoEfams"). */
@@ -44,20 +41,16 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
     private static final EntityDataAccessor<Boolean> EFAMS =
             SynchedEntityData.defineId(RAH66Entity.class, EntityDataSerializers.BOOLEAN);
 
-    /** Missiles homing on it within this many blocks lose it when stealth goes on. */
+    /** Missiles homing on it within this many blocks lose it when it cloaks. */
     private static final double STEALTH_SHAKE_RANGE = 320;
-    public static final int STEALTH_DURATION = 600; // 30 s
-    /** Counted from activation: 30 s active, then 120 s before it can be used again. */
-    public static final int STEALTH_COOLDOWN_TICKS = STEALTH_DURATION + 2400;
+    /** The cloak. No use before the constructor is done: SBW calls into this class from its own. */
+    private final StealthSystem stealth = new StealthSystem(this, STEALTH_STATE, STEALTH_SECONDS, STEALTH_SHAKE_RANGE);
+    /** Ticks the XM301 needs to swing out of its fairing after the cloak drops. */
+    private static final int GUN_DEPLOY_TICKS = 24;
+    private int gunDeploy;
 
     /** Lock-on / radar detection range multiplier while stealthed (SW's stealth mechanic). */
     private static final double STEALTH_TRACK_MULTIPLIER = 0.05;
-
-    /**
-     * SW's VehicleEntity calls {@link #computed()} from inside defineSynchedData, before our
-     * own data entries exist. Left false (no initializer) until they are defined.
-     */
-    private boolean stealthDataDefined;
 
     private DefaultVehicleData trackedData;
     private double baseTrackMultiplier = 1.0;
@@ -94,29 +87,15 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(STEALTH, false);
-        builder.define(STEALTH_TICKS, 0);
-        builder.define(STEALTH_COOLDOWN, 0);
+        builder.define(STEALTH_STATE, 0);
+        builder.define(STEALTH_SECONDS, 0);
         builder.define(MAST_RADAR, false);
         builder.define(EFAMS, true);
-        stealthDataDefined = true;
     }
-
-    /** Below this fraction of max health the damaged RAM coating can't hide the aircraft. */
-    public static final float STEALTH_MIN_HEALTH = 0.3f;
 
     @Override
-    public boolean stealthDamaged() {
-        return this.getHealth() < STEALTH_MIN_HEALTH * this.getMaxHealth();
-    }
-
-    /** Activates stealth if it is off cooldown and the airframe isn't too damaged. Server side only. */
-    public boolean activateStealth() {
-        if (this.level().isClientSide() || getStealthCooldown() > 0 || stealthDamaged()) return false;
-        this.entityData.set(STEALTH_TICKS, STEALTH_DURATION);
-        this.entityData.set(STEALTH_COOLDOWN, STEALTH_COOLDOWN_TICKS);
-        this.entityData.set(STEALTH, true);
-        return true;
+    public StealthSystem stealth() {
+        return stealth;
     }
 
     public boolean hasMastRadar() {
@@ -132,9 +111,7 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         super.readAdditionalSaveData(tag);
         this.entityData.set(MAST_RADAR, tag.getBoolean("MastRadar"));
         this.entityData.set(EFAMS, !tag.getBoolean("NoEfams"));
-        this.entityData.set(STEALTH_TICKS, tag.getInt("StealthTicks"));
-        this.entityData.set(STEALTH_COOLDOWN, tag.getInt("StealthCooldown"));
-        this.entityData.set(STEALTH, tag.getInt("StealthTicks") > 0);
+        stealth.load(tag);
     }
 
     @Override
@@ -142,23 +119,7 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("MastRadar", hasMastRadar());
         tag.putBoolean("NoEfams", !hasEfams());
-        tag.putInt("StealthTicks", getStealthTicks());
-        tag.putInt("StealthCooldown", getStealthCooldown());
-    }
-
-    @Override
-    public boolean isStealthActive() {
-        return this.entityData.get(STEALTH);
-    }
-
-    @Override
-    public int getStealthTicks() {
-        return this.entityData.get(STEALTH_TICKS);
-    }
-
-    @Override
-    public int getStealthCooldown() {
-        return this.entityData.get(STEALTH_COOLDOWN);
+        stealth.save(tag);
     }
 
     /** Ticks the helicopter has to sit still on the ground before the engine shuts down. */
@@ -175,28 +136,22 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         super.tick();
         updateGear();
         shutDownWhenLanded();
-        if (this.level().isClientSide()) return;
-        int ticks = getStealthTicks();
-        if (ticks > 0 && stealthDamaged() && !this.level().isClientSide()) {   // damage breaks stealth
-            this.entityData.set(STEALTH_TICKS, 0);
-            this.entityData.set(STEALTH, false);
-            ticks = 0;
-        }
-        if (ticks > 0) {
-            this.entityData.set(STEALTH_TICKS, ticks - 1);
-            if (ticks == 1) this.entityData.set(STEALTH, false);
-        }
-        if (isStealthActive() && (ticks == STEALTH_DURATION || this.tickCount % 5 == 0)) shakeOffMissiles();
-        int cooldown = getStealthCooldown();
-        if (cooldown > 0) this.entityData.set(STEALTH_COOLDOWN, cooldown - 1);
+        if (isStealthActive()) gunDeploy = GUN_DEPLOY_TICKS;
+        else if (gunDeploy > 0) gunDeploy--;
+        stealth.tick();
     }
 
-    /**
-     * Missiles already homing on the helicopter lose it when it goes stealthy: their target is
-     * dropped and they fly on in a straight line along their current heading.
-     */
-    private void shakeOffMissiles() {
-        Stealthy.shakeOffMissiles(this, STEALTH_SHAKE_RANGE);
+    @Override
+    public void onHurt(float amount, @Nullable net.minecraft.world.entity.Entity attacker, boolean send) {
+        super.onHurt(amount, attacker, send);
+        if (send && amount > 0) stealth.damaged();           // SBW's own burning-out isn't sent
+    }
+
+    /** Any shot drops the cloak. */
+    @Override
+    public void afterShoot(@Nullable com.atsuishio.superbwarfare.data.gun.GunData gunData, Vec3 shootVec) {
+        super.afterShoot(gunData, shootVec);
+        stealth.fired();
     }
 
     /**
@@ -223,36 +178,36 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
 
     /**
      * SW's seekers and radars shrink a vehicle's detection range by its
-     * {@code TrackDistanceMultiply}; drop it while stealthed so missiles can't lock on.
+     * {@code TrackDistanceMultiply}; drop it while cloaked so missiles can't lock on.
      * The computed data is a per-entity copy, so changing it here only affects this helicopter.
      */
     @Override
     public DefaultVehicleData computed() {
         DefaultVehicleData data = super.computed();
-        if (!stealthDataDefined) return data;
+        if (stealth == null) return data;
         if (data != trackedData) {
             trackedData = data;
             baseTrackMultiplier = data.trackDistanceMultiply;
         }
         data.trackDistanceMultiply = isStealthActive()
                 ? baseTrackMultiplier * STEALTH_TRACK_MULTIPLIER
-                : baseTrackMultiplier;
+                : baseTrackMultiplier * StealthSystem.PASSIVE_TRACK_MULTIPLIER;
         return data;
     }
 
-    // ── Flare key (SBW's decoy key) switches stealth on instead of releasing flares ──
+    // ── Flare key (SBW's decoy key) switches the cloak off and on; no flares ──
 
     @Override
     public void processInput(short keys) {
         // the flare key never releases flares or smoke here: near a Zumwalt with a free helipad it
-        // docks (or cancels docking), otherwise it switches stealth on. Edge-detected with our own
+        // docks (or cancels docking), otherwise it switches the cloak off or back on. Edge-detected with our own
         // flag, since SBW's decoy-input state is never set for this helicopter.
         boolean flare = (keys & 0x40) != 0;
         boolean pressed = flare && !flareHeld;
         flareHeld = flare;
         if (pressed && !level().isClientSide() && !ZumwaltEntity.toggleDocking(this)
                 && ZumwaltEntity.findDockingShip(this) == null) {
-            activateStealth();
+            stealth.toggle();
         }
         super.processInput((short) (keys & ~0x40));
     }
@@ -261,7 +216,7 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
 
     @Override
     public void releaseDecoy() {
-        // no flares: the decoy key switches stealth on (processInput)
+        // no flares: the decoy key works the cloak (processInput)
     }
 
     // ── Weapons that can't fire in the current state ──
@@ -291,9 +246,10 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         return getAmmoCount(HELLFIRE_WEAPON) <= 0 || data != null && data.reloading();
     }
 
-    /** The XM301 is stowed in stealth; the bay doors can't open (no Hellfire) with the gear down. */
+    /** The XM301 is stowed while cloaked: pulling the trigger drops the cloak and it fires once it is out; the bay doors can't open (no Hellfire) with the gear down. */
     private boolean gunStowed(@Nullable String weaponName) {
-        return CANNON_WEAPON.equals(weaponName) && isStealthActive()
+        if (CANNON_WEAPON.equals(weaponName) && isStealthActive()) stealth.fired();
+        return CANNON_WEAPON.equals(weaponName) && gunDeploy > 0
                 || HELLFIRE_WEAPON.equals(weaponName) && !isGearUp();
     }
 

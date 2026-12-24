@@ -30,6 +30,26 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Seat 2: 12 Tomahawks from the vertical launch tubes, fired even while submerged: the hatch opens, the missile rises through the water in a trail of bubbles and its motor lights as it breaks the surface.
   - New ammunition: the Mk 48 ADCAP torpedo, crafted from a seeker, high-energy explosives, TNT, a missile engine and steel ingots.
 
+### Automatic cloak (RAH-66 and Zumwalt)
+- Replaces Stealth Mode. While it has a crew, the vehicle cloaks by itself once it hasn't fired for 10 s, or 29 s after it was last hit. It fades out block by block and becomes invisible, crew included.
+- Up close, a faint shimmer that bends and blurs whatever is behind it gives it away. Further off there is nothing to see.
+- Cloaked, it doesn't show on radar, can't be locked on, and missiles chasing it lose it. SBW's name and health bar under the crosshair are hidden too.
+- Firing drops the cloak at once. The Zumwalt's automatic ESSM defence counts as firing. The RAH-66's cannon first swings out of its fairing, so it starts firing about a second after the trigger is pulled.
+- Below 40% health the cloak fails: the vehicle flickers into view and flashes up on enemy radars for a moment, more and more often the worse the damage.
+- Even uncloaked, its shape fools seekers: they lock on from only half the usual distance and keep losing it, and about half of the missiles homing on it fly off to one side.
+- The flare key now switches the cloak off and back on. The line under the crosshair shows CLOAKED, the seconds until it cloaks, CLOAK FAILING or CLOAK OFF.
+
+### RAH-66 cockpit
+- New window layout after the real prototypes: a flat windscreen with a small quarter light on each side, slanting pillars, a braced pilot's window and a square one for the gunner. The frames are olive like the hull and no longer stick out past the windows.
+- Working displays at both seats:
+  - a radar with a turning sweep, contacts and their distance;
+  - a flight page for the pilot (horizon, heading, speed, height and climb) and a stores page for the gunner (rounds left and where the gun points);
+  - an engine page (power, energy, hull) and a cloak page.
+- Warning lights that blink for an incoming missile, engine damage, low energy, hull damage and sinking too fast near the ground, plus lights for the gear and the cloak.
+- Rows of blinking panel lamps, and a stick, collective and pedals that move as the pilot flies.
+- The displays start up one after another when someone gets in, glow at night, and flicker when the helicopter is badly damaged.
+- Both seats sit slightly further back so the displays are in view.
+
 ### Missiles, torpedoes and explosions
 - All missiles, rockets, shells and torpedoes have new models at true scale, with their real boosters, folding fins, wings and markings.
 - They fly like the real ones:
@@ -64,12 +84,11 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Radar screens are no longer mirrored left to right.
 - The Zumwalt's missile defence no longer shoots at torpedoes under water.
 - Ground vehicles can reverse off the helipad.
-- Stealth Mode and the stern door keep their state when the world is reloaded.
+- The cloak and the stern door keep their state when the world is reloaded.
 - The camera returns to normal after leaving a Zumwalt seat.
 - A Virginia dropped into the water no longer sinks far below its ordered depth first.
 
 ### Zumwalt
-- Stealth Mode: the driver (seat 1) presses the flare key to hide the ship for 60 s. Seekers and radars can't find or lock onto it, missiles already chasing it lose track, and it disappears from other ships' and helicopters' radar screens. It recharges for 400 s afterwards; the driver's HUD shows READY, ACTIVE or RELOADING with a countdown.
 - Boarding: right-click anywhere on the hull to board the ship; right-click a vehicle parked on the deck to board that vehicle instead.
 - Helipad:
   - Any vehicle that stops on the helipad with its engine off is anchored to it and rides along with the ship. Ground vehicles are released when they start their engine; destroyed vehicles are released and fall.

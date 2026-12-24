@@ -6,7 +6,11 @@ import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
 import com.warfarevehicles.entity.ZumwaltEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.warfarevehicles.client.cloak.CloakRenderer;
+import com.warfarevehicles.client.glass.GlassPass;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
@@ -35,6 +39,28 @@ public class ZumwaltRenderer extends BasicVehicleRenderer {
     @Override
     public float renderScale() {
         return 1f;
+    }
+
+    /** Distances (blocks) at which the cloak's shimmer starts to fade and is gone. */
+    private static final float SHIMMER_NEAR = 18f, SHIMMER_FAR = 60f;
+
+    @Override
+    public void render(VehicleEntity entity, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (!CloakRenderer.applies(entity, partialTick)) {
+            super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);
+            return;
+        }
+        if (CloakRenderer.unseen(entity, partialTick, SHIMMER_FAR)) return;
+        ResourceLocation texture = GlassPass.texture(entity, getCurrentModelEntry(poseStack, entity));
+        super.render(entity, yaw, partialTick, poseStack, CloakRenderer.begin(buffer), packedLight);
+        CloakRenderer.end(entity, texture, partialTick, SHIMMER_NEAR, SHIMMER_FAR);
+    }
+
+    /** Nothing glows through the cloak. */
+    @Override
+    public void renderEmissive(VehicleEntity entity, VehicleModelInstance instance, float yaw, float partialTick,
+                               PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (!CloakRenderer.isCapturing()) super.renderEmissive(entity, instance, yaw, partialTick, poseStack, buffer, packedLight);
     }
 
     @Override

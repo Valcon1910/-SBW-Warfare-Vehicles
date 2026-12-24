@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
-import com.warfarevehicles.entity.RAH66Entity;
 import java.util.function.Function;
 
 /**
@@ -32,9 +31,6 @@ import java.util.function.Function;
  * show through them. Their texture's alpha sets how clear the glass is.
  */
 public final class GlassPass {
-
-    /** Layers of glass drawn over each other for the RAH-66's frosted stealth canopy. */
-    private static final int FROST_LAYERS = 20;
 
     private static final Map<VehicleModelInstance, int[]> GLASS_BONES = new WeakHashMap<>();
 
@@ -86,27 +82,14 @@ public final class GlassPass {
             if (!ancestorsVisible(instance, index)) continue;
             BoneState bone = instance.getBone(index);
             bone.visible = true;
-            // RAH-66 in stealth: the canopy goes frosted / near-opaque (stacked tinted layers;
-            // the glass alpha compounds), so the crew can't be seen through it
-            // (the crew, looking out from inside in first person, still see through it)
-            boolean frosted = vehicle instanceof RAH66Entity rah && rah.isStealthActive() && !viewedFromInside(vehicle);
-            int layers = frosted ? FROST_LAYERS : 1;
-            float tint = frosted ? 0.62f : 1f;
-            for (int l = 0; l < layers; l++) {
-                // quads as they are, triangles as degenerate quads in the same buffer (see TriangleAsQuads)
-                instance.renderSingleBonePass(poseStack, index, buffer.getBuffer(quads), packedLight,
-                        OverlayTexture.NO_OVERLAY, tint, tint, tint * 0.95f, 1f, true, false);
-                TriangleAsQuads tri = new TriangleAsQuads(buffer.getBuffer(quads));
-                instance.renderSingleBonePass(poseStack, index, tri, packedLight,
-                        OverlayTexture.NO_OVERLAY, tint, tint, tint * 0.95f, 1f, false, false);
-            }
+            // quads as they are, triangles as degenerate quads in the same buffer (see TriangleAsQuads)
+            instance.renderSingleBonePass(poseStack, index, buffer.getBuffer(quads), packedLight,
+                    OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f, true, false);
+            TriangleAsQuads tri = new TriangleAsQuads(buffer.getBuffer(quads));
+            instance.renderSingleBonePass(poseStack, index, tri, packedLight,
+                    OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f, false, false);
             bone.visible = false;              // keep it out of the emissive pass
         }
-    }
-
-    private static boolean viewedFromInside(VehicleEntity vehicle) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        return mc.player != null && mc.player.getVehicle() == vehicle && mc.options.getCameraType().isFirstPerson();
     }
 
     private static boolean ancestorsVisible(VehicleModelInstance instance, int index) {
@@ -116,7 +99,7 @@ public final class GlassPass {
         return true;
     }
 
-    private static ResourceLocation texture(VehicleEntity vehicle, VehicleModelEntry entry) {
+    public static ResourceLocation texture(VehicleEntity vehicle, VehicleModelEntry entry) {
         if (entry == null) return null;
         if (!entry.isLOD()) {
             SkinInfo skin = VehicleSkin.getSkin(vehicle);

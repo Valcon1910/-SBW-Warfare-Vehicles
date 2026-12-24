@@ -13,6 +13,7 @@
   "client": [
     "GeoVehicleRendererMixin",
     "DecoyOverlayHelperMixin",
+    "VehicleTeamOverlayMixin",
     "ContainerBlockPreviewMixin"
   ],
   "injectors": {

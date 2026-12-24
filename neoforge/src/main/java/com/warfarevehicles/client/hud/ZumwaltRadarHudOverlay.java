@@ -94,7 +94,7 @@ public class ZumwaltRadarHudOverlay {
             float entityAngle = (float) Math.toDegrees(Math.atan2(radarX, radarZ));
             if (entityAngle < 0) entityAngle += 360f;
 
-            if (RadarDrawing.sweepCrossed(prevSweep, sweepAngle, entityAngle)) {
+            if (RadarDrawing.sweepCrossed(prevSweep, sweepAngle, entityAngle) || Stealthy.flashing(entity)) {
                 blipTimes.put(entity.getId(), nowMs);
             }
 

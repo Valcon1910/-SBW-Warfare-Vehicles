@@ -9,7 +9,7 @@ the fin serial and small stencils. Lines are drawn so they are exactly one texel
 text is stamped onto the texel grid (charts run along the fuselage axis), so both stay crisp.
 Single-colour parts use flat palette cells.
 
-The emissive texture only lights cube faces (MFD screens, navigation lights, beacon):
+The emissive texture only lights cube faces (navigation lights, beacon):
 SBW draws polygon meshes in its emissive pass with a non-glowing cutout type, so their
 area is left fully transparent.
 """
@@ -399,29 +399,78 @@ def rotor(g, bone):
 
 def interior(g, bone):
     col = np.broadcast_to(np.array(SOLID_RGBA["interior"][:3], float), g.P.shape).copy()
-    col *= (1 + 0.05 * (vnoise(g.P, 0.3, 11) - 0.5))[..., None]
-    col[g.edge_distance() < 0.5 / g.D] *= 0.8
-    return col
+    col *= (1 + 0.07 * (vnoise(g.P, 0.3, 11) - 0.5) + 0.05 * (vnoise(g.P, 0.03, 14) - 0.5))[..., None]
+    if g.n[1] > 0.8 and g.y.mean() < 0.8:                     # floor: ribbed mat, worn under the boots
+        col *= np.where(g.iy % 4 == 0, 0.8, 1.0)[..., None]
+        col *= (1 + 0.25 * np.clip(vnoise(g.P, 0.18, 15) - 0.55, 0, 1))[..., None]
+    elif abs(g.n[1]) < 0.7 and g.chart.w > 40:                # walls: frames, a wiring run, fasteners
+        rib = g.ix % 34 == 6
+        col[g.ix % 34 == 7] *= 1.18
+        col[rib] *= 0.68
+        run = (g.iy == g.chart.h // 3) | (g.iy == g.chart.h // 3 + 2)
+        col[run] = np.array([34, 35, 37])
+        col[run & (g.ix % 17 == 0)] = np.array([128, 122, 104])      # cable clips
+        col[(g.ix % 34 == 11) & (g.iy % 8 == 4)] *= 1.35
+    return relief(g, col, 1.0, 0.16)
 
 
 def seat(g, bone):
     col = np.broadcast_to(np.array(SOLID_RGBA["seat"][:3], float), g.P.shape).copy()
-    col *= (1 + 0.08 * (vnoise(g.P, 0.06, 12) - 0.5))[..., None]
-    # shoulder harness straps on the seat backs
-    straps = (np.abs(np.abs(g.x) - 0.11) < 0.028) & (g.n[2] < -0.5)
-    col[straps] = np.array([92, 88, 66])
-    col[g.edge_distance() < 0.5 / g.D] *= 0.75
-    return col
+    col *= (1 + 0.10 * (vnoise(g.P, 0.06, 12) - 0.5) + 0.08 * (vnoise(g.P, 0.015, 16) - 0.5))[..., None]
+    front, top = g.n[2] < -0.5, g.n[1] > 0.8
+    if (front or top) and g.chart.w > 24 and g.chart.h > 24:
+        seam = np.abs(np.abs(g.x) - 0.06) < 0.55 / g.D        # quilted pad
+        col[seam] *= 0.72
+        col[(g.iy % 10 == 0) & (np.abs(g.x) < 0.06)] *= 0.78
+    if front or top:                                          # five-point harness
+        straps = np.abs(np.abs(g.x) - 0.11) < 0.022
+        col[straps] = np.array([104, 100, 74])
+        col[np.abs(np.abs(g.x) - 0.11) < 0.55 / g.D] *= 0.8
+        if top:
+            z = (g.z.min() + g.z.max()) / 2
+            buckle = np.hypot(g.x, g.z - z) < 0.03
+            col[(np.abs(g.z - z) < 0.015)] = np.array([104, 100, 74])
+            col[buckle] = np.array([148, 148, 144])
+    return relief(g, col, 1.0, 0.14)
+
+
+KEYS = [(74, 77, 80), (74, 77, 80), (92, 95, 97), (58, 60, 63), (112, 112, 108), (150, 118, 40), (134, 44, 36), (52, 88, 60)]
 
 
 def panel(g, bone):
+    """Instrument panels, consoles and switch boxes: rows of keys in blocks, each with its label
+    line, left clear round the displays."""
     col = np.broadcast_to(np.array(SOLID_RGBA["panel"][:3], float), g.P.shape).copy()
-    # rows of switches and their labels (1-texel dots)
-    key = vnoise(g.P, 1.0 / g.D, 13)
-    dots = (key > 0.80) & (g.iy % 3 == 0)
-    col[dots] = np.array([104, 106, 104])
-    col[(key > 0.96) & ~dots] = np.array([140, 116, 40])
-    return col
+    col *= (1 + 0.12 * (vnoise(g.P, 0.02, 13) - 0.5))[..., None]
+    if g.chart.w < 14 or g.chart.h < 14 or g.n[2] < -0.3 or g.n[1] < -0.3:
+        return relief(g, col, 1.0, 0.25)
+    ix, iy = g.ix - PAD - 3, g.iy - PAD - 3
+    cx, cy = ix // 5, iy // 6
+    r1 = (np.sin(cx * 12.9898 + cy * 78.233 + len(g.chart.polys2d)) * 43758.5453) % 1
+    r2 = (np.sin(cx * 39.346 + cy * 11.135 + 4.0) * 24634.6345) % 1
+    clear = (g.edge_distance() * g.D > 3.5)
+    if g.n[2] > 0.6:                                          # the instrument panels
+        import cockpit as ck
+        for plane in (ck.PILOT_PANEL, ck.GUNNER_PANEL):
+            if abs(g.z.mean() - (plane.b[0] + plane.t[0]) / 2) > 0.12:
+                continue
+            v = (g.y - plane.b[1]) / plane.up[0]
+            for x, v0, w, h in ck.DISPLAYS:
+                clear &= (np.abs(g.x - x) > w / 2 + 0.035) | (np.abs(v - v0) > h / 2 + 0.035)
+    # whole keys only
+    pad = np.zeros(clear.shape, bool)
+    for a in range(0, int(cx.max()) + 1):
+        for b in range(0, int(cy.max()) + 1):
+            cell = (cx == a) & (cy == b)
+            if cell.any() and clear[cell].all():
+                pad |= cell
+    pad &= (r1 < 0.78) & (cx % 6 != 5)
+    key = pad & (ix % 5 < 3) & (iy % 6 < 3)
+    tone = np.array(KEYS, float)[np.clip((r2 * len(KEYS)).astype(int), 0, len(KEYS) - 1)]
+    col[key] = tone[key]
+    col[key & (iy % 6 == 2)] *= 1.3                           # lit top edge
+    col[pad & (ix % 5 < 3) & (iy % 6 == 4)] = np.array([118, 122, 118])     # label
+    return relief(g, col, 1.0, 0.3)
 
 
 def well(g, bone):
@@ -433,54 +482,19 @@ def well(g, bone):
 SHADERS = {"rotor": rotor, "hull": hull, "interior": interior, "seat": seat, "panel": panel, "well": well}
 
 
-# ── MFD artwork (main and emissive) ───────────────────────────────────────────
-def screen_art(art, w, h):
-    """Returns (symbol mask, background mask) for an MFD page."""
-    sym = np.zeros((h, w), bool)
-    sym[0, :] = sym[-1, :] = sym[:, 0] = sym[:, -1] = True
-    if art == "flight":
-        cy = h // 2 + 2
-        sym[cy, 3:w - 3] = True                                  # horizon
-        for k in (-8, -4, 4, 8):                                 # pitch ladder
-            sym[cy + k, w // 2 - 4:w // 2 + 5] = True
-        sym[cy - 1:cy + 2, w // 2] = True                        # aircraft symbol
-        sym[2, 3:w - 3:3] = True                                 # heading tape
-        sym[4:h - 3:3, 2] = True                                 # speed tape
-        sym[4:h - 3:3, w - 3] = True                             # altitude tape
-    elif art == "map":
-        sym[3:h - 2:6, 1:w - 1] = True                           # grid
-        sym[1:h - 1, 3:w - 2:6] = True
-        for i in range(h - 6):                                   # route
-            sym[h - 4 - i, 6 + i // 2] = True
-        sym[h // 2 - 1:h // 2 + 2, w // 2 - 1:w // 2 + 2] = True  # own ship
-    else:
-        sym[2:h - 2:2, 2:w - 2] = True                           # text lines
-        sym[2:h - 2:2, 2:w - 2:4] = False
-    return sym
-
-
 def paint(atlas, out_main, out_emissive):
     W, H, D = atlas.W, atlas.H, atlas.D
     img = np.zeros((H, W, 4), float)
     emi = np.zeros((H, W, 4), float)
     for c in atlas.charts:
         if c.solid and c.mat == "screen":
-            sym = screen_art(c.art, c.w, c.h)
-            tile = np.zeros((c.h, c.w, 4))
-            tile[...] = SOLID_RGBA["screen"]
-            tile[sym, :3] = (70, 180, 100)
-            img[c.y:c.y + c.h, c.x:c.x + c.w] = tile
-            etile = np.zeros((c.h, c.w, 4))
-            etile[..., :3] = (0, 26, 8)
-            etile[..., 3] = 255
-            etile[sym, :3] = (110, 255, 140)
-            emi[c.y:c.y + c.h, c.x:c.x + c.w] = etile
+            img[c.y:c.y + c.h, c.x:c.x + c.w] = (9, 13, 12, 255)      # switched off: the addon draws the pages
         elif c.solid:
             img[c.y:c.y + SOLID, c.x:c.x + SOLID] = SOLID_RGBA.get(c.mat, (255, 0, 255, 255))
             if c.mat in EMISSIVE_RGBA:
                 emi[c.y:c.y + SOLID, c.x:c.x + SOLID] = EMISSIVE_RGBA[c.mat]
         else:
-            g = Grid(c, D)
+            g = Grid(c, c.D)
             rgb = SHADERS[c.mat](g, c.bone)
             img[c.y:c.y + c.h, c.x:c.x + c.w, :3] = rgb
             img[c.y:c.y + c.h, c.x:c.x + c.w, 3] = 255

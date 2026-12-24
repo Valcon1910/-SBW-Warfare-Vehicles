@@ -223,7 +223,7 @@ FUSELAGE = [
     (0.35, (0.57, 0.27), (1.03, 0.44), (1.31, 0.36), (1.41, 0.22)),
     (0.70, (0.56, 0.42), (1.09, 0.70), (1.44, 0.53), (1.54, 0.36)),
     (1.18, (0.56, 0.47), (1.15, 0.78), (1.58, 0.55), (1.66, 0.42)),
-    (1.70, (0.56, 0.51), (1.20, 0.84), (1.70, 0.57), (1.76, 0.48)),   # interpolated: cockpit opening edge
+    (1.50, (0.56, 0.495), (1.181, 0.817), (1.654, 0.562), (1.722, 0.457)),   # interpolated: cockpit opening edge
     (1.90, (0.56, 0.52), (1.22, 0.86), (1.74, 0.58), (1.80, 0.50)),
     (3.00, (0.56, 0.57), (1.28, 0.95), (1.84, 0.62), (1.88, 0.56)),
     (4.20, (0.56, 0.58), (1.30, 0.97), (1.92, 0.64), (1.96, 0.58)),
@@ -251,7 +251,7 @@ def section(row):
     return pts
 
 
-COCKPIT_OPENING = (1.70, 4.20)   # fuselage top removed between these stations (under the canopy)
+COCKPIT_OPENING = (1.50, 4.20)   # fuselage top removed between these stations (under the canopy)
 
 
 def build_fuselage():
@@ -480,24 +480,34 @@ def build_t_tail():
 
 
 # ── Canopy hoods ──────────────────────────────────────────────────────────────
-def hood_bones(M, name, front, rear, lower_front=None, extra_glass=None):
+def hood_bones(M, name, front, rear, parts, extra_glass=None):
     """A hood that swings up and over to the right about its right sill.
 
     move_canopy<name>Axis only carries the bind rotation that lines its local z axis up with
     the (sloped) hinge; move_canopy<name> is the bone to animate (z rotation, negative opens)
     and move_canopy<name>Glass holds its glazing. Geometry is stored in the hinge frame."""
-    a, b = ck.hinge(rear, (lower_front or front)["sill"])
+    a, b = ck.hinge(front, rear)
     rx, ry = ck.axis_rotation(a, b)
     pivot = pt.to_px(a)
     axis = dict(bone(f"move_canopy{name}Axis", "canopy", pivot=pivot), rotation=[round(rx, 4), round(ry, 4), 0])
-    hood = bone(f"move_canopy{name}", axis["name"], pivot=pivot, mesh=ck.hood_frame(M, front, rear, lower_front))
-    pane = bone(f"move_canopy{name}Glass", hood["name"], pivot=pivot, mesh=ck.hood_glass(M, front, rear, lower_front))
+    hood = bone(f"move_canopy{name}", axis["name"], pivot=pivot, mesh=ck.hood_mesh(M, parts + ([ck.windscreen] if extra_glass else []), False))
+    pane = bone(f"move_canopy{name}Glass", hood["name"], pivot=pivot, mesh=ck.hood_mesh(M, parts, True))
     out = [hood, pane]
     if extra_glass is not None:             # glazing that swings with this hood (the windscreen)
         out.append(bone(extra_glass[0], hood["name"], pivot=pivot, mesh=extra_glass[1]))
     for b in out:
         b["_unrotate"] = (pivot, rx, ry)    # applied after the UV atlas (which works in model space)
     return [axis] + out
+
+
+def control_bones(M):
+    """Sidestick, collective and pedals of both stations; RAH66Renderer moves them."""
+    out = []
+    for name, (d, y) in (("Pilot", ck.PILOT), ("Gunner", ck.GUNNER)):
+        for part, (pivot, mesh) in (("stick", ck.sidestick(M, d, y)), ("collective", ck.collective(M, d, y)),
+                                    ("pedalL", ck.pedal(M, d, y, 1)), ("pedalR", ck.pedal(M, d, y, -1))):
+            out.append(bone(f"move_{part}{name}", "cockpit", pivot=pt.to_px(pivot), mesh=mesh))
+    return out
 
 
 # ── Assemble ──────────────────────────────────────────────────────────────────
@@ -539,16 +549,17 @@ def build():
         bone("cockpit", "root", mesh=ck.build_tub(M, shoulder_at)),
         bone("cockpit_crew", "cockpit", mesh=ck.build_cockpit(M, shoulder_at)),
         bone("cockpit_screens", "cockpit", cubes=ck.build_screens()),
+    ] + control_bones(M) + [
 
         # Canopy: aft fairing; one hood per crew station (the pilot's includes the windscreen), hinged on the
         # right sill. Bones ending in "Glass" are drawn in the addon's late translucent pass.
         bone("canopy", "root"),
         bone("canopy_fairing", "canopy", mesh=ck.build_rear_fairing(M, loft)),
-    ] + hood_bones(M, "Front", ck.FRONT, ck.DIVIDER,
+    ] + hood_bones(M, "Front", ck.FRONT, ck.DIVIDER, [ck.front_hood],
                    # the windscreen glazing sits in the pilot's hood frame and swings open with it
-                   # (a glass bone: drawn in the late pass, frosts over in stealth)
-                   extra_glass=("move_windscreenGlass", ck.windscreen_glass(M))) \
-      + hood_bones(M, "Rear", ck.DIVIDER, ck.REAR) + [
+                   # (a glass bone: drawn in the late pass)
+                   extra_glass=("move_windscreenGlass", ck.hood_mesh(M, [ck.windscreen], True))) \
+      + hood_bones(M, "Rear", ck.DIVIDER, ck.REAR, [ck.rear_hood]) + [
 
         # Main rotor: mast tilted 5 deg forward; move_propeller spins about its local Y
         dict(bone("propellerBase", "root", pivot=px(pt.rotor_base_pivot()), mesh=pt.build_mast(M)),
@@ -609,7 +620,8 @@ def build():
     ]
 
     # Texture: UV atlas over every mesh and cube, then paint from the 3D positions
-    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, painted=ua.PAINTED | {"rotor"})
+    atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, painted=ua.PAINTED | {"rotor"},
+                     fine={"panel": 2, "interior": 1.5, "seat": 1.5})
     for b in bones:
         if "_mesh" in b:
             atlas.add_mesh(b["name"], b["_mesh"])

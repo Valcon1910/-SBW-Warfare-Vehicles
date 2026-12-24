@@ -2,15 +2,16 @@ package com.warfarevehicles.client.hud;
 
 import com.atsuishio.superbwarfare.init.ModKeyMappings;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.warfarevehicles.entity.StealthSystem;
 import com.warfarevehicles.entity.Stealthy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The Stealth Mode line (RAH-66, Zumwalt), drawn where SBW draws its flare line under the crosshair
- * (they use the flare key for stealth), in the same style: HUD colour while ready or
- * active, red while reloading.
+ * The cloak's line (RAH-66, Zumwalt), drawn where SBW draws its flare line under the crosshair
+ * (their flare key switches the cloak off and on), in the same style: HUD colour while cloaked,
+ * red while waiting, switched off or failing.
  */
 public final class StealthStatusLine {
 
@@ -30,23 +31,19 @@ public final class StealthStatusLine {
     }
 
     public static String text(VehicleEntity vehicle) {
-        Stealthy rah66 = (Stealthy) vehicle;
+        StealthSystem s = ((Stealthy) vehicle).stealth();
         String dock = DockStatusLine.text(vehicle);          // near a Zumwalt the key docks instead
-        if (dock != null && !rah66.isStealthActive()) return dock;
-        if (!rah66.isStealthActive() && rah66.stealthDamaged()) return "STEALTH OFFLINE";
-        if (rah66.isStealthActive()) return "STEALTH ACTIVE " + seconds(rah66.getStealthTicks());
-        if (rah66.getStealthCooldown() > 0) return "STEALTH RELOADING " + seconds(rah66.getStealthCooldown());
-        return "STEALTH READY [" + ModKeyMappings.RELEASE_DECOY.getKey().getDisplayName().getString() + "]";
+        if (dock != null && !s.cloaked()) return dock;
+        if (s.glitching()) return "CLOAK FAILING";
+        if (s.cloaked()) return "CLOAKED";
+        if (s.switchedOff()) return "CLOAK OFF [" + ModKeyMappings.RELEASE_DECOY.getKey().getDisplayName().getString() + "]";
+        return s.secondsToCloak() > 0 ? "CLOAK IN " + s.secondsToCloak() + "s" : "CLOAKING";
     }
 
     public static int color(VehicleEntity vehicle, int hudColor) {
-        Stealthy rah66 = (Stealthy) vehicle;
-        if (!rah66.isStealthActive() && rah66.stealthDamaged() && DockStatusLine.text(vehicle) == null) return 0xFF0000;
-        if (!rah66.isStealthActive() && DockStatusLine.text(vehicle) != null) return hudColor;
-        return !rah66.isStealthActive() && rah66.getStealthCooldown() > 0 ? 0xFF0000 : hudColor;
-    }
-
-    private static String seconds(int ticks) {
-        return ((ticks + 19) / 20) + "s";
+        StealthSystem s = ((Stealthy) vehicle).stealth();
+        if (s.glitching()) return 0xFF0000;
+        if (s.cloaked() || DockStatusLine.text(vehicle) != null) return hudColor;
+        return s.secondsToCloak() > 0 || s.switchedOff() ? 0xFF0000 : hudColor;
     }
 }

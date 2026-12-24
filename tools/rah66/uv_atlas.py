@@ -49,19 +49,21 @@ class Chart:
         self.x = self.y = 0
         self.w = self.h = SOLID
 
-    def texel(self, s, t, density):
-        return self.x + PAD + (s - self.smin) * density, self.y + PAD + (t - self.tmin) * density
+    def texel(self, s, t):
+        return self.x + PAD + (s - self.smin) * self.D, self.y + PAD + (t - self.tmin) * self.D
 
 
 class Atlas:
     def __init__(self, width, height, density, metric=None, painted=None, align=False, level_walls=False,
-                 pins=None):
+                 pins=None, fine=None):
         """``metric`` maps a geo-px position to the painter's metre frame (x side, y up, z aft);
         ``painted`` is the set of materials that get their own painted charts; ``align`` puts
         every chart's texels on one world grid, so lines painted across coplanar charts meet
         without a 1-texel step at the chart borders."""
         self.W, self.H, self.D = width, height, density
         self.align = align
+        # material -> how many times the texel density its charts get
+        self.fine = fine or {}
         # walls (even leaning ones) get u exactly level, so horizontal lines stay on one texel row
         self.level_walls = level_walls
         self._metric = metric or _metric
@@ -168,20 +170,21 @@ class Atlas:
             k = _dot(p0, n)
             p0 = (n[0] * k, n[1] * k, n[2] * k)
         st = {pi: (_dot(_sub(p, p0), eu), _dot(_sub(p, p0), ev)) for pi, p in pts.items()}
+        D = self.D * self.fine.get(mat, 1)
         ss = [v[0] for v in st.values()]
         ts = [v[1] for v in st.values()]
         smin, smax, tmin, tmax = min(ss), max(ss), min(ts), max(ts)
         if self.align:
-            smin = math.floor(smin * self.D) / self.D
-            tmin = math.floor(tmin * self.D) / self.D
-        if (smax - smin) * self.D < 2.0 or (tmax - tmin) * self.D < 2.0:
+            smin = math.floor(smin * D) / D
+            tmin = math.floor(tmin * D) / D
+        if (smax - smin) * D < 2.0 or (tmax - tmin) * D < 2.0:
             return None
         c = Chart(bone, mat)
         c.p0, c.eu, c.ev, c.n = p0, eu, ev, n
-        c.smin, c.tmin = smin, tmin
+        c.smin, c.tmin, c.D = smin, tmin, D
         c.st = st
-        c.w = int(math.ceil((smax - smin) * self.D)) + 2 * PAD
-        c.h = int(math.ceil((tmax - tmin) * self.D)) + 2 * PAD
+        c.w = int(math.ceil((smax - smin) * D)) + 2 * PAD
+        c.h = int(math.ceil((tmax - tmin) * D)) + 2 * PAD
         c.polys2d = [[st[pi] for pi in polys[i]] for i in idxs]
         return c
 
@@ -201,7 +204,7 @@ class Atlas:
         if art not in self.screens:
             c = Chart(None, "screen", solid=True)
             c.art = art
-            c.w, c.h = (26, 32) if art != "small" else (14, 12)
+            c.w, c.h = 24, 24
             self.screens[art] = c
             self.charts.append(c)
         return self.screens[art]
@@ -248,7 +251,7 @@ class Atlas:
             area = ii[ch:, cw:] - ii[:-ch, cw:] - ii[ch:, :-cw] + ii[:-ch, :-cw]
             spots = np.argwhere(area == 0)
             if not len(spots):
-                raise RuntimeError("atlas overflow: no room left around the pinned charts")
+                raise RuntimeError("atlas overflow: lower the texel density")
             yy, xx = spots[0]
             c.x, c.y = int(xx) * g, int(yy) * g
             occ[yy:yy + ch, xx:xx + cw] = 1
@@ -259,9 +262,7 @@ class Atlas:
         for bone, cube in self._cubes:
             mat = self._cube_material(cube)
             if mat == "screen":
-                w = cube["size"][0]
-                art = "small" if w < 2.0 else ("flight" if cube["origin"][0] + w / 2 > 0 else "map")
-                cube_mats.append(("screen", self._screen_chart(art)))
+                cube_mats.append(("screen", self._screen_chart("off")))
                 self.solid_chart("panel")          # bezel sides
             else:
                 cube_mats.append((mat, self.solid_chart(mat)))
@@ -278,8 +279,8 @@ class Atlas:
                 x += c.w
                 shelf = max(shelf, c.h)
             used_h = y + shelf
-            if used_h > self.H:
-                raise RuntimeError(f"atlas overflow: needs {used_h} of {self.H} rows; lower the texel density")
+            if used_h > self.H:                    # shelves waste too much: fill the gaps instead
+                self._pack_around_pins()
         self.fill = sum(c.w * c.h for c in self.charts) / float(self.W * self.H)
 
         # write mesh UVs (Bedrock poly_mesh v runs bottom-up)
@@ -293,7 +294,7 @@ class Atlas:
                         if chart.solid:
                             tx, ty = chart.x + SOLID / 2, chart.y + SOLID / 2
                         else:
-                            tx, ty = chart.texel(*chart.st[pi], self.D)
+                            tx, ty = chart.texel(*chart.st[pi])
                         key = (round(tx / self.W, 6), round(1 - ty / self.H, 6))
                         if key not in uv_index:
                             uv_index[key] = len(uvs)

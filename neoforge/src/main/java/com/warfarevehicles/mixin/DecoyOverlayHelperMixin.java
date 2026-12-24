@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The RAH-66 and Zumwalt use SBW's flare key for Stealth Mode: show its state instead of the flare line. */
+/** The RAH-66 and Zumwalt use SBW's flare key for their cloak: show its state instead of the flare line. */
 @Mixin(value = DecoyOverlayHelper.class, remap = false)
 public abstract class DecoyOverlayHelperMixin {
 

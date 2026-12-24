@@ -8,7 +8,7 @@ import java.util.List;
 
 
 /** Contact bookkeeping shared by the RAH-66 and Zumwalt radar HUDs (drawing: RadarScope, RadarGfx). */
-final class RadarDrawing {
+public final class RadarDrawing {
 
     private RadarDrawing() {}
 

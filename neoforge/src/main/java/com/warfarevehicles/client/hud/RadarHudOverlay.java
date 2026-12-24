@@ -20,7 +20,7 @@ public class RadarHudOverlay {
 
     private static final float RADAR_RADIUS = 40f;
     private static final float MARGIN = 12f;
-    private static final float RADAR_RANGE = 250f;
+    public static final float RADAR_RANGE = 250f;
     private static final float SWEEP_SPEED = 70f;
     private static final long BLIP_FADE_MS = 5000;
 
@@ -28,6 +28,11 @@ public class RadarHudOverlay {
     private static final Set<VehicleType> DETECTED = EnumSet.of(
             VehicleType.HELICOPTER, VehicleType.AIRPLANE, VehicleType.DRONE,
             VehicleType.AIRSHIP, VehicleType.BOAT);
+
+    /** ``e`` is something the radar of ``self`` shows. */
+    public static boolean detects(RAH66Entity self, Entity e) {
+        return e instanceof VehicleEntity ve && e != self && DETECTED.contains(ve.getVehicleType()) && !Stealthy.hidden(e);
+    }
 
     private static float sweepAngle = 0f;
     private static long lastFrameNanos = System.nanoTime();
@@ -110,13 +115,9 @@ public class RadarHudOverlay {
             blipLevel = mc.level;
             blipTimes.clear();
         }
-        var passengers = vehicle.getPassengers();
         var entities = CONTACTS.get(mc.level, () -> mc.level.getEntities(mc.player,
                 mc.player.getBoundingBox().inflate(RADAR_RANGE),
-                e -> e instanceof VehicleEntity ve
-                        && DETECTED.contains(ve.getVehicleType())
-                        && !Stealthy.hidden(e)
-                        && e != vehicle && !passengers.contains(e)));
+                e -> detects(rah66, e)));
 
         for (Entity entity : entities) {
             double dx = entity.getX() - px;
@@ -129,7 +130,7 @@ public class RadarHudOverlay {
             float entityAngle = (float) Math.toDegrees(Math.atan2(radarX, radarZ));
             if (entityAngle < 0) entityAngle += 360f;
 
-            if (RadarDrawing.sweepCrossed(prevSweep, sweepAngle, entityAngle)) {
+            if (RadarDrawing.sweepCrossed(prevSweep, sweepAngle, entityAngle) || Stealthy.flashing(entity)) {
                 blipTimes.put(entity.getId(), nowMs);
             }
 
