@@ -9,7 +9,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Guided missiles fired off a rail or out of a tube along its line (the RAH-66's, and the
  * Independence's RAM): the motor burns for a moment, then the
- * missile coasts on its speed. Hellfires climb first and come down on the weaker top of a vehicle;
+ * missile coasts on its speed. Hellfires (off a rail, or straight up out of a
+ * ship's vertical cells) climb first and come down on the weaker top of a vehicle;
  * Stingers fly a collision course and burst beside an aircraft.
  */
 public class AirMissileEntity extends GuidedMissileEntity {
@@ -54,6 +55,7 @@ public class AirMissileEntity extends GuidedMissileEntity {
         Vec3 heading = Steering.dir(v);
         if (speed < 0) {
             speed = Math.min(v.length(), RAIL_SPEED);
+            if (spec == HELLFIRE && parentShip() != null) heading = new Vec3(0, 1, 0);      // a ship's cells stand upright
             ignitionSound(3f, 1.1f);
         }
         speed = flightTicks <= spec.boostTicks() ? Math.min(spec.maxSpeed(), speed + spec.accel()) : speed * (1 - spec.drag());

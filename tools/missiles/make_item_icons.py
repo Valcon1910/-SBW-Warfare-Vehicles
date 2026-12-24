@@ -127,6 +127,11 @@ SPECS = {
     "cps_missile": dict(role="AG", size="E", lines=(8, 14, 21, 28), tail=2, nose=39, radius=lambda t: 3.0 if t < 22 else 3.0 * (39 - t) / 17 + 0.4,
                         body=segs((20, WHITE), (22, (40, 42, 46)), (40, (64, 66, 72))), fin_col=(180, 182, 184),
                         fins=[(2, 6, lambda t: 4.8 - (t - 2) * 0.3, "fin")]),
+    # NSM: short grey stealthy body on a white booster, swept wings, dark infrared window
+    "rgm_184_nsm": dict(role="AG", size="M", lines=(10, 20, 28), tail=4, nose=37,
+                        radius=lambda t: 1.7 if t < 9 else (2.4 if t < 29 else 2.4 * (37 - t) / 8 + 0.3),
+                        body=segs((9, WHITE), (24, (142, 148, 152)), (26, (206, 172, 52)), (34, (142, 148, 152)), (40, (58, 70, 84))),
+                        fin_col=(112, 118, 122), fins=[(9, 12, lambda t: 4.4 - (t - 9) * 0.4, "fin"), (15, 20, lambda t: 5.6 - (t - 15) * 0.6, "fin")]),
     # VL-ASROC: white booster with small fins, dark interstage, yellow-banded torpedo section, grey nose cap
     "rum_139_asroc": dict(role="AS", size="L", lines=(9, 17, 24, 32), tail=3, nose=39,
                           radius=lambda t: 2.3 if t < 33 else 2.3 * math.sqrt(max(0.0, (39 - t) / 6)) + 0.3,

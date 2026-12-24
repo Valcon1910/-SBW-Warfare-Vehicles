@@ -78,5 +78,13 @@
   "item.warfare_vehicles.rim_116_ram": "RIM-116 Rolling Airframe Missile",
   "item.warfare_vehicles.rim_116_ram.roles": "Surface-to-air, anti-missile, close range",
   "tips.warfare_vehicles.ram_air_lock": "SeaRAM needs a locked air target",
-  "tips.warfare_vehicles.ramp_under_way": "Too fast to lower the ramp - slow down first"
+  "tips.warfare_vehicles.ramp_under_way": "Too fast to lower the ramp - slow down first",
+  "item.warfare_vehicles.independence_strike": "Independence-Class Littoral Combat Ship (Strike Module)",
+  "entity.warfare_vehicles.independence_strike": "USS Independence (Strike Module)",
+  "info.warfare_vehicles.independence_strike": "The Independence fitted for land attack: eight Naval Strike Missiles, 24 vertically launched Hellfires and two 30 mm guns replace the SeaRAM, the 57 mm gun and the machine guns. Decoys are its only missile defence.",
+  "entity.warfare_vehicles.nsm_missile": "RGM-184 Naval Strike Missile",
+  "weapon.warfare_vehicles.rgm_184_nsm": "RGM-184 NSM",
+  "item.warfare_vehicles.rgm_184_nsm": "RGM-184 Naval Strike Missile",
+  "item.warfare_vehicles.rgm_184_nsm.roles": "Surface-to-surface, land attack, anti-ship",
+  "tips.warfare_vehicles.surface_target": "This missile only strikes targets on land or at sea"
 }

@@ -2,26 +2,17 @@ package com.warfarevehicles.entity;
 
 import com.atsuishio.superbwarfare.data.gun.GunData;
 import com.atsuishio.superbwarfare.data.gun.GunProp;
-import com.atsuishio.superbwarfare.entity.projectile.FlareDecoyEntity;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
-import com.atsuishio.superbwarfare.init.ModSounds;
 import com.atsuishio.superbwarfare.network.message.receive.VehicleShootClientMessage;
 import com.atsuishio.superbwarfare.tools.EntityFindUtil;
 import com.atsuishio.superbwarfare.tools.MinecraftUtil;
-import com.atsuishio.superbwarfare.tools.OBB;
-import com.warfarevehicles.client.fx.WeaponFx;
 import com.warfarevehicles.entity.projectile.AirMissileEntity;
 import com.warfarevehicles.init.ModEntities;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,30 +21,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4d;
-import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * USS Independence (LCS-2), littoral combat ship. Model, hitboxes, seats and weapons come from
- * tools/independence (build_independence.py / update_data.py). FlightDeckShip gives it the
- * helipad, docking and radar; this class adds:
+ * USS Independence (LCS-2) with its normal fit:
  * <ul>
  *   <li>the SeaRAM on the hangar roof: fired by the helm at a locked target in the air, and on its
  *       own at missiles coming for the ship (the launcher turns to them first);</li>
- *   <li>the 57 mm Mk 110 and the four .50 calibre guns, laid on their gunners' crosshairs;</li>
- *   <li>SRBOC decoys on the flare key;</li>
- *   <li>the hangar doors and the side ramp: open, the hangar and the mission bay are real rooms
- *       to walk and drive into.</li>
+ *   <li>the 57 mm Mk 110 and the four .50 calibre guns, laid on their gunners' crosshairs.</li>
  * </ul>
  */
-public class IndependenceEntity extends FlightDeckShip {
+public class IndependenceEntity extends LittoralCombatShip {
 
     public static final int SEAT_GUN = 1, SEAT_M2_FIRST = 2, SEAT_SPAWNER = 6, SEAT_AUTOMOUNT = 7;
-    /** Seats that aim something: the helm (SeaRAM), the 57 mm and the four .50s. */
-    private static final int AIMING_SEATS = 6;
 
     public static final String WEAPON_SEARAM = "SeaRam";
     public static final String WEAPON_GUN = "Mk110";
@@ -79,22 +60,9 @@ public class IndependenceEntity extends FlightDeckShip {
                 rest, 110f, -35f, 70f, 0, 0, -1, "move_m2" + place, "move_m2Gun" + place);
     }
 
-    // ── Synced state ────────────────────────────────────────────────────────
-    @SuppressWarnings("unchecked")
-    private static final EntityDataAccessor<Vector3f>[] AIM = new EntityDataAccessor[AIMING_SEATS];
-    /** The last shot: (sequence << 3) | mount. */
-    private static final EntityDataAccessor<Integer> FIRED;
-    private static final EntityDataAccessor<Boolean> HANGAR_OPEN, RAMP_DOWN;
     /** Entity id of the missile the SeaRAM is turning to on its own, or -1. */
-    private static final EntityDataAccessor<Integer> TRACKED;
-
-    static {
-        for (int i = 0; i < AIMING_SEATS; i++) AIM[i] = SynchedEntityData.defineId(IndependenceEntity.class, EntityDataSerializers.VECTOR3);
-        FIRED = SynchedEntityData.defineId(IndependenceEntity.class, EntityDataSerializers.INT);
-        HANGAR_OPEN = SynchedEntityData.defineId(IndependenceEntity.class, EntityDataSerializers.BOOLEAN);
-        RAMP_DOWN = SynchedEntityData.defineId(IndependenceEntity.class, EntityDataSerializers.BOOLEAN);
-        TRACKED = SynchedEntityData.defineId(IndependenceEntity.class, EntityDataSerializers.INT);
-    }
+    private static final EntityDataAccessor<Integer> TRACKED =
+            SynchedEntityData.defineId(IndependenceEntity.class, EntityDataSerializers.INT);
 
     public IndependenceEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -108,48 +76,7 @@ public class IndependenceEntity extends FlightDeckShip {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        for (EntityDataAccessor<Vector3f> aim : AIM) this.entityData.define(aim, new Vector3f());
-        this.entityData.define(FIRED, 0);
-        this.entityData.define(HANGAR_OPEN, false);
-        this.entityData.define(RAMP_DOWN, false);
         this.entityData.define(TRACKED, -1);
-    }
-
-    @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putBoolean("HangarOpen", this.entityData.get(HANGAR_OPEN));
-        tag.putBoolean("RampDown", this.entityData.get(RAMP_DOWN));
-    }
-
-    @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.entityData.set(HANGAR_OPEN, tag.getBoolean("HangarOpen"));
-        this.entityData.set(RAMP_DOWN, tag.getBoolean("RampDown"));
-    }
-
-    // ── Ship ────────────────────────────────────────────────────────────────
-
-    /**
-     * 44 knots on four waterjets: the fastest warship here (the Zumwalt's 31 kn = 0.8 b/t). Light and
-     * slim, it picks up speed quickly, and the steerable jets still turn it with little way on.
-     */
-    private static final Handling HANDLING = new Handling(1.13, 0.3, 0.0030, 0.0016, 0.0035,
-            0.016f, 0.02f, 0.50f, 0.03f, 0.2, 0.35, 90);
-    /** 128.4 m x 31.6 m, 4.3 m draught, mast 34 m up (1.5 m per block). */
-    private static final Hull HULL = new Hull(43.5, 11.0, 3.0, 24.0);
-    /** The landing circle, d = 101 m. */
-    private static final Vec3 PAD = new Vec3(0, 8.0, -24.533);
-
-    @Override
-    protected Hull hull() {
-        return HULL;
-    }
-
-    @Override
-    protected Handling handling() {
-        return HANDLING;
     }
 
     @Override
@@ -157,14 +84,10 @@ public class IndependenceEntity extends FlightDeckShip {
         return MOUNTS;
     }
 
+    /** The helm (SeaRAM), the 57 mm and the four .50s. */
     @Override
-    protected double midship() {
-        return 128.4 / 2;
-    }
-
-    @Override
-    protected Vec3 pad() {
-        return PAD;
+    protected int aimingSeats() {
+        return 6;
     }
 
     @Override
@@ -178,125 +101,33 @@ public class IndependenceEntity extends FlightDeckShip {
     }
 
     @Override
-    public String dockName() {
-        return "INDEPENDENCE";
+    protected boolean isMissile(int i) {
+        return i == SEARAM;
     }
 
     @Override
-    public ResourceLocation getVehicleItemIcon() {
-        return new ResourceLocation("superbwarfare", "textures/gui/vehicle/type/water.png");
-    }
-
-    // ── Tick ────────────────────────────────────────────────────────────────
-
-    @Override
-    public void tick() {
-        hangarO = hangar;
-        rampO = ramp;
-        hangar = Mth.approach(hangar, this.entityData.get(HANGAR_OPEN) ? 1f : 0f, 1f / HANGAR_TICKS);
-        ramp = Mth.approach(ramp, this.entityData.get(RAMP_DOWN) ? 1f : 0f, 1f / RAMP_TICKS);
-        super.tick();
-        if (this.level().isClientSide() && this.isInWater() && !this.isWreck()) {
-            WeaponFx.shipWake(this, this.getY() + 0.35, 40, 40, 4.5);
-            WeaponFx.waterjets(this, this.getY() + 0.35, 41, 3.0);
-        }
+    protected float blast(int i) {
+        return i == 1 ? 0.35f : 0.12f;
     }
 
     @Override
     protected void serverTick() {
         super.serverTick();
-        if (this.entityData.get(RAMP_DOWN) && Math.abs(speed) > RAMP_MAX_SPEED) this.entityData.set(RAMP_DOWN, false);
         if (!this.isWreck()) defend();
-    }
-
-    // ── Doors ───────────────────────────────────────────────────────────────
-
-    private static final float HANGAR_TICKS = 80f, RAMP_TICKS = 80f;
-    /** The ramp comes up by itself above this speed (blocks / tick). */
-    private static final double RAMP_MAX_SPEED = 0.1;
-    private float hangar, hangarO, ramp, rampO;
-
-    @Override
-    public void toggleDoor(boolean side) {
-        EntityDataAccessor<Boolean> door = side ? RAMP_DOWN : HANGAR_OPEN;
-        boolean open = !this.entityData.get(door);
-        if (side && open && Math.abs(speed) > RAMP_MAX_SPEED) {
-            if (this.getNthEntity(SEAT_DRIVER) instanceof Player p) {
-                p.displayClientMessage(Component.translatable("tips.warfare_vehicles.ramp_under_way"), true);
-            }
-            return;
-        }
-        this.entityData.set(door, open);
-        Vec3 at = toWorld(this.getTransformFromString("Vehicle", 1f), side ? local(97.8, 7, -15) : local(83, 14, 0));
-        this.level().playSound(null, at.x, at.y, at.z, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 3f, 0.5f);
-    }
-
-    /** How far the hangar doors are rolled up / the ramp is down (0 .. 1), for rendering. */
-    public float getHangar(float pt) {
-        return Mth.lerp(pt, hangarO, hangar);
-    }
-
-    public float getRamp(float pt) {
-        return Mth.lerp(pt, rampO, ramp);
-    }
-
-    /** The last boxes in the data file, in this order: the hangar doors, the raised ramp, the lowered ramp's steps. */
-    private static final int RAMP_STEPS = 8;
-    private List<OBB> solidFrom, solid;
-    private boolean solidHangar, solidRamp;
-
-    /** Closed doors are solid; an open one leaves its doorway clear, and the lowered ramp is a flight of low steps. */
-    @Override
-    public List<OBB> getOBBs() {
-        List<OBB> all = super.getOBBs();
-        boolean up = hangar > 0.6f, down = ramp > 0.8f;
-        if (all != solidFrom || up != solidHangar || down != solidRamp) {
-            int steps = all.size() - RAMP_STEPS, doors = steps - 2;
-            if (doors < 0) return all;
-            List<OBB> out = new ArrayList<>(all.subList(0, doors));
-            if (!up) out.add(all.get(doors));
-            if (down) out.addAll(all.subList(steps, all.size()));
-            else out.add(all.get(doors + 1));
-            solidFrom = all;
-            solidHangar = up;
-            solidRamp = down;
-            solid = out;
-        }
-        return solid;
     }
 
     // ── Aiming and firing ───────────────────────────────────────────────────
 
-    @Override
-    public boolean wantsAim(int seat) {
-        return seat >= 0 && seat < AIMING_SEATS;
-    }
-
-    @Override
-    public void setSeatAim(int seat, Vec3 aim) {
-        if (!wantsAim(seat)) return;
-        // relative to the ship, so float precision holds anywhere in the world
-        this.entityData.set(AIM[seat], aim.subtract(this.position()).toVector3f());
-    }
-
     @Nullable
     @Override
     protected Vec3 aimPoint(int seat) {
-        if (!wantsAim(seat)) return null;
-        Vector3f v = this.entityData.get(AIM[seat]);
-        if (v.lengthSquared() < 1e-6f) return null;                // nothing sent yet: along the view
-        Vec3 aim = this.position().add(v.x, v.y, v.z);
-        return seat == SEAT_DRIVER ? overTheMast(aim) : aim;
+        Vec3 aim = super.aimPoint(seat);
+        return aim != null && seat == SEAT_DRIVER ? overTheMast(aim) : aim;
     }
 
     @Override
     public double aaShellSpeed(int seat) {
         return seat == SEAT_GUN ? MOUNTS[1].speed() : 0;
-    }
-
-    @Override
-    protected boolean laysGuns() {
-        return true;
     }
 
     /** Clear way the SeaRAM needs ahead of its cells (blocks). */
@@ -323,37 +154,9 @@ public class IndependenceEntity extends FlightDeckShip {
         return i == SEARAM ? p.add(localDir(yaw, elev + 90f).scale(CELL_UP[b] / metresPerBlock())) : p;
     }
 
-    /** SBW's seeker looks along this for the helm: the crosshair, not the launcher still turning to it. */
-    @Override
-    public Vec3 getShootVec(@Nullable Entity entity, float pt) {
-        if (entity != null && this.getSeatIndex(entity) == SEAT_DRIVER) {
-            Vector3f v = this.entityData.get(AIM[SEAT_DRIVER]);
-            Vec3 d = this.position().add(v.x, v.y, v.z).subtract(entity.getEyePosition(pt));
-            if (v.lengthSquared() > 1e-6f && d.lengthSqr() > 1e-6) return d.normalize();
-        }
-        return super.getShootVec(entity, pt);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
-        if (refuse(living, weaponName, null)) return;
-        super.vehicleShoot(living, weaponName, targetPos);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-        if (refuse(living, weaponName, uuid)) return;
-        super.vehicleShoot(living, weaponName, uuid, targetPos);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-        if (refuse(living, living == null ? null : this.getGunName(this.getSeatIndex(living)), uuid)) return;
-        super.vehicleShoot(living, uuid, targetPos);
-    }
-
     /** The RAM homes on a target's radar and heat: it is only launched at a locked target in the air. */
-    private boolean refuse(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid) {
+    @Override
+    protected boolean refuse(@Nullable LivingEntity living, @Nullable String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         if (!WEAPON_SEARAM.equals(weaponName)) return false;
         Entity target = uuid == null ? null
                 : this.level() instanceof ServerLevel sl ? sl.getEntity(uuid) : EntityFindUtil.findEntity(this.level(), uuid.toString());
@@ -446,60 +249,5 @@ public class IndependenceEntity extends FlightDeckShip {
         data.ammo.set(left);
         onGunLaid(SEARAM, cell);
         MinecraftUtil.sendPacketToTrackingEntity(this, new VehicleShootClientMessage(this.getUUID(), this.getUUID(), cell, WEAPON_SEARAM));
-    }
-
-    // ── Decoys ──────────────────────────────────────────────────────────────
-
-    /** SRBOC launchers (metres: station, half-breadth) and the decoys each salvo throws from one. */
-    private static final double[][] SRBOC = {{59, 7}, {59, -7}, {61, 7}, {61, -7}};
-
-    /** The flare key: a salvo from the four SRBOC launchers on the deckhouse roof, up and outboard. */
-    @Override
-    public void releaseDecoy() {
-        if (!this.decoyInputDown()) return;
-        this.setDecoyInputDown(false);
-        if (this.getDecoyCount() <= 0) return;
-        Matrix4d t = this.getTransformFromString("Vehicle", 1f);
-        for (double[] tube : SRBOC) {
-            for (int k = 0; k < 2; k++) {
-                Vec3 from = toWorld(t, local(tube[0], 20.2, tube[1]));
-                Vec3 dir = toWorld(t, local(tube[0] + (k == 0 ? -0.6 : 0.6), 21.2, tube[1] + Math.signum(tube[1]) * 1.1)).subtract(from);
-                FlareDecoyEntity flare = new FlareDecoyEntity(this.level());
-                flare.setPos(from.x, from.y, from.z);
-                flare.decoyShoot(this, dir, 1.1f, 6f);
-                this.level().addFreshEntity(flare);
-            }
-        }
-        this.level().playSound(null, this, ModSounds.DECOY_RELEASE.get(), this.getSoundSource(), 3f, 0.8f);
-        this.setDecoyCount(this.getDecoyCount() - 1);
-        if (this.getDecoyCount() == 0) this.setDecoyReloadCoolDown(this.getDecoyReloadTime());
-    }
-
-    // ── Shots as the clients see them ───────────────────────────────────────
-
-    private static final ResourceLocation KILL_MISSILE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
-    private static final ResourceLocation KILL_GUN = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_gun.png");
-    private int shots, lastMount = 1;
-
-    @Override
-    protected void onGunLaid(int mount, int barrel) {
-        shots++;
-        this.entityData.set(FIRED, (shots & 0xFFFFFFF) << 3 | mount);
-    }
-
-    /** SBW's kill feed shows a vehicle kill with this icon: a missile or a gun, whichever fired last. */
-    @Override
-    public ResourceLocation getVehicleIcon() {
-        return lastMount == SEARAM ? KILL_MISSILE : KILL_GUN;
-    }
-
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (!FIRED.equals(key) || !this.level().isClientSide() || this.tickCount == 0) return;
-        int v = this.entityData.get(FIRED);
-        if (v == 0) return;
-        lastMount = v & 7;
-        if (lastMount != SEARAM) WeaponFx.gunBlast(muzzle(lastMount, 0, 1f), barrelDirection(lastMount, 1f), lastMount == 1 ? 0.35f : 0.12f);
     }
 }

@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A missile from a vertical launch cell. The booster lights in the cell and lifts it out, it tips
+ * A missile from a vertical launch cell (or a canister, see launchHeading). The booster lights in the cell and lifts it out, it tips
  * over toward its target, and flies the way its type does:
  * <ul>
  *   <li>{@link Path#INTERCEPT}: a collision course (proportional navigation) onto an aircraft or
@@ -64,6 +64,16 @@ public abstract class VlsMissileEntity extends GuidedMissileEntity {
 
     protected abstract Flight flight();
 
+    /** Direction it leaves its cell in. */
+    protected Vec3 launchHeading() {
+        return new Vec3(0, 1, 0);
+    }
+
+    /** Height a cruise missile keeps over the ground or waves (blocks). */
+    protected double cruiseAltitude() {
+        return 9.0;
+    }
+
     /** How big the launch cloud and trail are: under 1 for light missiles, over 1 for heavy ones. */
     protected abstract float effectScale();
 
@@ -94,10 +104,10 @@ public abstract class VlsMissileEntity extends GuidedMissileEntity {
     protected void fly() {
         Flight f = flight();
         Vec3 pos = this.position();
-        if (launchPos == null) {                                    // leaves the cell straight up
+        if (launchPos == null) {                                    // leaves the cell
             launchPos = pos;
             speed = Math.max(this.getDeltaMovement().length(), 0.1);
-            this.setDeltaMovement(0, speed, 0);
+            this.setDeltaMovement(launchHeading().scale(speed));
             if (!this.isInWater()) ignitionSound(6f, 0.9f);
         }
         Vec3 heading = Steering.dir(this.getDeltaMovement());
@@ -125,7 +135,7 @@ public abstract class VlsMissileEntity extends GuidedMissileEntity {
         if (!climbDone) {
             double left = aim == null ? 1e9 : aim.distanceTo(pos);
             climbDone = pos.y - launchPos.y >= f.climbHeight() || flightTicks >= MAX_CLIMB_TICKS || left < f.climbHeight();
-            if (aim != null) {                                      // lean toward the target while climbing
+            if (aim != null && f.tiltDeg() > 0) {                   // lean toward the target while climbing
                 Vec3 flat = new Vec3(aim.x - pos.x, 0, aim.z - pos.z);
                 if (flat.lengthSqr() > 1e-4) {
                     double t = Math.toRadians(f.tiltDeg());
@@ -179,13 +189,10 @@ public abstract class VlsMissileEntity extends GuidedMissileEntity {
         Vec3 along = flat.scale(1 / range);
         double top = -1e9;
         for (int ahead = 0; ahead <= 56; ahead += 8) top = Math.max(top, groundHeight(pos.add(along.scale(ahead))));
-        double cruiseY = top < -1e8 ? pos.y : top + CRUISE_ALTITUDE;
+        double cruiseY = top < -1e8 ? pos.y : top + cruiseAltitude();
         double climb = Mth.clamp((cruiseY - pos.y) / 26.0, -0.30, 0.75);
         return Steering.turnToward(heading, Steering.dir(new Vec3(along.x, climb, along.z)), f.turnDeg());
     }
-
-    /** Height kept over the ground or waves (blocks). */
-    private static final double CRUISE_ALTITUDE = 9.0;
 
     /** Highest block or water at ``p``, or very low where the chunk isn't loaded. */
     private double groundHeight(Vec3 p) {

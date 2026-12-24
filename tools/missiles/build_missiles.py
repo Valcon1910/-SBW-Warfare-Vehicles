@@ -373,6 +373,28 @@ def tomahawk():
     return m
 
 
+def nsm():
+    """Naval Strike Missile: a slab-sided low-observable body with a chined nose and an infrared
+    window, mid-body wings, the intake underneath and a solid booster behind."""
+    m = Missile(4.0, SHIP, (142, 148, 152))
+    b = .62                                              # booster length
+    m.band(0, .06, NOZZLE), m.band(.06, b, WHITE), m.band(b, b + .06, DGREY), m.band(3.88, 4.0, GLASS)
+    m.band(2.72, 2.76, YELLOW), m.band(.86, .89, BROWN)
+    m.seam(b, 1.12, 1.62, 2.18, 2.68, 3.2, 3.62), m.bolts(1.14), m.bolts(2.20), m.bolts(3.22), m.bolts(.08)
+    m.line(.25, .8, 3.5, .85), m.line(.75, .8, 3.5, .85)
+    m.text(1.75, .02, "RGM-184", BLACK), m.text(1.75, .44, "RGM-184", BLACK)
+    m.stencil(2.3, 2.6, .14, BLACK), m.hatch(2.8, 3.1, .15), m.hatch(1.2, 1.5, .32), m.hatch(2.3, 2.6, .82)
+    m.lathe([(0, .11), (.04, .165), (b - .05, .165), (b, .14)], "booster", sides=8)
+    m.lathe([(b, .12), (.72, .16), (1.15, .205), (3.0, .205), (3.45, .165), (3.8, .085), (4.0, .02)], sides=8)
+    for a in (45, 135, 225, 315):
+        m.fin("tail", GREY, (.72, 1.08), (.68, .90), .15, .42, a, .03, bone="wings")
+    for a in (0, 180):
+        m.fin("wing", (132, 138, 142), (1.75, 2.25), (1.62, 1.86), .19, .70, a, .04, bone="wings", y=.04)
+    m.box("inlet", DGREY, (-.11, .11), (-.31, -.19), (1.35, 2.05), "wings")
+    m.flare(0, 1.9, .55)
+    return m
+
+
 def cps():
     m = Missile(10.1, SHIP, WHITE)
     m.band(0, .15, NOZZLE), m.band(4.55, 4.85, BLACK), m.band(6.9, 7.1, BLACK), m.band(7.1, 10.1, (52, 52, 55))
@@ -523,7 +545,7 @@ def shell():
     return m
 
 
-MISSILES = {"rim_162_missile": essm, "rim_116_missile": ram, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "cps_missile": cps,
+MISSILES = {"rim_162_missile": essm, "rim_116_missile": ram, "rim_174_missile": sm6, "tomahawk_missile": tomahawk, "nsm_missile": nsm, "cps_missile": cps,
             "vl_asroc_missile": asroc, "mk54_torpedo": mk54, "mk48_torpedo": mk48, "hellfire_missile": hellfire,
             "stinger_missile": stinger, "hydra_rocket": hydra, "aa_shell": shell}
 

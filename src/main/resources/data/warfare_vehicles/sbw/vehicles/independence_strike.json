@@ -1,0 +1,1214 @@
+{
+  "ID": "warfare_vehicles:independence_strike",
+  "MaxHealth": 2200,
+  "MaxEnergy": 6000000,
+  "OBB": [
+    {
+      "Size": [
+        1.267,
+        3.267,
+        6.0
+      ],
+      "Position": [
+        0.0,
+        0.667,
+        34.8
+      ]
+    },
+    {
+      "Size": [
+        2.8,
+        2.89,
+        9.667
+      ],
+      "Position": [
+        0.0,
+        0.243,
+        19.133
+      ]
+    },
+    {
+      "Size": [
+        3.667,
+        2.757,
+        24.0
+      ],
+      "Position": [
+        0.0,
+        0.11,
+        -14.533
+      ]
+    },
+    {
+      "Size": [
+        0.687,
+        0.914,
+        2.667
+      ],
+      "Position": [
+        0.0,
+        5.072,
+        40.133
+      ]
+    },
+    {
+      "Size": [
+        1.533,
+        1.533,
+        2.667
+      ],
+      "Position": [
+        0.0,
+        5.567,
+        34.8
+      ]
+    },
+    {
+      "Size": [
+        2.516,
+        1.893,
+        3.667
+      ],
+      "Position": [
+        0.0,
+        5.707,
+        28.467
+      ]
+    },
+    {
+      "Size": [
+        3.86,
+        2.168,
+        5.5
+      ],
+      "Position": [
+        0.0,
+        5.432,
+        19.3
+      ]
+    },
+    {
+      "Size": [
+        5.2,
+        2.5,
+        1.833
+      ],
+      "Position": [
+        0.0,
+        5.3,
+        11.967
+      ]
+    },
+    {
+      "Size": [
+        7.6,
+        2.6,
+        1.667
+      ],
+      "Position": [
+        0.0,
+        5.4,
+        8.467
+      ]
+    },
+    {
+      "Size": [
+        9.067,
+        2.6,
+        4.0
+      ],
+      "Position": [
+        0.0,
+        5.4,
+        2.8
+      ]
+    },
+    {
+      "Size": [
+        1.0,
+        2.033,
+        21.667
+      ],
+      "Position": [
+        9.4,
+        0.767,
+        -16.867
+      ]
+    },
+    {
+      "Size": [
+        1.0,
+        2.033,
+        21.667
+      ],
+      "Position": [
+        -9.4,
+        0.767,
+        -16.867
+      ]
+    },
+    {
+      "Size": [
+        10.133,
+        0.4,
+        18.667
+      ],
+      "Position": [
+        0.0,
+        3.067,
+        -19.867
+      ]
+    },
+    {
+      "Size": [
+        0.7,
+        2.033,
+        17.333
+      ],
+      "Position": [
+        8.567,
+        5.5,
+        -18.533
+      ]
+    },
+    {
+      "Size": [
+        0.7,
+        2.033,
+        9.2
+      ],
+      "Position": [
+        -8.567,
+        5.5,
+        -10.4
+      ]
+    },
+    {
+      "Size": [
+        0.7,
+        2.033,
+        5.333
+      ],
+      "Position": [
+        -8.567,
+        5.5,
+        -30.533
+      ]
+    },
+    {
+      "Size": [
+        9.067,
+        2.033,
+        2.167
+      ],
+      "Position": [
+        0.0,
+        5.5,
+        -38.033
+      ]
+    },
+    {
+      "Size": [
+        8.067,
+        0.233,
+        20.733
+      ],
+      "Position": [
+        0.0,
+        7.767,
+        -21.933
+      ]
+    },
+    {
+      "Size": [
+        0.833,
+        0.867,
+        2.033
+      ],
+      "Position": [
+        6.9,
+        4.333,
+        -4.567
+      ]
+    },
+    {
+      "Size": [
+        0.833,
+        0.867,
+        2.033
+      ],
+      "Position": [
+        6.9,
+        4.333,
+        -9.233
+      ]
+    },
+    {
+      "Size": [
+        0.833,
+        0.867,
+        2.033
+      ],
+      "Position": [
+        6.9,
+        4.333,
+        -13.9
+      ]
+    },
+    {
+      "Size": [
+        3.867,
+        2.567,
+        1.467
+      ],
+      "Position": [
+        0.0,
+        10.167,
+        11.6
+      ]
+    },
+    {
+      "Size": [
+        5.6,
+        2.367,
+        1.333
+      ],
+      "Position": [
+        0.0,
+        10.367,
+        8.8
+      ]
+    },
+    {
+      "Size": [
+        6.533,
+        2.367,
+        3.833
+      ],
+      "Position": [
+        0.0,
+        10.367,
+        3.633
+      ]
+    },
+    {
+      "Size": [
+        6.0,
+        0.533,
+        5.967
+      ],
+      "Position": [
+        0.0,
+        12.2,
+        -6.167
+      ]
+    },
+    {
+      "Size": [
+        0.867,
+        1.833,
+        5.167
+      ],
+      "Position": [
+        5.667,
+        9.833,
+        -5.367
+      ]
+    },
+    {
+      "Size": [
+        0.867,
+        1.833,
+        5.167
+      ],
+      "Position": [
+        -5.667,
+        9.833,
+        -5.367
+      ]
+    },
+    {
+      "Size": [
+        0.567,
+        1.833,
+        0.933
+      ],
+      "Position": [
+        5.167,
+        9.833,
+        -11.467
+      ]
+    },
+    {
+      "Size": [
+        0.567,
+        1.833,
+        0.933
+      ],
+      "Position": [
+        -5.167,
+        9.833,
+        -11.467
+      ]
+    },
+    {
+      "Size": [
+        2.4,
+        1.1,
+        4.667
+      ],
+      "Position": [
+        0.0,
+        13.833,
+        3.867
+      ]
+    },
+    {
+      "Size": [
+        0.6,
+        3.933,
+        1.267
+      ],
+      "Position": [
+        0.0,
+        18.867,
+        4.6
+      ]
+    },
+    {
+      "Size": [
+        1.133,
+        0.45,
+        1.8
+      ],
+      "Position": [
+        0.0,
+        8.05,
+        27.067
+      ]
+    },
+    {
+      "Size": [
+        1.4,
+        0.867,
+        0.667
+      ],
+      "Position": [
+        0.0,
+        8.467,
+        18.667
+      ]
+    },
+    {
+      "Size": [
+        1.4,
+        0.867,
+        0.667
+      ],
+      "Position": [
+        0.0,
+        8.467,
+        16.2
+      ]
+    },
+    {
+      "Size": [
+        0.867,
+        0.183,
+        0.867
+      ],
+      "Position": [
+        4.133,
+        12.917,
+        -7.467
+      ]
+    },
+    {
+      "Size": [
+        0.867,
+        0.183,
+        0.867
+      ],
+      "Position": [
+        -4.133,
+        12.917,
+        -7.467
+      ]
+    },
+    {
+      "Size": [
+        4.6,
+        1.833,
+        0.333
+      ],
+      "Position": [
+        0.0,
+        9.833,
+        -12.333
+      ]
+    },
+    {
+      "Size": [
+        0.7,
+        2.033,
+        2.8
+      ],
+      "Position": [
+        -8.567,
+        5.5,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -10.394,
+        3.048,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -10.804,
+        2.61,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -11.213,
+        2.171,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -11.622,
+        1.733,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -12.031,
+        1.295,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -12.44,
+        0.857,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.205,
+        0.2,
+        2.8
+      ],
+      "Position": [
+        -12.849,
+        0.419,
+        -22.4
+      ]
+    },
+    {
+      "Size": [
+        0.267,
+        0.967,
+        2.8
+      ],
+      "Position": [
+        -13.321,
+        -0.833,
+        -22.4
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "__comment": "Helm - steers the ship, fires the Naval Strike Missiles and Hellfires (land and sea targets) and the SRBOC decoys",
+      "Transform": "Vehicle",
+      "Position": [
+        1.067,
+        9.2,
+        9.467
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          0.0,
+          15.4,
+          8.8
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 80,
+      "Weapons": [
+        "Nsm",
+        "Hellfire"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          7.333,
+          8.133,
+          2.8
+        ]
+      }
+    },
+    {
+      "__comment": "Gunner - 30 mm Mk 46 port",
+      "Transform": "Vehicle",
+      "Position": [
+        4.133,
+        12.733,
+        -7.467
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          4.133,
+          15.533,
+          -7.8
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "Weapons": [
+        "Mk46Left"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          4.133,
+          12.867,
+          -5.467
+        ]
+      }
+    },
+    {
+      "__comment": "Gunner - 30 mm Mk 46 starboard",
+      "Transform": "Vehicle",
+      "Position": [
+        -4.133,
+        12.733,
+        -7.467
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -4.133,
+          15.533,
+          -7.8
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 60,
+      "Weapons": [
+        "Mk46Right"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -4.133,
+          12.867,
+          -5.467
+        ]
+      }
+    },
+    {
+      "__comment": "Helipad - sitting here opens the helicopter deployment menu (crates in the ship's inventory)",
+      "Transform": "Vehicle",
+      "Position": [
+        1.0,
+        8.0,
+        -15.2
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          2.0,
+          8.133,
+          -16.2
+        ]
+      }
+    },
+    {
+      "__comment": "Auto-Mount - boarding this seat transfers you into the parked aircraft",
+      "Transform": "Vehicle",
+      "Position": [
+        -1.0,
+        8.0,
+        -15.2
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -2.0,
+          8.133,
+          -16.2
+        ]
+      }
+    }
+  ],
+  "Weapons": {
+    "Nsm": {
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "DefaultZoom": 1.4,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0.0,
+          15.4,
+          8.8
+        ],
+        "Positions": [
+          [
+            1.488,
+            9.075,
+            18.973
+          ],
+          [
+            -1.488,
+            9.075,
+            16.507
+          ],
+          [
+            1.488,
+            9.075,
+            18.36
+          ],
+          [
+            -1.488,
+            9.075,
+            15.893
+          ],
+          [
+            1.278,
+            9.651,
+            18.973
+          ],
+          [
+            -1.278,
+            9.651,
+            16.507
+          ],
+          [
+            1.278,
+            9.651,
+            18.36
+          ],
+          [
+            -1.278,
+            9.651,
+            15.893
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          [
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24,
+      "AmmoType": "warfare_vehicles:rgm_184_nsm",
+      "Icon": "warfare_vehicles:textures/gui/weapon/nsm.png",
+      "Magazine": 8,
+      "EmptyReloadTime": 700,
+      "Projectile": "warfare_vehicles:nsm_missile",
+      "Name": "weapon.warfare_vehicles.rgm_184_nsm",
+      "Damage": 320,
+      "ExplosionDamage": 260,
+      "ExplosionRadius": 10,
+      "Velocity": 0.6,
+      "RPM": 60,
+      "ProjectileLife": 1000,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 400,
+        "SeekAngle": 25,
+        "SeekTime": 25,
+        "OnlyLockEntity": true,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9
+      }
+    },
+    "Hellfire": {
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "DefaultZoom": 1.4,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0.0,
+          15.4,
+          8.8
+        ],
+        "Positions": [
+          [
+            0.413,
+            8.767,
+            28.233
+          ],
+          [
+            0.0,
+            8.767,
+            28.233
+          ],
+          [
+            -0.413,
+            8.767,
+            28.233
+          ],
+          [
+            0.413,
+            8.767,
+            27.9
+          ],
+          [
+            0.0,
+            8.767,
+            27.9
+          ],
+          [
+            -0.413,
+            8.767,
+            27.9
+          ],
+          [
+            0.413,
+            8.767,
+            27.567
+          ],
+          [
+            0.0,
+            8.767,
+            27.567
+          ],
+          [
+            -0.413,
+            8.767,
+            27.567
+          ],
+          [
+            0.413,
+            8.767,
+            27.233
+          ],
+          [
+            0.0,
+            8.767,
+            27.233
+          ],
+          [
+            -0.413,
+            8.767,
+            27.233
+          ],
+          [
+            0.413,
+            8.767,
+            26.9
+          ],
+          [
+            0.0,
+            8.767,
+            26.9
+          ],
+          [
+            -0.413,
+            8.767,
+            26.9
+          ],
+          [
+            0.413,
+            8.767,
+            26.567
+          ],
+          [
+            0.0,
+            8.767,
+            26.567
+          ],
+          [
+            -0.413,
+            8.767,
+            26.567
+          ],
+          [
+            0.413,
+            8.767,
+            26.233
+          ],
+          [
+            0.0,
+            8.767,
+            26.233
+          ],
+          [
+            -0.413,
+            8.767,
+            26.233
+          ],
+          [
+            0.413,
+            8.767,
+            25.9
+          ],
+          [
+            0.0,
+            8.767,
+            25.9
+          ],
+          [
+            -0.413,
+            8.767,
+            25.9
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "Directions": [
+          [
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24,
+      "AmmoType": "superbwarfare:medium_anti_ground_missile",
+      "Icon": "warfare_vehicles:textures/gui/weapon/hellfire.png",
+      "Magazine": 24,
+      "EmptyReloadTime": 500,
+      "Projectile": "warfare_vehicles:hellfire_missile",
+      "Name": "weapon.warfare_vehicles.agm_114_hellfire",
+      "Damage": 700,
+      "ExplosionDamage": 90,
+      "ExplosionRadius": 7,
+      "Velocity": 1.0,
+      "RPM": 120,
+      "ProjectileLife": 300,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 300,
+        "SeekAngle": 25,
+        "SeekTime": 12,
+        "OnlyLockEntity": true,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9
+      }
+    },
+    "Mk46Left": {
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "DefaultZoom": 3,
+      "RPM": 200,
+      "Velocity": 20,
+      "Damage": 70,
+      "ExplosionDamage": 10,
+      "ExplosionRadius": 2,
+      "HeatPerShoot": 6,
+      "NaturalCooldown": 1,
+      "RecoilTime": 20,
+      "RecoilForce": 0.3,
+      "ShootAnimationTime": 3,
+      "Spread": 0.4,
+      "ProjectileLife": 60,
+      "Crosshair": "@VehicleUsApc",
+      "CrosshairColor": "0x66FF00",
+      "Name": "weapon.warfare_vehicles.mk46_30mm",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 24,
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "AmmoType": [
+        "superbwarfare:small_shell_ap",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
+            "Velocity": 16,
+            "Damage": 20,
+            "ExplosionDamage": 22,
+            "ExplosionRadius": 5,
+            "Name": "weapon.warfare_vehicles.mk46_30mm_he"
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            4.133,
+            13.633,
+            -7.0
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "Mk46Right": {
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "DefaultZoom": 3,
+      "RPM": 200,
+      "Velocity": 20,
+      "Damage": 70,
+      "ExplosionDamage": 10,
+      "ExplosionRadius": 2,
+      "HeatPerShoot": 6,
+      "NaturalCooldown": 1,
+      "RecoilTime": 20,
+      "RecoilForce": 0.3,
+      "ShootAnimationTime": 3,
+      "Spread": 0.4,
+      "ProjectileLife": 60,
+      "Crosshair": "@VehicleUsApc",
+      "CrosshairColor": "0x66FF00",
+      "Name": "weapon.warfare_vehicles.mk46_30mm",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 24,
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "AmmoType": [
+        "superbwarfare:small_shell_ap",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
+            "Velocity": 16,
+            "Damage": 20,
+            "ExplosionDamage": 22,
+            "ExplosionRadius": 5,
+            "Name": "weapon.warfare_vehicles.mk46_30mm_he"
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            -4.133,
+            13.633,
+            -7.0
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    }
+  },
+  "EngineType": "Ship",
+  "EngineInfo": {
+    "Buoyancy": 0.35,
+    "EnergyCostRate": 90,
+    "MaxForwardSpeedRate": 0.9,
+    "MaxBackwardSpeedRate": 0.2,
+    "Increment": 0.03,
+    "Decrement": 0.015,
+    "SteeringSpeed": 0.1,
+    "BodyPitchRate": 0.0,
+    "BodyPitchRoll": 0.0
+  },
+  "RotateOffsetHeight": 1.5,
+  "InertiaRotateRate": 0,
+  "TerrainCompat": [
+    [
+      -9.0,
+      0,
+      -36.0
+    ],
+    [
+      0,
+      0,
+      -36.0
+    ],
+    [
+      9.0,
+      0,
+      -36.0
+    ],
+    [
+      -9.0,
+      0,
+      -18.0
+    ],
+    [
+      0,
+      0,
+      -18.0
+    ],
+    [
+      9.0,
+      0,
+      -18.0
+    ],
+    [
+      -9.0,
+      0,
+      0.0
+    ],
+    [
+      0,
+      0,
+      0.0
+    ],
+    [
+      9.0,
+      0,
+      0.0
+    ],
+    [
+      -3.0,
+      0,
+      18.0
+    ],
+    [
+      0,
+      0,
+      18.0
+    ],
+    [
+      3.0,
+      0,
+      18.0
+    ],
+    [
+      -3.0,
+      0,
+      36.0
+    ],
+    [
+      0,
+      0,
+      36.0
+    ],
+    [
+      3.0,
+      0,
+      36.0
+    ]
+  ],
+  "TerrainCompatRotateRate": 0.0,
+  "Mass": 0.95,
+  "UpStep": 0.0,
+  "AllowFreeCam": true,
+  "Type": "Boat",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HasDecoy": true,
+  "SmokeDecoy": false,
+  "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HUDColor": "0x00AAFF",
+  "HudType": "@Default",
+  "ThirdPersonCameraPos": [
+    0,
+    18.0,
+    46.0
+  ],
+  "DamageModifiers": [
+    "minecraft:arrow * 0.05",
+    "minecraft:mob_attack * 0.1",
+    "minecraft:player_attack * 0.1",
+    "#superbwarfare:projectile * 0.07",
+    "@superbwarfare:cannon_shell * 1.2",
+    "All * 0.7",
+    "All - 10"
+  ],
+  "DestroyInfo": {
+    "ParticleType": "Large",
+    "ExplosionDamage": 400,
+    "ExplosionRadius": 12,
+    "CrashPassengers": true
+  }
+}

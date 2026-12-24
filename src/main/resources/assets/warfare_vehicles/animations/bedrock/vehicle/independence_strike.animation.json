@@ -1,0 +1,53 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.mk46_left.fire": {
+   "animation_length": 0.15,
+   "bones": {
+    "move_mk46BarrelL": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.04": [
+       0,
+       0,
+       2.5
+      ],
+      "0.15": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.mk46_right.fire": {
+   "animation_length": 0.15,
+   "bones": {
+    "move_mk46BarrelR": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.04": [
+       0,
+       0,
+       2.5
+      ],
+      "0.15": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -2,6 +2,7 @@ package com.warfarevehicles.init;
 
 import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.IndependenceEntity;
+import com.warfarevehicles.entity.IndependenceStrikeEntity;
 import com.warfarevehicles.entity.JetskiEntity;
 import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.VirginiaEntity;
@@ -15,6 +16,7 @@ import com.warfarevehicles.entity.projectile.Mk48TorpedoEntity;
 import com.warfarevehicles.entity.projectile.Mk54TorpedoEntity;
 import com.warfarevehicles.entity.projectile.Rim162MissileEntity;
 import com.warfarevehicles.entity.projectile.Rim174MissileEntity;
+import com.warfarevehicles.entity.projectile.NavalStrikeMissileEntity;
 import com.warfarevehicles.entity.projectile.TomahawkMissileEntity;
 import com.warfarevehicles.entity.projectile.VlAsrocMissileEntity;
 import net.minecraft.world.entity.EntityType;
@@ -71,6 +73,13 @@ public class ModEntities {
                             .clientTrackingRange(24)
                             .build("independence"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<IndependenceStrikeEntity>> INDEPENDENCE_STRIKE =
+            ENTITY_TYPES.register("independence_strike", () ->
+                    EntityType.Builder.<IndependenceStrikeEntity>of(IndependenceStrikeEntity::new, MobCategory.MISC)
+                            .sized(5.0f, 3.0f)
+                            .clientTrackingRange(24)
+                            .build("independence_strike"));
+
     /** Proximity-fused anti-aircraft shell (Yamato's 12.7 cm and Type 3 46 cm rounds). */
     public static final DeferredHolder<EntityType<?>, EntityType<AaShellEntity>> AA_SHELL =
             ENTITY_TYPES.register("aa_shell", () ->
@@ -106,6 +115,14 @@ public class ModEntities {
                             .clientTrackingRange(24)
                             .updateInterval(1)
                             .build("tomahawk_missile"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NavalStrikeMissileEntity>> NSM =
+            ENTITY_TYPES.register("nsm_missile", () ->
+                    EntityType.Builder.<NavalStrikeMissileEntity>of(NavalStrikeMissileEntity::new, MobCategory.MISC)
+                            .sized(0.35f, 0.35f)
+                            .clientTrackingRange(24)
+                            .updateInterval(1)
+                            .build("nsm_missile"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<Mk48TorpedoEntity>> MK48_TORPEDO =
             ENTITY_TYPES.register("mk48_torpedo", () ->

@@ -11,6 +11,7 @@ The finish follows the Key West photos of 2010: bare, unpainted aluminium with t
 of its plates showing through and soft weathering, a black boot-top, dark non-skid decks with
 white landing marks, white roller doors with black and yellow sills.
 """
+import math
 import os
 import sys
 
@@ -428,6 +429,49 @@ def launcher(g):
     return relief(g, col, lift=0.08)
 
 
+def ssmm(g):
+    """The Hellfire module: plated house, 24 cells with yellow rims in a dark well on top."""
+    col = alu(g, np.array([176.0, 181, 182]), plate=(9.0, 9.0), blotch=0.25)
+    if g.n[1] > 0.9 and float(g.y.mean()) > b.DECK_F + b.SSMM['h'] - 0.05:
+        col = np.broadcast_to(np.array([74.0, 78, 80]), g.P.shape) * grain(g, 81, 0.03)[..., None]
+        for d, w in b.ssmm_cells():
+            u, v = np.abs(g.z - d), np.abs(g.x - w)
+            col[(u < 0.22) & (v < 0.26)] = np.array([150.0, 154, 152])
+            col[(u < 0.17) & (v < 0.21)] = np.array([198.0, 196, 184])          # the frangible cover
+            col[((u < 0.03) | (v < 0.03)) & (u < 0.17) & (v < 0.21)] *= 0.72    # scored to break
+        return col
+    return relief(g, col, lift=0.10)
+
+
+def lid(g):
+    col = alu(g, np.array([170.0, 176, 177]), plate=(9.0, 9.0), blotch=0.2)
+    if g.n[1] > 0.9:
+        edge = (g.z - b.SSMM['d0'] < 0.3) | (b.SSMM['d1'] - g.z < 0.3)
+        col[edge] = np.where((((g.x + g.z) % 0.6) < 0.3)[..., None], YELLOW, DARK)[edge]
+        col[np.abs(np.abs(g.x) - 0.85) < 0.05] *= 0.7
+        col[np.abs((g.z - 23.6) / 0.9 - np.round((g.z - 23.6) / 0.9)) * 0.9 < 0.05] *= 0.8
+    return relief(g, col, lift=0.06)
+
+
+def canister(g):
+    """An NSM canister: pale grey tube with hoist bands, a dark-rimmed frangible cap at the muzzle."""
+    col = alu(g, np.array([186.0, 191, 190]), plate=(9.0, 9.0), blotch=0.2)
+    e = math.radians(b.NSM_ELEV)
+    if abs(g.n[2]) < 0.2 and abs(abs(g.n[0]) - math.cos(e)) < 0.05:             # an end
+        c = g.P.reshape(-1, 3).mean(0)
+        r = np.linalg.norm(g.P - c, axis=-1)
+        col[r > b.NSM_R * 0.80] *= 0.55
+        col[np.abs(r - b.NSM_R * 0.45) < 0.03] *= 0.75
+        return col
+    d = float(g.z.mean())
+    s = 1 if d < 38 else -1
+    along = s * g.x * math.cos(e) + (g.y - b.DECK_F - b.NSM_FOOT - 0.35) * math.sin(e)
+    for t in (-1.95, -0.5, 0.5, 1.95):
+        col[np.abs(along - t) < 0.07] *= 0.62
+    col[np.abs(along - 1.62) < 0.06] = YELLOW
+    return col
+
+
 def door(g):
     """Roller shutter: white slats, black and yellow hazard sill."""
     k = np.floor(g.t / 0.28)
@@ -535,7 +579,7 @@ def net_alpha(g):
 
 SHADERS = {"hull": hull, "under": under, "wet": wet, "deck": deck, "flight": flight, "house": house, "roof": roof,
            "mast": mast, "cone": cone, "fitting": fitting, "gun": gun, "launcher": launcher, "door": door, "ramp": ramp,
-           "hangar": hangar, "bay": bay, "container": container, "recess": recess, "gunmetal": gunmetal}
+           "hangar": hangar, "bay": bay, "container": container, "recess": recess, "ssmm": ssmm, "lid": lid, "canister": canister, "gunmetal": gunmetal}
 
 
 def paint(atlas, out_path):

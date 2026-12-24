@@ -14,7 +14,7 @@ Ship frame (metres): d = distance aft of the bow tip, h = height above the water
 w = half-breadth (port positive).
 
 Run:  python3 tools/independence/build_independence.py          (writes the mod assets)
-      OUT_NAME=x.geo.json python3 tools/independence/build_independence.py   (preview into out/)
+      PREVIEW=1 python3 tools/independence/build_independence.py   (preview into out/)
 """
 import json
 import math
@@ -34,14 +34,12 @@ FLOAT_RAISE = 0.2 * SCALE      # SBW floats the entity with its origin ~0.2 bloc
 
 ASSETS = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'warfare_vehicles'))
 OUT_DIR = os.path.join(HERE, 'out')
-PREVIEW = "OUT_NAME" in os.environ
+PREVIEW = os.environ.get("PREVIEW") == "1"
 OPEN = os.environ.get("OPEN") == "1"          # preview only: hangar doors up, side ramp down
-OUT = (os.path.join(OUT_DIR, os.environ.get('OUT_NAME', 'independence.geo.json')) if PREVIEW
-       else os.path.join(ASSETS, 'models', 'bedrock', 'vehicle', 'independence.geo.json'))
+NAMES = ("independence", "independence_strike")     # the normal ship and the land-attack one
+LID_OPEN = 105.0               # swing of the missile module's lids (IndependenceRenderer)
 TEX_OUT = (os.path.join(OUT_DIR, 'independence.png') if PREVIEW
            else os.path.join(ASSETS, 'textures', 'bedrock', 'vehicle', 'independence.png'))
-ANIM_OUT = os.path.join(ASSETS, 'animations', 'bedrock', 'vehicle', 'independence.animation.json')
-BBMODEL_OUT = os.path.join(HERE, 'independence.bbmodel')
 
 
 def P(d, h, w=0.0):
@@ -458,8 +456,7 @@ def build_fittings():
                   [(d - 0.65, ROOF + 1.05, w - 0.45 + 0.5 * s), (d - 0.65, ROOF + 1.05 - 0.35 * (s > 0), w + 0.45 + 0.5 * s),
                    (d + 0.65, ROOF + 1.05 - 0.35 * (s > 0), w + 0.45 + 0.5 * s), (d + 0.65, ROOF + 1.05, w - 0.45 + 0.5 * s)]],
               caps=(False, True))
-    for side in (1, -1):                                  # Nulka canisters
-        box(m, 74.4, 75.2, ROOF, ROOF + 1.5, side * 5.6 - 0.35, side * 5.6 + 0.35)
+    for side in (1, -1):
         for d in (66.5, 68.2, 69.9):                      # life-raft canisters along the walkway
             ring = [(0.36 * math.cos(math.pi * (k + 0.5) / 4), 0.36 * math.sin(math.pi * (k + 0.5) / 4)) for k in range(8)]
             solid(m, [[(dd, FLIGHT + 0.5 + y, side * 11.55 + x) for x, y in ring] for dd in (d - 0.7, d + 0.7)])
@@ -468,12 +465,26 @@ def build_fittings():
         box(m, 52.2, 53.0, ROOF, ROOF + 0.6, side * 7.2 - 0.3, side * 7.2 + 0.3)                             # searchlights
         box(m, 6.6, 7.4, 9.2, 9.75, side * 0.9 - 0.2, side * 0.9 + 0.2)    # bitts
         box(m, 30.0, 31.0, DECK_F, DECK_F + 0.5, side * 2.6 - 0.2, side * 2.6 + 0.2)
-    box(m, 36.2, 38.0, DECK_F, DECK_F + 0.9, -0.9, 0.9)                    # hatch coaming
     vprism(m, 48.6, 0.0, ROOF, ROOF + 1.3, 0.25, n=6)                       # EO/FLIR director over the bridge
     dome(m, 48.6, ROOF + 1.3, 0.0, 0.42, n=8)
     # anchor housed flat against the raked nose
     solid(m, [[(d - 0.22, h, -0.35), (d - 0.22, h, 0.35), (d + 0.3, h, 0.35), (d + 0.3, h, -0.35)]
               for d, h in ((1.22, 6.1), (0.33, 7.2))], caps=(True, True))
+    return m
+
+
+def build_nulka(d):
+    """The two Nulka decoy canisters on the roof (further forward where the 30 mm mounts stand)."""
+    m = Mesh()
+    for side in (1, -1):
+        box(m, d - 0.4, d + 0.4, ROOF, ROOF + 1.5, side * 5.6 - 0.35, side * 5.6 + 0.35)
+    return m
+
+
+def build_hatch():
+    """Hatch coaming on the foredeck (the strike module's launchers stand there instead)."""
+    m = Mesh()
+    box(m, 36.2, 38.0, DECK_F, DECK_F + 0.9, -0.9, 0.9)
     return m
 
 
@@ -749,6 +760,143 @@ def build_m2_gun(d, h, w):
     return m
 
 
+# ══ Strike module: what the land-attack ship carries instead of all the guns above ══
+# -- Surface-to-Surface Missile Module: 24 vertical Hellfire cells in a deck house where the 57 mm
+#    stood, under two lids that swing outboard
+SSMM = dict(d0=20.9, d1=26.3, w=1.7, h=1.35)
+SSMM_ROWS, SSMM_COLS = 3, 8                  # cells across and along
+
+
+def ssmm_cells():
+    """(station, half-breadth) of the 24 cells."""
+    return [(21.85 + 0.5 * k, 0.62 * (1 - r)) for k in range(SSMM_COLS) for r in range(SSMM_ROWS)]
+
+
+def build_ssmm():
+    m = Mesh()
+    q, h0, h1 = SSMM, DECK_F, DECK_F + SSMM['h']
+    def ring(h, o):
+        return [(q['d0'] - o, h, -q['w'] - o), (q['d0'] - o, h, q['w'] + o), (q['d1'] + o, h, q['w'] + o), (q['d1'] + o, h, -q['w'] - o)]
+    solid(m, [ring(h0, 0.16), ring(h1, 0.0)], caps=(False, True))
+    for s in (1, -1):                                    # exhaust ducts along the sides
+        box(m, 22.0, 25.2, h0, h0 + 0.75, s * 1.95 - 0.22, s * 1.95 + 0.22)
+    box(m, 26.4, 27.1, h0, h0 + 1.0, -0.9, 0.9)          # power and control cabinet
+    return m
+
+
+def ssmm_lid_pivot(s):
+    return P((SSMM['d0'] + SSMM['d1']) / 2, DECK_F + SSMM['h'] + 0.03, s * SSMM['w'])
+
+
+def build_ssmm_lid(s):
+    m = Mesh()
+    q, h = SSMM, DECK_F + SSMM['h'] + 0.03
+    a, c = sorted((s * 0.01, s * q['w']))
+    box(m, q['d0'] + 0.05, q['d1'] - 0.05, h, h + 0.13, a, c, bottom=True)
+    return m
+
+
+# -- Naval Strike Missile: two launchers of four canisters across the foredeck ahead of the
+#    bridge, the forward one firing to port and the after one to starboard
+NSM = [(36.2, 1), (39.9, -1)]                # station, side it fires to
+NSM_ELEV, NSM_LEN, NSM_R = 20.0, 4.15, 0.41
+NSM_FOOT = 1.05                              # height of the lower canisters' axis over the deck, mid-length
+NSM_PITCH = 0.92                             # canister spacing
+
+
+def nsm_axis(d, s, row, t):
+    """Point ``t`` metres along a canister's axis from its middle (row 0 below, 1 above)."""
+    e = math.radians(NSM_ELEV)
+    y = DECK_F + NSM_FOOT + row * NSM_PITCH * math.cos(e)
+    x = -row * NSM_PITCH * math.sin(e)
+    return d, y + 0.35 + t * math.sin(e), s * (x + t * math.cos(e))
+
+
+def nsm_tubes():
+    """(station, side, row) of the eight canisters in the order of the missiles' launch positions."""
+    return [(d + o, s, row) for o, row in ((-0.46, 0), (0.46, 0), (-0.46, 1), (0.46, 1)) for d, s in NSM]
+
+
+def build_nsm_canisters():
+    m = Mesh()
+    e, n = math.radians(NSM_ELEV), 8
+    for d, s, row in nsm_tubes():
+        rings = []
+        for t, r in ((-NSM_LEN / 2, NSM_R), (NSM_LEN / 2, NSM_R)):
+            c = nsm_axis(d, s, row, t)
+            rings.append([(c[0] + r * math.cos(a), c[1] + r * math.sin(a) * math.cos(e), c[2] - s * r * math.sin(a) * math.sin(e))
+                          for a in (2 * math.pi * (k + 0.5) / n for k in range(n))])
+        solid(m, rings)
+    return m
+
+
+def build_nsm_frames():
+    """The welded cradle under each launcher, the two clamp frames round its canisters and the blast deflector."""
+    m = Mesh()
+    e = math.radians(NSM_ELEV)
+    for d, s in NSM:
+        for t in (-1.35, 1.35):
+            c0, c1 = nsm_axis(d, s, 0, t), nsm_axis(d, s, 1, t)
+            lo, hi, half = -NSM_R - 0.1, NSM_R + 0.1, 1.0
+            def at(c, up, along):
+                return (c[1] + up * math.cos(e) + along * math.sin(e), s * ((c[2] * s) - up * math.sin(e) + along * math.cos(e)))
+            for u in (-1, 1):                            # uprights of the clamp frame
+                rings = []
+                for c, k in ((c0, lo), (c1, hi)):
+                    q0, q1 = at(c, k, -0.11), at(c, k, 0.11)
+                    rings.append([(d + u * 0.97 - 0.07, *q0), (d + u * 0.97 + 0.07, *q0), (d + u * 0.97 + 0.07, *q1), (d + u * 0.97 - 0.07, *q1)])
+                solid(m, rings)
+                y, w = at(c0, lo, 0)
+                box(m, d + u * 0.97 - 0.09, d + u * 0.97 + 0.09, DECK_F, y + 0.1, w - 0.09, w + 0.09)      # leg
+            for c, k in ((c0, lo), (c0, NSM_PITCH / 2), (c1, hi)):                               # cross bars
+                a, b2 = at(c, k - 0.05, -0.1), at(c, k - 0.05, 0.1)
+                f, g = at(c, k + 0.05, 0.1), at(c, k + 0.05, -0.1)
+                solid(m, [[(dd, *a), (dd, *b2), (dd, *f), (dd, *g)] for dd in (d - half, d + half)])
+        # deflector behind the breech ends, leaning back
+        b0 = -NSM_LEN / 2 * math.cos(e) - 0.75
+        two_sided(m, [(d - 1.05, DECK_F, s * (b0 + 0.35)), (d + 1.05, DECK_F, s * (b0 + 0.35)), (d + 1.05, DECK_F + 1.7, s * b0), (d - 1.05, DECK_F + 1.7, s * b0)], (0, 0.2, s))
+    return m
+
+
+# -- two Mk 46 30 mm gun modules on the hangar roof
+MK46 = [("L", 75.4, 6.2), ("R", 75.4, -6.2)]
+MK46_BASE, MK46_TRUN, MK46_LEN = 0.55, 1.35, 3.3     # ring height, trunnion height, muzzle ahead of the trunnion
+MK46_AHEAD = 0.7                             # trunnion ahead of the turret's axis
+
+
+def build_mk46_base():
+    m = Mesh()
+    for _, d, w in MK46:
+        box(m, d - 1.6, d + 1.6, ROOF, ROOF + 0.3, w - 1.6, w + 1.6)
+        vprism(m, d, w, ROOF + 0.3, ROOF + MK46_BASE, 1.15, n=10, top=False)
+    return m
+
+
+def build_mk46_turret(d, w):
+    """Faceted gun house with a sloped face, the sight on its left side and the stowage bin behind."""
+    m = Mesh()
+    def sec(h, f, a, wf, wa):
+        y = ROOF + h
+        return [(d - f, y, w - wf), (d - f, y, w + wf), (d - f + 0.8, y, w + wa), (d + a, y, w + wa), (d + a, y, w - wa), (d - f + 0.8, y, w - wa)]
+    # the same cheek angle at every level keeps the plates flat
+    solid(m, [sec(MK46_BASE + 0.02, 1.5, 1.3, 0.35, 1.05), sec(1.05, 1.6, 1.5, 0.55, 1.25), sec(2.0, 0.75, 1.35, 0.25, 0.95)])
+    vprism(m, d + 0.25, w + 0.5, ROOF + 2.0, ROOF + 2.6, 0.27, n=8)            # electro-optical sight
+    box(m, d - 0.25, d + 0.05, ROOF + 2.0, ROOF + 2.3, w - 0.7, w - 0.3)
+    box(m, d + 1.42, d + 1.85, ROOF + 0.85, ROOF + 1.6, w - 0.8, w + 0.8, bottom=True)
+    return m
+
+
+def build_mk46_barrel(d, w):
+    m = Mesh()
+    p, h = d - MK46_AHEAD, ROOF + MK46_TRUN
+    def ring(dd, r, n=8):
+        return [(p - dd, h + r * math.cos(2 * math.pi * (k + 0.5) / n), w + r * math.sin(2 * math.pi * (k + 0.5) / n)) for k in range(n)]
+    solid(m, [ring(0.2, 0.24), ring(1.25, 0.19)])                               # recoil sleeve
+    solid(m, [ring(1.25, 0.075), ring(MK46_LEN - 0.35, 0.06)], caps=(False, False))
+    solid(m, [ring(MK46_LEN - 0.35, 0.095), ring(MK46_LEN, 0.095)])             # muzzle brake
+    return m
+
+
 # -- four waterjets under the transom; the outer pair steers and reverses with the rest
 JETS = [-4.0, -1.5, 1.5, 4.0]
 JET_H = -0.7
@@ -784,6 +932,8 @@ def bone(name, parent=None, pivot=(0, 0, 0), mesh=None, mat=None):
 
 
 def bones_list():
+    """Every bone of both ships, and the names only the (normal, strike) one has. They share one
+    texture; build() leaves the other ship's parts out of each model."""
     r = "root"
     out = [
         bone("root"),
@@ -810,6 +960,8 @@ def bones_list():
         bone("boatbay", r, mesh=build_boatbay(), mat="recess"),
         bone("rhib", r, mesh=build_rhib(), mat="rubber"),
         bone("fins", r, mesh=build_fins(), mat="foul"),
+        bone("hatch", r, mesh=build_hatch(), mat="fitting"),
+        bone("nulka", r, mesh=build_nulka(74.8), mat="fitting"),
         bone("gun_base", r, mesh=build_gun_base(), mat="fitting"),
         bone("searam_base", r, mesh=build_searam_base(), mat="fitting"),
         bone("move_hangarDoorL", r, hangar_door_pivot(1), build_hangar_door(1), "door"),
@@ -822,13 +974,29 @@ def bones_list():
         bone("move_searamDome", "move_searam", P(RAM_D, RAM_BASE), build_searam_dome(), "white"),
         bone("move_searamLauncher", "move_searam", P(RAM_D - RAM_AHEAD, RAM_TRUN), build_searam_launcher(), "launcher"),
     ]
+    at = len(out)
     for name, d, h, w in M2:
         out.append(bone("m2_post" + name, r, mesh=build_m2_post(d, h, w), mat="metal"))
         out.append(bone("move_m2" + name, r, P(d, h + M2_PIVOT, w), build_m2_cradle(d, h, w), "gunmetal"))
         out.append(bone("move_m2Gun" + name, "move_m2" + name, P(d, h + M2_PIVOT + M2_TRUN, w), build_m2_gun(d, h, w), "metal"))
+    guns = {b["name"] for b in out[at:]} | {"hatch", "nulka", "gun_base", "searam_base"} | {b["name"] for b in out if b["name"].startswith(("move_gun", "move_searam"))}
+    strike = [
+        bone("nulka_fwd", r, mesh=build_nulka(68.0), mat="fitting"),
+        bone("ssmm", r, mesh=build_ssmm(), mat="ssmm"),
+        bone("nsm_canisters", r, mesh=build_nsm_canisters(), mat="canister"),
+        bone("nsm_frames", r, mesh=build_nsm_frames(), mat="metal"),
+        bone("mk46_base", r, mesh=build_mk46_base(), mat="fitting"),
+        bone("move_ssmmLidL", r, ssmm_lid_pivot(1), build_ssmm_lid(1), "lid"),
+        bone("move_ssmmLidR", r, ssmm_lid_pivot(-1), build_ssmm_lid(-1), "lid"),
+    ]
+    for side, d, w in MK46:
+        strike.append(bone("move_mk46" + side, r, P(d, ROOF + MK46_BASE, w), build_mk46_turret(d, w), "gun"))
+        strike.append(bone("move_mk46Barrel" + side, "move_mk46" + side, P(d - MK46_AHEAD, ROOF + MK46_TRUN, w), build_mk46_barrel(d, w), "gunmetal"))
+    out += strike
+    modules = guns, {b["name"] for b in strike}
     for i, w in enumerate(JETS):
         out.append(bone(f"move_jet{i + 1}", r, P(transom_d(JET_H), JET_H, w), build_jet(w), "metal"))
-    return out
+    return out, modules
 
 
 def is_moving(name):
@@ -857,8 +1025,8 @@ def merge_static(bones):
 TEX_W = TEX_H = 2048
 TEXELS_PER_M = 20.0
 PAINTED = {"hull", "under", "wet", "deck", "flight", "house", "roof", "mast", "cone", "fitting", "rail", "net",
-           "hangar", "bay", "container", "door", "ramp", "gun", "launcher", "gunmetal", "recess"}
-FINE = {"under": 0.5, "wet": 0.25, "hangar": 0.5, "bay": 0.3, "container": 0.75, "recess": 0.6, "roof": 0.75, "mast": 0.5, "net": 0.6, "rail": 0.8, "fitting": 0.75}
+           "hangar", "bay", "container", "door", "ramp", "gun", "launcher", "gunmetal", "recess", "ssmm", "lid", "canister"}
+FINE = {"canister": 0.6, "ssmm": 0.8, "under": 0.4, "wet": 0.25, "hangar": 0.5, "bay": 0.3, "container": 0.75, "recess": 0.6, "roof": 0.75, "mast": 0.5, "net": 0.6, "rail": 0.8, "fitting": 0.75}
 
 
 def metric(p):
@@ -866,11 +1034,18 @@ def metric(p):
     return (p[0] / PX, p[1] / PX - FLOAT_RAISE, p[2] / PX + MID)
 
 
+def canister_axis(n, p):
+    """Texel rows of an NSM canister run along its axis, so its bands are straight."""
+    e = math.radians(NSM_ELEV)
+    a = (math.cos(e) * (1 if p[2] < 38 else -1), math.sin(e), 0.0)
+    return a if abs(sum(x * y for x, y in zip(a, n))) < 0.02 else None
+
+
 def texture_and_uvs(bones):
     import uv_atlas as ua
     import paint_independence as pi
     atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted=PAINTED,
-                     align=True, level_walls=True, fine=FINE)
+                     align=True, level_walls=True, fine=FINE, along={"canister": canister_axis})
     for b in bones:
         m = b.get("_mesh")
         if m is not None:
@@ -882,16 +1057,18 @@ def texture_and_uvs(bones):
     print(f"atlas: {len(atlas.charts)} charts, {atlas.fill:.0%} of {TEX_W}x{TEX_H} used")
 
 
-def animations():
-    """SBW plays animation.<weapon key in snake_case>.fire on a shot: the 57 mm barrel recoils
+def animations(strike):
+    """SBW plays animation.<weapon key in snake_case>.fire on a shot: the barrels recoil
     (geo +z is aft). Everything else is driven by the renderer."""
-    anims = {"animation.mk110.fire": {"animation_length": 0.2, "bones": {
-        "move_gunBarrel": {"position": {"0": [0, 0, 0], "0.04": [0, 0, 4.5], "0.2": [0, 0, 0]}}}}}
+    def recoil(bone_name, px, back):
+        return {"animation_length": back, "bones": {bone_name: {"position": {"0": [0, 0, 0], "0.04": [0, 0, px], f"{back}": [0, 0, 0]}}}}
+    anims = ({f"animation.mk46_{n}.fire": recoil("move_mk46Barrel" + side, 2.5, 0.15) for n, side in (("left", "L"), ("right", "R"))}
+             if strike else {"animation.mk110.fire": recoil("move_gunBarrel", 4.5, 0.2)})
     return {"format_version": "1.8.0", "animations": anims}
 
 
 def build():
-    bones = bones_list()
+    bones, modules = bones_list()
     texture_and_uvs(bones)
     for b in bones:
         m = b.pop("_mesh", None)
@@ -900,27 +1077,36 @@ def build():
             b["poly_mesh"] = m.to_json()
         if OPEN and b["name"] == "move_sideRamp":
             b["rotation"] = [0, 0, -RAMP_OPEN]
+        if OPEN and b["name"].startswith("move_ssmmLid"):
+            b["rotation"] = [0, 0, LID_OPEN * (1 if b["name"].endswith("L") else -1)]
     if OPEN:
         bones = [b for b in bones if not b["name"].startswith("move_hangarDoor")]
+    for strike in (False, True):
+        write(NAMES[strike], [b for b in bones if b["name"] not in modules[not strike]], strike)
+
+
+def write(name, bones, strike):
     bones = merge_static(bones)
     geo = {"format_version": "1.12.0", "minecraft:geometry": [{
-        "description": {"identifier": "geometry.independence", "texture_width": TEX_W, "texture_height": TEX_H,
+        "description": {"identifier": "geometry." + name, "texture_width": TEX_W, "texture_height": TEX_H,
                         "visible_bounds_width": 100, "visible_bounds_height": 34, "visible_bounds_offset": [0, 0, 0]},
         "bones": bones}]}
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w') as f:
+    out = os.path.join(OUT_DIR if PREVIEW else os.path.join(ASSETS, 'models', 'bedrock', 'vehicle'), name + '.geo.json')
+    with open(out, 'w') as f:
         json.dump(geo, f, separators=(',', ':'))
     polys = sum(len(b.get("poly_mesh", {}).get("polys", [])) for b in bones)
-    print(f"wrote {os.path.relpath(OUT)}: {len(bones)} bones, {polys} polys")
+    print(f"wrote {os.path.relpath(out)}: {len(bones)} bones, {polys} polys")
     if PREVIEW:
         return
-    os.makedirs(os.path.dirname(ANIM_OUT), exist_ok=True)
-    with open(ANIM_OUT, 'w') as f:
-        json.dump(animations(), f, indent=1)
+    anim = os.path.join(ASSETS, 'animations', 'bedrock', 'vehicle', name + '.animation.json')
+    os.makedirs(os.path.dirname(anim), exist_ok=True)
+    with open(anim, 'w') as f:
+        json.dump(animations(strike), f, indent=1)
     sys.path.insert(0, os.path.join(HERE, '..', 'bbmesh'))
     import geo_bbmodel
-    geo_bbmodel.geo_to_bbmodel(OUT, TEX_OUT, BBMODEL_OUT)
-    print(f"wrote {os.path.relpath(ANIM_OUT)} and {os.path.relpath(BBMODEL_OUT)}")
+    bb = os.path.join(HERE, name + '.bbmodel')
+    geo_bbmodel.geo_to_bbmodel(out, TEX_OUT, bb)
+    print(f"wrote {os.path.relpath(anim)} and {os.path.relpath(bb)}")
 
 
 if __name__ == '__main__':

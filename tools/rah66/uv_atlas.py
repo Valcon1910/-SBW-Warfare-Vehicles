@@ -55,13 +55,15 @@ class Chart:
 
 class Atlas:
     def __init__(self, width, height, density, metric=None, painted=None, align=False, level_walls=False,
-                 pins=None, fine=None):
+                 pins=None, fine=None, along=None):
         """``metric`` maps a geo-px position to the painter's metre frame (x side, y up, z aft);
         ``painted`` is the set of materials that get their own painted charts; ``align`` puts
         every chart's texels on one world grid, so lines painted across coplanar charts meet
         without a 1-texel step at the chart borders."""
         self.W, self.H, self.D = width, height, density
         self.align = align
+        # material -> f(normal, point) giving the in-plane direction its texel rows follow (or None)
+        self.along = along or {}
         # material -> how many times the texel density its charts get
         self.fine = fine or {}
         # walls (even leaning ones) get u exactly level, so horizontal lines stay on one texel row
@@ -161,6 +163,8 @@ class Atlas:
                 lv = _norm(lv)
                 ref = 2 if abs(lv[2]) >= abs(lv[0]) else 0
                 eu = lv if lv[ref] >= 0 else (-lv[0], -lv[1], -lv[2])
+        if mat in self.along:
+            eu = self.along[mat](n, next(iter(pts.values()))) or eu
         ev = _norm(_cross(n, eu))
         # keep v pointing "up" (or aft for floor-like faces) so text reads the right way round
         if ev[1] < -1e-6 or (abs(ev[1]) <= 1e-6 and ev[2] < 0):

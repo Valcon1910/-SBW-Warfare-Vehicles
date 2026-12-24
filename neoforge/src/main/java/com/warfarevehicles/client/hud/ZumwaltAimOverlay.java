@@ -4,6 +4,7 @@ import com.atsuishio.superbwarfare.event.ClientEventHandler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.atsuishio.superbwarfare.tools.VectorToolKt;
 import com.warfarevehicles.entity.IndependenceEntity;
+import com.warfarevehicles.entity.IndependenceStrikeEntity;
 import com.warfarevehicles.entity.VirginiaEntity;
 import com.warfarevehicles.entity.WarshipEntity;
 import com.warfarevehicles.entity.ZumwaltEntity;
@@ -48,7 +49,8 @@ public final class ZumwaltAimOverlay {
         int seat = ship.getSeatIndex(mc.player);
         String weapon = ship.getGunName(seat);
         if (weapon == null || !(ship instanceof ZumwaltEntity ? seat == ZumwaltEntity.SEAT_DRIVER && MISSILES.contains(weapon)
-                : ship instanceof VirginiaEntity || IndependenceEntity.WEAPON_SEARAM.equals(weapon))) return;
+                : ship instanceof VirginiaEntity
+                || ship instanceof IndependenceStrikeEntity && seat == IndependenceStrikeEntity.SEAT_DRIVER || IndependenceEntity.WEAPON_SEARAM.equals(weapon))) return;
 
         int cx = screenWidth / 2, cy = screenHeight / 2;
         Entity target = ClientEventHandler.seekingEntityVehicle;
@@ -60,14 +62,14 @@ public final class ZumwaltAimOverlay {
         boolean zoomed = ClientEventHandler.zoomVehicle;
         int label = zoomed && ZumwaltEntity.WEAPON_ESSM.equals(weapon) ? drawSimple(graphics, cx, cy, color) : switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> drawSm6(graphics, cx, cy, locked ? LOCK_COLOR : SM6_COLOR);
-            case ZumwaltEntity.WEAPON_TOMAHAWK -> drawTomahawk(graphics, cx, cy, locked ? LOCK_COLOR : TOMAHAWK_COLOR);
+            case ZumwaltEntity.WEAPON_TOMAHAWK, IndependenceStrikeEntity.WEAPON_NSM -> drawTomahawk(graphics, cx, cy, locked ? LOCK_COLOR : TOMAHAWK_COLOR);
             case VirginiaEntity.WEAPON_TORPEDO, ZumwaltEntity.WEAPON_ASROC -> drawTorpedo(graphics, cx, cy, locked ? LOCK_COLOR : TORPEDO_COLOR);
             case ZumwaltEntity.WEAPON_CPS -> drawCps(graphics, cx, cy, locked ? LOCK_COLOR : CPS_COLOR);
             default -> drawEssm(graphics, cx, cy, color);
         };
         color = locked ? LOCK_COLOR : switch (weapon) {
             case ZumwaltEntity.WEAPON_SM6 -> SM6_COLOR;
-            case ZumwaltEntity.WEAPON_TOMAHAWK -> TOMAHAWK_COLOR;
+            case ZumwaltEntity.WEAPON_TOMAHAWK, IndependenceStrikeEntity.WEAPON_NSM -> TOMAHAWK_COLOR;
             case VirginiaEntity.WEAPON_TORPEDO, ZumwaltEntity.WEAPON_ASROC -> TORPEDO_COLOR;
             case ZumwaltEntity.WEAPON_CPS -> CPS_COLOR;
             default -> COLOR;
@@ -79,6 +81,8 @@ public final class ZumwaltAimOverlay {
             case VirginiaEntity.WEAPON_TORPEDO -> "MK 48  ADCAP";
             case ZumwaltEntity.WEAPON_CPS -> "CPS  HYPERSONIC";
             case IndependenceEntity.WEAPON_SEARAM -> "SEARAM  RIM-116";
+            case IndependenceStrikeEntity.WEAPON_NSM -> "NSM  STRIKE";
+            case IndependenceStrikeEntity.WEAPON_HELLFIRE -> "HELLFIRE  AGM-114";
             default -> "ESSM  SAM";
         };
         graphics.drawString(mc.font, name, cx - mc.font.width(name) / 2, cy - label - 12, color, false);
@@ -222,7 +226,7 @@ public final class ZumwaltAimOverlay {
             g.drawString(mc.font, "LEAD", x + 8, y - 4, color, false);
             return;
         }
-        if (!ZumwaltEntity.WEAPON_TOMAHAWK.equals(weapon) && !ZumwaltEntity.WEAPON_CPS.equals(weapon)) return;
+        if (!ZumwaltEntity.WEAPON_TOMAHAWK.equals(weapon) && !IndependenceStrikeEntity.WEAPON_NSM.equals(weapon) && !ZumwaltEntity.WEAPON_CPS.equals(weapon)) return;
         Vec3 impact = target != null ? target.position() : com.warfarevehicles.client.ZumwaltClientEvents.cameraAim(mc);
         var data = ship.getGunData(weapon);
         double r = data == null ? 10 : data.get(com.atsuishio.superbwarfare.data.gun.GunProp.EXPLOSION_RADIUS).doubleValue();

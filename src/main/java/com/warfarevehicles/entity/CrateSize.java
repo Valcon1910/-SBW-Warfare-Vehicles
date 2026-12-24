@@ -36,7 +36,7 @@ public record CrateSize(int width, int length, int height) {
             case "warfare_vehicles:zumwalt" -> ZUMWALT;
             case "warfare_vehicles:yamato" -> YAMATO;
             case "warfare_vehicles:virginia" -> VIRGINIA;
-            case "warfare_vehicles:independence" -> INDEPENDENCE;
+            case "warfare_vehicles:independence", "warfare_vehicles:independence_strike" -> INDEPENDENCE;
             default -> null;
         };
     }

@@ -29,6 +29,13 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Mission bay: the Side Ramp key (B) lowers a ramp to the water, so swimmers can climb aboard. It only comes down when the ship is almost stopped, and folds up by itself when she gets under way.
   - Waterjets instead of propellers: they churn up a long white wake.
   - New ammunition: the RIM-116 RAM.
+- The Independence comes in two crates, one for each module. Both are crafted on the vehicle assembling table from the same materials, and the pictures on the crates tell them apart.
+  - Normal module: the ship described above.
+  - Strike module: land attack only. The SeaRAM, the 57 mm gun and the machine guns are gone, so decoys are its only defence against missiles. Five crew.
+  - Seat 1 (helm): eight Naval Strike Missiles that skim the waves or follow the ground, and 24 Hellfires that launch straight up from a module on the bow, whose lids open when you select them. Both fly to a locked target or to the point under the crosshair, and only strike targets on land or at sea.
+  - Seats 2 and 3: a 30 mm Mk 46 gun each on the hangar roof, with armour-piercing or high-explosive shells.
+  - Seats 4 and 5: the helicopter launch menu and the aircraft on the pad. The flight deck, hangar, mission bay and ramp are the same on both ships.
+  - New ammunition: the RGM-184 Naval Strike Missile, crafted from a seeker, high-energy explosives, a missile engine, copper plates and steel ingots. The Hellfires use SuperB Warfare's medium anti-ground missile, like the Comanche's.
 - Added the Virginia-class attack submarine, a 77-block boat for four crew.
   - Crafted on the vehicle assembling table (water category) from 96 steel blocks, a large propeller, a radar module, 6 heavy armament modules, 8 large battery packs and 2 large motors, or taken from the creative tab as a crate.
   - Dives and surfaces: the helm holds Shift to dive and Space to come up. The ordered depth moves while the key is held and the boat follows it, tilting bow-down as it dives and bow-up as it rises, then holds that depth. It settles on the sea bottom instead of diving into it, and holds its depth if everyone leaves.

@@ -33,6 +33,9 @@ public class ModItems {
     // Independence SeaRAM ammunition
     public static final DeferredHolder<Item, Item> RIM_116_RAM =
             ITEMS.register("rim_116_ram", () -> new MissileItem(new Item.Properties()));
+    // Independence strike module: Naval Strike Missile
+    public static final DeferredHolder<Item, Item> RGM_184_NSM =
+            ITEMS.register("rgm_184_nsm", () -> new MissileItem(new Item.Properties()));
     // Virginia torpedo ammunition
     public static final DeferredHolder<Item, Item> MK48_TORPEDO =
             ITEMS.register("mk48_torpedo", () -> new MissileItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));

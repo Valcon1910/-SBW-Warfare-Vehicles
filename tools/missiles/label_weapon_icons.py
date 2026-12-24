@@ -13,7 +13,7 @@ DIR = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'main', 'resources'
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 NAMES = {"essm": "RIM-162 ESSM", "sm6": "RIM-174 SM-6", "tomahawk": "BGM-109 TOMAHAWK",
          "cps": "CPS HYPERSONIC", "mk48": "MK 48 ADCAP", "asroc": "RUM-139 VL-ASROC",
-         "searam": "RIM-116 RAM"}
+         "searam": "RIM-116 RAM", "nsm": "RGM-184 NSM", "hellfire": "AGM-114 HELLFIRE"}
 LABEL_TOP, LABEL_LEFT = 48, 120   # old label box (the Tomahawk wing hangs below, further left)
 SIZE = 14
 
