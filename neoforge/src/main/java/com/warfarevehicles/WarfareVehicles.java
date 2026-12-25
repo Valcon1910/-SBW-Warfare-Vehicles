@@ -118,8 +118,7 @@ public class WarfareVehicles {
 
         @SubscribeEvent
         public static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
-            var types = java.util.List.of(com.warfarevehicles.init.ModParticles.PLUME, com.warfarevehicles.init.ModParticles.FIRE,
-                    com.warfarevehicles.init.ModParticles.SPRAY, com.warfarevehicles.init.ModParticles.GLOW);
+            var types = java.util.List.of(com.warfarevehicles.init.ModParticles.PLUME, com.warfarevehicles.init.ModParticles.SPRAY);
             for (int i = 0; i < types.size(); i++) {
                 int sheet = i;                      // the effects spawn these themselves; only the sprites are needed
                 event.registerSpriteSet(types.get(i).get(), sprites -> {

@@ -102,12 +102,12 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The RAH-66 fires its own Hellfires and Stingers.
 - Torpedoes steer clear of the sea bottom instead of running into it.
 - Fixed missiles and torpedoes going off too early above or beside a ship, sometimes dozens of blocks away.
-- Explosions use SuperB Warfare's own explosion, with thrown debris, burning fragments and a tall smoke column added on top. Under water they throw up a column of spray instead.
-- New trails for every missile and rocket: a glowing nozzle, flame, hot smoke that cools and drifts, and thin vapour once the motor has burnt out. The trails no longer have gaps.
+- Explosions, fire, smoke, missile trails and gun blasts are SuperB Warfare's own, so everything matches the rest of the mod. Explosions deep under water throw up a column of spray instead.
+- Missile and rocket trails are sized to the motor and no longer have gaps.
 - Blast damage to ships is measured from the hull instead of from the middle of the ship.
 
 ### Damage smoke and kill feed
-- Smoke and fire from a damaged vehicle come out of its body, at several places, instead of from one point in the middle. More of them open up as it gets worse.
+- SuperB Warfare's smoke and fire from a damaged vehicle come out of its body, at several places, instead of from one point in the middle. More of them open up as it gets worse.
 - The kill feed shows the weapon that scored the kill, for every weapon of every vehicle in the mod. Ramming shows the vehicle itself.
 
 ### Virginia (realism)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Draws the weapon effect sprites (textures/particle/*.png) and their particle definitions
-(particles/*.json): white smoke puffs, fire in six ages, water spray and a glow, 32 x 32, tinted and
-scaled in game (client/fx). Drawn as clumps of overlapping lobes, lit from above.
+(particles/*.json): white foam puffs and water spray, 32 x 32, tinted and scaled
+in game (client/fx); fire and smoke are SBW's own particles. Drawn as clumps of overlapping lobes, lit from above.
 
 Run:  python3 tools/effects/make_particles.py
 """
@@ -52,7 +52,7 @@ def main():
     os.makedirs(os.path.join(ROOT, 'textures', 'particle'), exist_ok=True)
     os.makedirs(os.path.join(ROOT, 'particles'), exist_ok=True)
     rng = np.random.default_rng(11)
-    names = {"plume": [], "fire": [], "spray": [], "glow": []}
+    names = {"plume": [], "spray": []}
     for i in range(8):                                          # smoke: billows lit from above, thin at the rim
         h = billows(rng, 7.0, 4.6, 8.2)
         gy, gx = np.gradient(h)
@@ -64,17 +64,6 @@ def main():
         a *= 1 - 0.30 * lobes(rng, 9, 11, 1.6, 4.2) * rng.random()
         save(f"plume_{i}", np.dstack([shade] * 3), np.round(a * 14) / 14)
         names["plume"].append(f"plume_{i}")
-    for i in range(6):                                          # fire over its life: hot ball, then torn, then wisps
-        t = i / 5
-        h = lobes(rng, 9 + 3 * i, 6.0 + 4.0 * t, 5.6 - 2.6 * t, 8.6 - 3.4 * t)
-        holes = lobes(rng, 5 + 7 * i, 11, 1.5, 3.4)
-        h = np.clip(h - (0.25 + 1.0 * t) * holes * (0.3 + t), 0, None)
-        heat = np.clip(h * (1.5 - 0.75 * t), 0, 1)[..., None]
-        cold, mid, hot = np.array([214, 70, 18]), np.array([255, 158, 52]), np.array([255, 246, 214])
-        col = np.where(heat < 0.5, cold + (mid - cold) * heat * 2, mid + (hot - mid) * (heat * 2 - 1))
-        a = round_off(np.clip(h * (2.4 - 0.7 * t), 0, 1))
-        save(f"fire_{i}", col, np.round(a * 10) / 10)
-        names["fire"].append(f"fire_{i}")
     for i in range(5):                                          # spray: scattered drops in a thin mist
         h = np.clip(billows(rng, 7.5, 3.6, 7.0) * 0.8, 0, 0.72)
         drops = np.zeros((N, N))
@@ -84,10 +73,6 @@ def main():
             drops[y:y + (2 if d < 9 else 1), x] = 1
         save(f"spray_{i}", [240, 247, 252], np.clip(np.maximum(round_off(np.round(h * 10) / 10), drops * 0.95), 0, 1))
         names["spray"].append(f"spray_{i}")
-    y, x = np.mgrid[0:N, 0:N] + 0.5                             # glow: light on the air round a flame
-    r = np.hypot(x - N / 2, y - N / 2) / (N / 2)
-    save("glow_0", [255, 255, 255], np.clip(1 - r, 0, 1) ** 2.0)
-    names["glow"].append("glow_0")
     for p, sprites in names.items():
         with open(os.path.join(ROOT, 'particles', p + '.json'), 'w') as f:
             json.dump({"textures": [f"warfare_vehicles:{s}" for s in sprites]}, f, indent=2)

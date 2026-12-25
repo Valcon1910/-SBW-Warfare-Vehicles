@@ -3,6 +3,7 @@ package com.warfarevehicles.client.fx;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.atsuishio.superbwarfare.tools.OBB;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -14,7 +15,7 @@ import java.util.Random;
 import java.util.WeakHashMap;
 
 /**
- * Smoke and fire of a badly damaged vehicle. They come out of holes in its body: spots on its
+ * SBW's smoke and fire of a badly damaged vehicle, but not round its middle: they come out of holes in its body: spots on its
  * hitboxes, the same ones for as long as it is damaged, which move and turn with it. More of them
  * open and burn harder the less health is left; in flight they draw a trail.
  */
@@ -25,8 +26,8 @@ public final class DamageFx {
     }
 
     private static final int MOST = 7;
-    /** Health (part of the maximum) below which SBW starts its warning. */
-    private static final float SMOKES = 0.4f, BURNS = 0.25f;
+    /** Health (part of the maximum) below which SBW lets a vehicle smoke, smoke harder and burn. */
+    private static final float SMOKES = 0.4f, SMOKES_MORE = 0.25f, BURNS = 0.1f;
 
     private static final Map<VehicleEntity, List<Hole>> HOLES = new WeakHashMap<>();
     private static final Map<VehicleEntity, Vec3[]> LAST = new WeakHashMap<>();
@@ -58,27 +59,22 @@ public final class DamageFx {
                 if ((v.tickCount + i) % 4 == 0) Fx.puff(Look.BUBBLES, size, p, Fx.gauss(0.05), 0.1, Fx.gauss(0.05));
                 continue;
             }
-            burn(p, from, size * (i % 3 == 0 ? 1.15f : 0.8f), worse, health < BURNS && i <= open * 2 / 3, v.tickCount + i * 5);
+            burn(p, from, size * (i % 3 == 0 ? 1.15f : 0.8f), health, i <= open * 2 / 3, v.tickCount + i * 5);
         }
     }
 
-    private static void burn(Vec3 p, Vec3 from, float k, float worse, boolean fire, int tick) {
-        Vec3 way = p.subtract(from);
-        double run = way.length();
-        int n = run > 0.4 ? Math.min(5, (int) Math.ceil(run / (1.1 * k))) : tick % (worse > 0.5f ? 1 : 2) == 0 ? 1 : 0;
-        for (int i = 0; i < n; i++) {
-            Vec3 s = from.lerp(p, (i + Fx.RANDOM.nextDouble()) / n);
-            Fx.puff(fire ? Look.BURNING : Look.SMOULDER, k * (0.7f + 0.5f * worse), s.x + Fx.gauss(0.12 * k), s.y, s.z + Fx.gauss(0.12 * k),
-                    way.x * 0.15 + Fx.gauss(0.015), Fx.between(0.05, 0.12), way.z * 0.15 + Fx.gauss(0.015));
+    /** What SBW lets rise from a vehicle at this health, from one hole; ``size``: 1 for a tank's. */
+    private static void burn(Vec3 p, Vec3 from, float size, float health, boolean fire, int tick) {
+        Vec3 way = p.subtract(from).scale(0.15);
+        Vec3 at = from.lerp(p, Fx.RANDOM.nextDouble());
+        double x = at.x + Fx.gauss(0.2 * size), y = at.y, z = at.z + Fx.gauss(0.2 * size);
+        Fx.add(ParticleTypes.LARGE_SMOKE, size, x, y, z, way.x + Fx.gauss(0.01), Fx.between(0, 0.03), way.z + Fx.gauss(0.01));
+        if (health <= SMOKES_MORE && tick % (health <= BURNS ? 2 : 4) == 0) {
+            Fx.add(ParticleTypes.CAMPFIRE_COSY_SMOKE, size, x, y, z, way.x + Fx.gauss(0.01), Fx.between(0.03, 0.07), way.z + Fx.gauss(0.01));
         }
-        if (!fire) return;
-        for (int i = 0; i < 2; i++) {
-            Vec3 s = from.lerp(p, Fx.RANDOM.nextDouble());
-            Fx.puff(Look.FIRE, k * (0.7f + 0.6f * worse), s.x + Fx.gauss(0.22 * k), s.y - 0.1, s.z + Fx.gauss(0.22 * k),
-                    way.x * 0.75 + Fx.gauss(0.01), way.y * 0.75 + Fx.between(0.05, 0.13), way.z * 0.75 + Fx.gauss(0.01));
-        }
-        if (tick % 9 == 0) Fx.puff(Look.EMBERGLOW, k, p.x, p.y + 0.3 * k, p.z, way.x * 0.9, way.y * 0.9, way.z * 0.9);
-        if (tick % 6 == 0) Fx.puff(Look.SPARK, 0.8f, p, way.x * 0.6 + Fx.gauss(0.08), way.y * 0.6 + Fx.between(0.15, 0.35), way.z * 0.6 + Fx.gauss(0.08));
+        if (health > BURNS || !fire) return;
+        if (tick % 2 == 0) Smoke.redFire(new Vec3(x, y, z), size, Fx.gauss(0.01), 0, Fx.gauss(0.01));
+        Smoke.orangeFire(new Vec3(x, y, z), size, way.x, 0, way.z);
     }
 
     private static Vec3 at(OBB b, Hole h) {

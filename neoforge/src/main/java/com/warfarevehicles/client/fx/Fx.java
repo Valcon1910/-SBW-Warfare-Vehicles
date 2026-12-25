@@ -2,11 +2,13 @@ package com.warfarevehicles.client.fx;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
-/** Spawns puffs: seen from far off (vanilla drops particles past 32 blocks), thinned by the particle setting. */
+/** Spawns the effects, SBW's particles and our own water: seen from far off (vanilla drops particles past 32 blocks), thinned by the particle setting. */
 public final class Fx {
 
     /** Beyond this (blocks from the camera) nothing is spawned. */
@@ -20,7 +22,7 @@ public final class Fx {
     private Fx() {
     }
 
-    /** The sprites of the plume (0), fire (1), spray (2) and glow (3) particle types, from their registration. */
+    /** The sprites of the plume (0) and spray (1) particle types, from their registration. */
     public static void sprites(int sheet, SpriteSet sprites) {
         SPRITES[sheet] = sprites;
     }
@@ -38,15 +40,6 @@ public final class Fx {
         puff(look, scale, p.x, p.y, p.z, vx, vy, vz);
     }
 
-    /** A burning fragment that trails ``smoke``. */
-    static void streamer(Look smoke, float size, Vec3 p, double vx, double vy, double vz) {
-        Minecraft mc = Minecraft.getInstance();
-        SpriteSet sprites = SPRITES[Look.Sheet.FIRE.ordinal()];
-        if (mc.level == null || sprites == null || RANDOM.nextFloat() > density()
-                || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p) > MAX_DISTANCE * MAX_DISTANCE) return;
-        mc.particleEngine.add(new Streamer(mc.level, p.x, p.y, p.z, vx, vy, vz, smoke, size, sprites));
-    }
-
     static void puff(Look look, float scale, double x, double y, double z, double vx, double vy, double vz) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -61,6 +54,18 @@ public final class Fx {
         }
         if (keep < 1f && RANDOM.nextFloat() > keep) return;
         mc.particleEngine.add(new Puff(level, x, y, z, vx, vy, vz, look, scale, sprites));
+    }
+
+    /** One of SBW's (or vanilla's) particles, ``size`` times as large as it comes. */
+    static void add(ParticleOptions particle, float size, double x, double y, double z, double vx, double vy, double vz) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        double d2 = mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z);
+        if (d2 > MAX_DISTANCE * MAX_DISTANCE) return;
+        float keep = density() * (d2 > FAR * FAR ? 0.5f : 1f);
+        if (keep < 1f && RANDOM.nextFloat() > keep) return;
+        Particle p = mc.particleEngine.createParticle(particle, x, y, z, vx, vy, vz);
+        if (p != null && size != 1f) p.scale(size);
     }
 
     static double gauss(double s) {
