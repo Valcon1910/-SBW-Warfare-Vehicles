@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
 
     /** Kept so call sites read the same as on Forge: {@code CHANNEL.sendToServer(packet)}. */
     public static final Channel CHANNEL = new Channel();
@@ -46,7 +46,7 @@ public final class ModNetwork {
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
-        r.playToServer(MarkTarget.TYPE, MarkTarget.CODEC, MarkTarget::handle);
+        r.playToServer(ToggleMarking.TYPE, ToggleMarking.CODEC, ToggleMarking::handle);
         r.playToServer(DockPosition.TYPE, DockPosition.CODEC, DockPosition::handle);
     }
 
@@ -159,25 +159,19 @@ public final class ModNetwork {
         }
     }
 
-    private static void mark(ServerPlayer player, int entityId) {
-        if (!(player.getVehicle() instanceof B52Entity plane) || plane.getSeatIndex(player) != B52Entity.SEAT_PILOT) return;
-        net.minecraft.world.entity.Entity target = player.level().getEntity(entityId);
-        if (target != null) plane.toggleMark(player, target);
-    }
-
-    /** Client -> server: the B-52's pilot marks an entity as a target, or takes its mark off. */
-    public record MarkTarget(int entityId) implements CustomPacketPayload {
-        public static final Type<MarkTarget> TYPE = payloadType("mark_target");
-        public static final StreamCodec<FriendlyByteBuf, MarkTarget> CODEC =
-                StreamCodec.of((buf, msg) -> buf.writeVarInt(msg.entityId), buf -> new MarkTarget(buf.readVarInt()));
+    /** Client -> server: the B-52's pilot switches target marking on or off. */
+    public record ToggleMarking() implements CustomPacketPayload {
+        public static final Type<ToggleMarking> TYPE = payloadType("toggle_marking");
+        public static final StreamCodec<FriendlyByteBuf, ToggleMarking> CODEC =
+                StreamCodec.unit(new ToggleMarking());
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
             return TYPE;
         }
 
-        static void handle(MarkTarget msg, IPayloadContext ctx) {
-            if (ctx.player() instanceof ServerPlayer player) mark(player, msg.entityId);
+        static void handle(ToggleMarking msg, IPayloadContext ctx) {
+            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof B52Entity plane && plane.getSeatIndex(player) == B52Entity.SEAT_PILOT) plane.toggleMarking(player);
         }
     }
 

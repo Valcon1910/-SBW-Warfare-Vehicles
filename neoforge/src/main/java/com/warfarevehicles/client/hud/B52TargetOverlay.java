@@ -1,31 +1,48 @@
 package com.warfarevehicles.client.hud;
 
+import com.atsuishio.superbwarfare.init.ModSounds;
 import com.atsuishio.superbwarfare.tools.VectorToolKt;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.warfarevehicles.client.ModKeys;
-import com.warfarevehicles.client.TargetMarking;
 import com.warfarevehicles.entity.AircraftTurret;
 import com.warfarevehicles.entity.B52Entity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.gui.LayeredDraw;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
- * What the whole B-52 crew sees of its targets: a lock-on marker on each one the pilot has marked, an
- * amber one round whatever has attacked the aircraft; for the pilot also what the mark key would
- * pick and what the tail gun is doing; for the gunner whether it bears.
+ * What the whole B-52 crew sees of its targets: a lock-on marker on each marked one, an
+ * amber one round whatever has attacked the aircraft; for the pilot also what the tail gun is doing; for the gunner whether it bears.
  */
 public final class B52TargetOverlay {
 
-    private static final int MARK = 0xFFFF4A3C, THREAT = 0xFFFFB02E, PICK = 0xB0FFFFFF, GREEN = 0xFF66FF00, GREY = 0xFFB4B8BC;
+    private static final int MARK = 0xFFFF4A3C, THREAT = 0xFFFFB02E, GREEN = 0xFF66FF00, GREY = 0xFFB4B8BC;
 
     private static final ResourceLocation FRAME_LOCK = ResourceLocation.tryParse("superbwarfare:textures/overlay/frame/frame_lock.png");
+    private static final ResourceLocation FRAME_TARGET = ResourceLocation.tryParse("superbwarfare:textures/overlay/frame/frame_target.png");
+
+    /** The frame closes on a new target for this long (ticks), as SBW's lock-on does. */
+    private static final float LOCKING = 15;
+    /** Only the nearest marks get their distance written, and an arrow when they are out of view. */
+    private static final int LABELS = 12, ARROWS = 6;
+    /** Frames closer together than this (pixels) would cover each other. */
+    private static final double CROWDED = 24;
+
+    /** When each marked target was first seen here (client ticks). */
+    private static final Map<Integer, Integer> SINCE = new HashMap<>();
 
     private B52TargetOverlay() {
     }
@@ -39,9 +56,9 @@ public final class B52TargetOverlay {
         int seat = plane.getSeatIndex(mc.player);
         int[] marks = plane.marks(), threats = plane.threats();
         RenderSystem.enableBlend();
-        for (int id : threats) if (!contains(marks, id)) box(g, mc, plane, id, THREAT, partialTick, true);
-        for (int i = 0; i < marks.length; i++) mark(g, mc, plane, i, marks[i], partialTick, w, h);
-        if (seat == B52Entity.SEAT_PILOT) pilot(g, mc, plane, marks, threats, partialTick, w, h);
+        for (int id : threats) if (!contains(marks, id)) box(g, mc, plane, id, THREAT, partialTick);
+        marks(g, mc, plane, marks, partialTick, w, h);
+        if (seat == B52Entity.SEAT_PILOT) pilot(g, mc, plane, marks, threats, w, h);
         else if (seat == B52Entity.SEAT_TAIL) gunner(g, mc, plane, w, h);
         RenderSystem.disableBlend();
     }
@@ -56,28 +73,68 @@ public final class B52TargetOverlay {
         return e.getBoundingBox().getCenter().add(e.getPosition(pt).subtract(e.position()));
     }
 
+    private static void marks(GuiGraphics g, Minecraft mc, B52Entity plane, int[] ids, float pt, int w, int h) {
+        SINCE.keySet().removeIf(id -> !contains(ids, id));
+        int now = plane.tickCount;
+        Vec3[] at = new Vec3[ids.length];
+        List<Integer> order = new ArrayList<>();
+        boolean locked = false;
+        for (int i = 0; i < ids.length; i++) {
+            Entity e = mc.level.getEntity(ids[i]);
+            at[i] = e != null ? middle(e, pt) : plane.markAt(i);
+            Integer since = SINCE.putIfAbsent(ids[i], now);
+            if (at[i] == null) continue;
+            order.add(i);
+            // SBW's lock-on tone, once for all that lock in the same tick
+            if (since != null && since >= 0 && now - since >= LOCKING) {
+                SINCE.put(ids[i], -1);
+                locked = true;
+            }
+        }
+        if (locked) mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.MISSILE_LOCKED.get(), 1f, 0.6f));
+        order.sort(Comparator.comparingDouble(i -> at[i].distanceToSqr(plane.position())));
+        int arrows = 0;
+        List<Vec3> frames = new ArrayList<>();                    // nearest first: where frames are already
+        for (int n = 0; n < order.size(); n++) {
+            int i = order.get(n), since = SINCE.getOrDefault(ids[i], now);
+            float closing = since < 0 ? 0 : Math.max(0, 1 - (now + pt - since) / LOCKING);
+            if (mark(g, mc, plane, at[i], closing, n < LABELS, frames, arrows < ARROWS, w, h)) arrows++;
+        }
+    }
+
     /**
      * SBW's lock-on frame with a cross in it, on the target itself: wherever the crew look and however
      * the aircraft turns or rolls it stays there. Out of view, an arrow at the edge of the screen
-     * points the way to turn.
+     * points the way to turn; true if it was. ``closing``: 1 to 0 while the frame closes on a new target.
      */
-    private static void mark(GuiGraphics g, Minecraft mc, B52Entity plane, int i, int id, float pt, int w, int h) {
-        Entity e = mc.level.getEntity(id);
-        Vec3 at = e != null ? middle(e, pt) : plane.markAt(i);
-        if (at == null) return;
+    private static boolean mark(GuiGraphics g, Minecraft mc, B52Entity plane, Vec3 at, float closing, boolean label, List<Vec3> frames, boolean arrow, int w, int h) {
         String range = Math.round(at.distanceTo(plane.position())) + "m";
         Vec3 p = VectorToolKt.worldToScreen(at);
         if (p.z > 0 && p.x > 8 && p.x < w - 8 && p.y > 8 && p.y < h - 8) {
+            boolean crowded = frames.stream().anyMatch(f -> Math.abs(f.x - p.x) < CROWDED && Math.abs(f.y - p.y) < CROWDED * 1.3);
+            if (!crowded) frames.add(p);
             PoseStack pose = g.pose();
             pose.pushPose();
             pose.translate(p.x, p.y, 0);
-            g.blit(FRAME_LOCK, -12, -12, 0, 0, 24, 24, 24, 24);
-            RadarGfx.line(g, -4, -4, 4, 4, 1.3f, MARK);
-            RadarGfx.line(g, 4, -4, -4, 4, 1.3f, MARK);
-            g.drawString(mc.font, range, -mc.font.width(range) / 2, 14, MARK, false);
+            if (crowded) {                                        // behind a nearer one: only its cross
+                RadarGfx.line(g, -2.5f, -2.5f, 2.5f, 2.5f, 1.1f, MARK);
+                RadarGfx.line(g, 2.5f, -2.5f, -2.5f, 2.5f, 1.1f, MARK);
+                pose.popPose();
+                return false;
+            }
+            pose.pushPose();
+            pose.scale(1 + 1.5f * closing, 1 + 1.5f * closing, 1);
+            g.blit(closing > 0 ? FRAME_TARGET : FRAME_LOCK, -12, -12, 0, 0, 24, 24, 24, 24);
             pose.popPose();
-            return;
+            if (closing <= 0) {
+                RadarGfx.line(g, -4, -4, 4, 4, 1.3f, MARK);
+                RadarGfx.line(g, 4, -4, -4, 4, 1.3f, MARK);
+            }
+            if (label) g.drawString(mc.font, range, -mc.font.width(range) / 2, 14, MARK, false);
+            pose.popPose();
+            return false;
         }
+        if (!arrow) return false;
         Camera cam = mc.gameRenderer.getMainCamera();
         Vec3 to = at.subtract(cam.getPosition());
         double dx = -to.dot(new Vec3(cam.getLeftVector())), dy = -to.dot(new Vec3(cam.getUpVector())), d = Math.hypot(dx, dy);
@@ -89,10 +146,11 @@ public final class B52TargetOverlay {
         float x = (float) (w / 2.0 + ux * r), y = (float) (h / 2.0 + uy * r), ax = (float) ux, ay = (float) uy;
         RadarGfx.triangle(g, x + ax * 9, y + ay * 9, x - ay * 5, y + ax * 5, x + ay * 5, y - ax * 5, MARK);
         g.drawString(mc.font, range, (int) (x - ax * 12 - mc.font.width(range) / 2f), (int) (y - ay * 12 - 4), MARK, false);
+        return true;
     }
 
     /** Four corners round the target. */
-    private static void box(GuiGraphics g, Minecraft mc, B52Entity plane, int id, int colour, float pt, boolean range) {
+    private static void box(GuiGraphics g, Minecraft mc, B52Entity plane, int id, int colour, float pt) {
         Entity e = mc.level.getEntity(id);
         if (e == null) return;
         Vec3 at = middle(e, pt), p = VectorToolKt.worldToScreen(at);
@@ -108,17 +166,14 @@ public final class B52TargetOverlay {
                 RadarGfx.line(g, cx, cy, cx, cy - sy * leg, 1.2f, colour);
             }
         }
-        if (!range) return;
         String text = Math.round(e.distanceTo(plane)) + "m";
         g.drawString(mc.font, text, (int) (x - mc.font.width(text) / 2f), (int) (y + r + 3), colour, false);
     }
 
-    private static void pilot(GuiGraphics g, Minecraft mc, B52Entity plane, int[] marks, int[] threats, float pt, int w, int h) {
-        Entity pick = TargetMarking.underCrosshair(mc, plane);
-        if (pick != null && !contains(marks, pick.getId())) box(g, mc, plane, pick.getId(), PICK, pt, false);
+    private static void pilot(GuiGraphics g, Minecraft mc, B52Entity plane, int[] marks, int[] threats, int w, int h) {
         int x = w / 2 + 104, y = h / 2 - 50;                                            // clear of SBW's flight display
-        g.drawString(mc.font, Component.translatable("hud.warfare_vehicles.b52.marks", marks.length, B52Entity.MAX_MARKS,
-                ModKeys.MARK_TARGET.getTranslatedKeyMessage()), x, y, marks.length > 0 ? MARK : GREY, true);
+        g.drawString(mc.font, Component.translatable(plane.marking() ? "hud.warfare_vehicles.b52.marks" : "hud.warfare_vehicles.b52.marks_off",
+                ModKeys.MARK_TARGET.getTranslatedKeyMessage(), marks.length), x, y, plane.marking() ? MARK : GREY, true);
         g.drawString(mc.font, Component.translatable("hud.warfare_vehicles.b52.threats", threats.length), x, y + 10,
                 threats.length > 0 ? THREAT : GREY, true);
         AircraftTurret t = plane.tailGun();

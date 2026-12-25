@@ -18,6 +18,14 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ambient.AmbientCreature;
+import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
@@ -31,6 +39,8 @@ import org.joml.Vector3f;
 import org.joml.Vector4d;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,7 +50,7 @@ import java.util.UUID;
 /**
  * B-52H Stratofortress, on SBW's aircraft engine (1 block = 1 m, see tools/b52).
  * <ul>
- *   <li>The pilot flies, drops the bombs and cruise missiles, and marks targets.</li>
+ *   <li>The pilot flies, drops the bombs and cruise missiles, and switches target marking on and off.</li>
  *   <li>The tail turret works by itself: it fires at what the pilot has marked and at whatever
  *       attacks the aircraft, laid on where the target will be when the shells arrive.</li>
  *   <li>A player in the tail seat takes it over: it is laid on their crosshair, or ahead of the
@@ -67,9 +77,11 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
 
     /** Where the tail gun should point (local blocks); zero sends it home. */
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.VECTOR3);
-    /** Entity ids: "Marks" the pilot's marked targets, "Threats" what has attacked the aircraft. */
     private static final EntityDataAccessor<Boolean> BAY_OPEN =
             SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> MARKING =
+            SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.BOOLEAN);
+    /** Entity ids: "Marks" the marked targets, "Threats" what has attacked the aircraft. */
     private static final EntityDataAccessor<CompoundTag> TARGETS =
             SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.COMPOUND_TAG);
 
@@ -88,6 +100,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         builder.define(AIM, new Vector3f());
         builder.define(TARGETS, new CompoundTag());
         builder.define(BAY_OPEN, false);
+        builder.define(MARKING, false);
     }
 
     // ── Tick ────────────────────────────────────────────────────────────────
@@ -148,14 +161,18 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
 
     // ── Targets: marks and threats ──────────────────────────────────────────
 
-    public static final int MAX_MARKS = 8;
-    /** A mark lasts while its target is within this distance (blocks). */
-    public static final double MARK_RANGE = 640;
+    /** Reach of the marking and the smallest target it sees, as the lock-on of the aircraft's weapons (b_52h.json). */
+    private static final double MARK_RANGE = 512, MARK_SIZE = 0.9;
+    private static final int MARK_INTERVAL = 10;
+    /** A target out of sight keeps its mark this long (ticks). */
+    private static final int MARK_KEPT = 40;
+    /** What has attacked the aircraft is forgotten beyond this (blocks). */
+    private static final double THREAT_RANGE = 640;
     /** How long an attacker stays a target after its last attack (ticks). */
     private static final int THREAT_TICKS = 600;
 
-    /** Marked entity ids, oldest first (server). */
-    private final List<Integer> marks = new ArrayList<>();
+    /** Marked entity ids and the tick each was last in sight (server). */
+    private final Map<Integer, Integer> marks = new LinkedHashMap<>();
     /** Attackers' entity ids and the tick each is forgotten at (server). */
     private final Map<Integer, Integer> threats = new LinkedHashMap<>();
     private boolean targetsChanged;
@@ -176,20 +193,38 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         return this.entityData.get(TARGETS).getIntArray("Threats");
     }
 
-    /** The pilot marks ``target`` for the crew, the unmanned tail gun and the cruise missiles, or takes its mark off. */
-    public void toggleMark(Player pilot, Entity target) {
-        Entity root = target.getRootVehicle();
-        Integer id = root.getId();
-        if (marks.remove(id)) {
-            targetsChanged = true;
-            pilot.displayClientMessage(Component.translatable("tips.warfare_vehicles.mark_off", root.getDisplayName()), true);
-            return;
-        }
-        if (!validTarget(root) || root.distanceTo(this) > MARK_RANGE) return;
-        if (marks.size() >= MAX_MARKS) marks.remove(0);
-        marks.add(id);
+    /** Whether every target in range is being marked. */
+    public boolean marking() {
+        return this.entityData.get(MARKING);
+    }
+
+    /** The mark key: for the crew, the unmanned tail gun and the cruise missiles. */
+    public void toggleMarking(Player pilot) {
+        this.entityData.set(MARKING, !marking());
+        if (marking()) markAll();
+        else marks.clear();
         targetsChanged = true;
-        pilot.displayClientMessage(Component.translatable("tips.warfare_vehicles.mark_on", root.getDisplayName()), true);
+        pilot.displayClientMessage(Component.translatable(marking() ? "tips.warfare_vehicles.marking_on" : "tips.warfare_vehicles.marking_off"), true);
+    }
+
+    /**
+     * Marks everything SBW's lock-on would take, with the same search, but all round the aircraft and
+     * all of it at once: in range and sight, not friendly, not in smoke, not cloaked.
+     */
+    private void markAll() {
+        Entity crew = this.getFirstPassenger();
+        if (crew == null) return;
+        for (Entity e : new SeekTool.Builder(crew, true).withinRange(MARK_RANGE).baseFilter().sizeBiggerThan(MARK_SIZE).noVehicle()
+                .custom((me, e) -> validTarget(e) && !bystander(e)).smokeFilter().noClip().build()) {
+            if (marks.put(e.getId(), this.tickCount) == null) targetsChanged = true;
+        }
+    }
+
+    /** Animals, villagers and their golems are left alone unless they are after the crew. */
+    private boolean bystander(Entity e) {
+        if (!(e instanceof Animal || e instanceof WaterAnimal || e instanceof AmbientCreature || e instanceof AbstractVillager
+                || e instanceof AbstractGolem || e instanceof ArmorStand) || e instanceof Enemy) return false;
+        return !(e instanceof Mob mob) || mob.getTarget() == null || mob.getTarget().getRootVehicle() != this;
     }
 
     /** Something that can be shot at: alive, not this aircraft or its crew, and not on their side. */
@@ -227,7 +262,6 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     private void tickTargets() {
         if (this.tickCount % SCAN_INTERVAL == 0) {
             if (hasCrew()) watchForAttackers();
-            if (marks.removeIf(id -> gone(this.level().getEntity(id)))) targetsChanged = true;
             Iterator<Map.Entry<Integer, Integer>> it = threats.entrySet().iterator();
             while (it.hasNext()) {
                 Map.Entry<Integer, Integer> t = it.next();
@@ -237,14 +271,21 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
                 }
             }
         }
+        if (marking() && this.tickCount % MARK_INTERVAL == 0) {
+            if (hasCrew()) markAll();
+            else this.entityData.set(MARKING, false);
+            if (marks.entrySet().removeIf(m -> !marking() || m.getValue() < this.tickCount - MARK_KEPT
+                    || !validTarget(this.level().getEntity(m.getKey())))) targetsChanged = true;
+        }
         if (!targetsChanged && (marks.isEmpty() || this.tickCount % WHERE_INTERVAL != 0)) return;
         targetsChanged = false;
         CompoundTag tag = new CompoundTag();
-        tag.putIntArray("Marks", marks);
+        List<Integer> ids = new ArrayList<>(marks.keySet());
+        tag.putIntArray("Marks", ids);
         tag.putIntArray("Threats", new ArrayList<>(threats.keySet()));
-        int[] where = new int[marks.size() * 3];
-        for (int i = 0; i < marks.size(); i++) {
-            Entity e = this.level().getEntity(marks.get(i));
+        int[] where = new int[ids.size() * 3];
+        for (int i = 0; i < ids.size(); i++) {
+            Entity e = this.level().getEntity(ids.get(i));
             if (e == null) continue;
             Vec3 c = e.getBoundingBox().getCenter();
             where[i * 3] = (int) Math.round(c.x * WHERE_UNIT);
@@ -256,7 +297,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     }
 
     private boolean gone(@Nullable Entity e) {
-        return !validTarget(e) || e.distanceTo(this) > MARK_RANGE;
+        return !validTarget(e) || e.distanceTo(this) > THREAT_RANGE;
     }
 
     /** Whoever fires at the aircraft and misses, or has a missile on its way, is a threat as well. */
@@ -384,7 +425,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
             return null;
         }
         if (this.tickCount % PICK_INTERVAL == 0) {                                // a marked target first, then an attacker
-            int marked = nearest(marks);
+            int marked = nearest(marks.keySet());
             engaged = marked >= 0 ? marked : nearest(threats.keySet());
         }
         Entity target = engaged < 0 ? null : this.level().getEntity(engaged);
@@ -491,19 +532,23 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         super.vehicleShoot(living, target, missileAim(living, weaponName, target, targetPos));
     }
 
-    private int nextMark;
+    /** The tick a cruise missile was last sent at each target (server). */
+    private final Map<Integer, Integer> sentAt = new HashMap<>();
 
-    /** Cruise missiles without a lock are shared out among the marked targets on the ground or at sea. */
+    /**
+     * Cruise missiles without a lock are shared out among the marked targets on the ground or at sea:
+     * each gets one before any gets a second, vehicles first, then the nearest.
+     */
     @Nullable
     private UUID missileTarget(@Nullable String weapon, @Nullable UUID locked) {
         if (locked != null || !WEAPON_ALCM.equals(weapon) || marks.isEmpty()) return locked;
-        for (int k = 0; k < marks.size(); k++) {
-            Entity e = this.level().getEntity(marks.get((nextMark + k) % marks.size()));
-            if (!validTarget(e) || !onSurface(e)) continue;
-            nextMark = (nextMark + k + 1) % marks.size();
-            return e.getUUID();
-        }
-        return null;
+        sentAt.keySet().retainAll(marks.keySet());
+        Entity best = marks.keySet().stream().map(this.level()::getEntity).filter(e -> validTarget(e) && onSurface(e))
+                .min(Comparator.<Entity>comparingInt(e -> sentAt.getOrDefault(e.getId(), -1))
+                        .thenComparing(e -> !(e instanceof VehicleEntity)).thenComparingDouble(this::distanceToSqr)).orElse(null);
+        if (best == null) return null;
+        sentAt.put(best.getId(), this.tickCount);
+        return best.getUUID();
     }
 
     private static boolean onSurface(Entity e) {

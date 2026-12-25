@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WarfareVehicles.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -57,10 +57,10 @@ public final class ModNetwork {
                 .decoder(BurstEffect::decode)
                 .consumerMainThread(BurstEffect::handle)
                 .add();
-        CHANNEL.messageBuilder(MarkTarget.class, 6)
-                .encoder(MarkTarget::encode)
-                .decoder(MarkTarget::decode)
-                .consumerMainThread(MarkTarget::handle)
+        CHANNEL.messageBuilder(ToggleMarking.class, 6)
+                .encoder(ToggleMarking::encode)
+                .decoder(ToggleMarking::decode)
+                .consumerMainThread(ToggleMarking::handle)
                 .add();
         CHANNEL.messageBuilder(KillInfo.class, 7)
                 .encoder(KillInfo::encode)
@@ -173,25 +173,18 @@ public final class ModNetwork {
         }
     }
 
-    private static void mark(ServerPlayer player, int entityId) {
-        if (!(player.getVehicle() instanceof B52Entity plane) || plane.getSeatIndex(player) != B52Entity.SEAT_PILOT) return;
-        net.minecraft.world.entity.Entity target = player.level().getEntity(entityId);
-        if (target != null) plane.toggleMark(player, target);
-    }
-
-    /** Client -> server: the B-52's pilot marks an entity as a target, or takes its mark off. */
-    public record MarkTarget(int entityId) {
-        static void encode(MarkTarget msg, FriendlyByteBuf buf) {
-            buf.writeVarInt(msg.entityId);
+    /** Client -> server: the B-52's pilot switches target marking on or off. */
+    public record ToggleMarking() {
+        static void encode(ToggleMarking msg, FriendlyByteBuf buf) {
         }
 
-        static MarkTarget decode(FriendlyByteBuf buf) {
-            return new MarkTarget(buf.readVarInt());
+        static ToggleMarking decode(FriendlyByteBuf buf) {
+            return new ToggleMarking();
         }
 
-        static void handle(MarkTarget msg, Supplier<NetworkEvent.Context> ctx) {
+        static void handle(ToggleMarking msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null) mark(player, msg.entityId);
+            if (player != null && player.getVehicle() instanceof B52Entity plane && plane.getSeatIndex(player) == B52Entity.SEAT_PILOT) plane.toggleMarking(player);
             ctx.get().setPacketHandled(true);
         }
     }
