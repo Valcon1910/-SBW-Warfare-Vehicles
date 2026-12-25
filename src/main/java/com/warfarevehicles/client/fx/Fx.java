@@ -20,7 +20,7 @@ public final class Fx {
     private Fx() {
     }
 
-    /** The sprites of the plume (0), fire (1) and spray (2) particle types, from their registration. */
+    /** The sprites of the plume (0), fire (1), spray (2) and glow (3) particle types, from their registration. */
     public static void sprites(int sheet, SpriteSet sprites) {
         SPRITES[sheet] = sprites;
     }
@@ -36,6 +36,15 @@ public final class Fx {
 
     static void puff(Look look, float scale, Vec3 p, double vx, double vy, double vz) {
         puff(look, scale, p.x, p.y, p.z, vx, vy, vz);
+    }
+
+    /** A burning fragment that trails ``smoke``. */
+    static void streamer(Look smoke, float size, Vec3 p, double vx, double vy, double vz) {
+        Minecraft mc = Minecraft.getInstance();
+        SpriteSet sprites = SPRITES[Look.Sheet.FIRE.ordinal()];
+        if (mc.level == null || sprites == null || RANDOM.nextFloat() > density()
+                || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p) > MAX_DISTANCE * MAX_DISTANCE) return;
+        mc.particleEngine.add(new Streamer(mc.level, p.x, p.y, p.z, vx, vy, vz, smoke, size, sprites));
     }
 
     static void puff(Look look, float scale, double x, double y, double z, double vx, double vy, double vz) {

@@ -68,6 +68,8 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     /** Where the tail gun should point (local blocks); zero sends it home. */
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.VECTOR3);
     /** Entity ids: "Marks" the pilot's marked targets, "Threats" what has attacked the aircraft. */
+    private static final EntityDataAccessor<Boolean> BAY_OPEN =
+            SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<CompoundTag> TARGETS =
             SynchedEntityData.defineId(B52Entity.class, EntityDataSerializers.COMPOUND_TAG);
 
@@ -85,6 +87,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         super.defineSynchedData();
         this.entityData.define(AIM, new Vector3f());
         this.entityData.define(TARGETS, new CompoundTag());
+        this.entityData.define(BAY_OPEN, false);
     }
 
     // ── Tick ────────────────────────────────────────────────────────────────
@@ -161,6 +164,14 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         return this.entityData.get(TARGETS).getIntArray("Marks");
     }
 
+    /** Where the ``i``-th marked target is, for crews whose client is too far from it to know the entity itself. */
+    @Nullable
+    public Vec3 markAt(int i) {
+        int[] where = this.entityData.get(TARGETS).getIntArray("Where");
+        return where.length < i * 3 + 3 ? null
+                : new Vec3(where[i * 3] / WHERE_UNIT, where[i * 3 + 1] / WHERE_UNIT, where[i * 3 + 2] / WHERE_UNIT);
+    }
+
     public int[] threats() {
         return this.entityData.get(TARGETS).getIntArray("Threats");
     }
@@ -209,6 +220,10 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     /** Shots passing this close (blocks) count as an attack; missiles count from further off. */
     private static final double NEAR_MISS = 26, MISSILE_WATCH = 160;
 
+    /** How often the crew are told where the marked targets are (ticks), and how finely (parts of a block). */
+    private static final int WHERE_INTERVAL = 10;
+    private static final double WHERE_UNIT = 8;
+
     private void tickTargets() {
         if (this.tickCount % SCAN_INTERVAL == 0) {
             if (hasCrew()) watchForAttackers();
@@ -222,11 +237,21 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
                 }
             }
         }
-        if (!targetsChanged) return;
+        if (!targetsChanged && (marks.isEmpty() || this.tickCount % WHERE_INTERVAL != 0)) return;
         targetsChanged = false;
         CompoundTag tag = new CompoundTag();
         tag.putIntArray("Marks", marks);
         tag.putIntArray("Threats", new ArrayList<>(threats.keySet()));
+        int[] where = new int[marks.size() * 3];
+        for (int i = 0; i < marks.size(); i++) {
+            Entity e = this.level().getEntity(marks.get(i));
+            if (e == null) continue;
+            Vec3 c = e.getBoundingBox().getCenter();
+            where[i * 3] = (int) Math.round(c.x * WHERE_UNIT);
+            where[i * 3 + 1] = (int) Math.round(c.y * WHERE_UNIT);
+            where[i * 3 + 2] = (int) Math.round(c.z * WHERE_UNIT);
+        }
+        tag.putIntArray("Where", where);
         this.entityData.set(TARGETS, tag);
     }
 
@@ -435,23 +460,25 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         return e == null ? null : this.getGunName(this.getSeatIndex(e));
     }
 
-    /** Guns wait until they bear, bombs until the bay is open; nothing is dropped on the runway. */
+    /** Guns wait until they bear; nothing is dropped on the runway. Bombs wait for the bay doors in vehicleShoot. */
     @Override
     public boolean canShoot(LivingEntity living) {
         if (!super.canShoot(living)) return false;
         String weapon = weaponOf(living);
-        if (WEAPON_BOMB.equals(weapon)) return bay >= 0.95f && !this.onGround();
+        if (WEAPON_BOMB.equals(weapon)) return !this.onGround();
         if (WEAPON_ALCM.equals(weapon)) return !this.onGround();
         return !WEAPON_TAIL.equals(weapon) || gunBears();
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
+        if (waitsForBay(living, weaponName)) return;
         super.vehicleShoot(living, weaponName, missileAim(living, weaponName, null, targetPos));
     }
 
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
+        if (waitsForBay(living, weaponName)) return;
         UUID target = missileTarget(weaponName, uuid);
         super.vehicleShoot(living, weaponName, target, missileAim(living, weaponName, target, targetPos));
     }
@@ -459,6 +486,7 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     @Override
     public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         String weaponName = weaponOf(living);
+        if (waitsForBay(living, weaponName)) return;
         UUID target = missileTarget(weaponName, uuid);
         super.vehicleShoot(living, target, missileAim(living, weaponName, target, targetPos));
     }
@@ -550,6 +578,20 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     /** Landing gear (0 down, 1 up), bomb bay doors (0 shut, 1 open), flaps (1 down), airbrake and roll spoilers, wing flex (1 in flight). */
     private float gear, gearO, bay, bayO, flaps, flapsO, brake, brakeO, bank, bankO, flex, flexO;
 
+    /** Ticks the bomb bay stays open after the release is let go. */
+    private static final int BAY_HOLD = 60;
+    private int bayHold;
+    /** Who asked for a bomb before the doors were open (server). */
+    @Nullable
+    private LivingEntity waiting;
+
+    /** True for a bomb the doors are still in the way of; it falls as soon as they are open. */
+    private boolean waitsForBay(@Nullable LivingEntity living, @Nullable String weapon) {
+        if (!WEAPON_BOMB.equals(weapon) || bay >= 1f || this.level().isClientSide()) return false;
+        waiting = living;
+        return true;
+    }
+
     private void tickMovingParts() {
         gearO = gear;
         gear = this.getSynchedGearRot();
@@ -560,7 +602,19 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
         flexO = flex;
         boolean flying = !this.onGround() && !this.isWreck();
         boolean bombing = flying && this.getNthEntity(SEAT_PILOT) != null && WEAPON_BOMB.equals(this.getGunName(SEAT_PILOT));
-        bay = Mth.approach(bay, bombing ? 1f : 0f, 0.06f);
+        // the doors open when the pilot presses the release and shut again a moment after the last bomb
+        if (!this.level().isClientSide()) {
+            bayHold = !bombing ? 0 : this.fireInputDown() || waiting != null ? BAY_HOLD : Math.max(0, bayHold - 1);
+            this.entityData.set(BAY_OPEN, bayHold > 0);
+            if (!bombing) waiting = null;
+        }
+        boolean open = this.entityData.get(BAY_OPEN);
+        bay = Mth.approach(bay, open ? 1f : 0f, open ? 0.12f : 0.05f);
+        if (waiting != null && bay >= 1f) {                    // the bomb that was asked for while the doors were shut
+            LivingEntity pilot = waiting;
+            waiting = null;
+            if (this.canShoot(pilot)) this.vehicleShoot(pilot, (UUID) null, null);
+        }
         flaps = Mth.approach(flaps, this.getSynchedGearRot() < 0.5f && (flying || this.getPower() > 0.2f) ? 1f : 0f, 0.02f);
         brake = Mth.approach(brake, Mth.clamp(this.getPlaneBreak() / 60f, 0f, 1f), 0.12f);
         bank = Mth.approach(bank, flying ? Mth.clamp(this.getDeltaRot() * 0.8f, -1f, 1f) : 0f, 0.1f);

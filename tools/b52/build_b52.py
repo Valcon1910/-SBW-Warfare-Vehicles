@@ -425,14 +425,14 @@ def side(h, s):
     return lambda d: (h, s * hull_w(d, h))
 
 
-EVS = (2.86, 1.5, 0.72)
+EVS = (3.0, 1.66, 0.62)                          # front, height and offset of the chin sights: low bulges, not pods
 
 
 def build_blisters():
     """Chin sight housings, the ECM fairings on the cheeks and the one on the spine."""
     m = Mesh()
     for s in (1, -1):
-        solid(m, [oval(d, h, s * EVS[2], r, r) for d, h, r in ((EVS[0], 1.5, 0.40), (3.3, 1.5, 0.43), (4.2, 1.53, 0.40), (5.1, 1.62, 0.24), (5.7, 1.68, 0.06))])
+        solid(m, [oval(d, h, s * EVS[2], r, r) for d, h, r in ((EVS[0], EVS[1], 0.25), (3.3, EVS[1], 0.27), (4.2, 1.63, 0.25), (5.0, 1.62, 0.16), (5.6, 1.62, 0.06))])
         blister(m, 2.05, 3.85, side(2.78, s), 0.15, 0.09)
     blister(m, 25.4, 28.0, lambda d: (TOP, 0.0), 0.16, 0.36)
     return m
@@ -443,7 +443,7 @@ def build_evs():
     m = Mesh()
     d, h, w = EVS
     for s in (1, -1):
-        solid(m, [oval(d - x, h, s * w, r, r) for x, r in ((-0.1, 0.395), (0.0, 0.395), (0.17, 0.34), (0.3, 0.2))], caps=(False, False))
+        solid(m, [oval(d - x, h, s * w, r, r) for x, r in ((-0.1, 0.246), (0.0, 0.246), (0.11, 0.21), (0.19, 0.13))], caps=(False, False))
     return m
 
 
@@ -452,7 +452,7 @@ def build_evs_glass():
     m = Mesh()
     d, h, w = EVS
     for s in (1, -1):
-        cap(m, oval(d - 0.3, h, s * w, 0.2, 0.2), (-1, 0, 0))
+        cap(m, oval(d - 0.19, h, s * w, 0.13, 0.13), (-1, 0, 0))
     return m
 
 
@@ -513,7 +513,7 @@ def wing_pt(w, f, table, off=0.0):
 
 FLAPS = ((1.9, 9.3), (11.6, 17.3))
 SPOILERS = ((5.0, 7.1), (7.2, 9.3), (11.6, 14.2), (14.3, 17.0))
-SPAN = (0.3, 1.9, 9.3, 11.6, 17.3, 22.4, 27.2, 28.2)
+SPAN = (0.6, 1.9, 9.3, 11.6, 17.3, 22.4, 27.2, 28.2)
 
 
 def tip_pt(p):
@@ -523,6 +523,8 @@ def tip_pt(p):
 
 def wing_ring(w, table):
     r = [wing_pt(w, f, table) for f, _ in table]
+    if w == SPAN[0]:                                 # the leading edge runs out along the fuselage and into its side
+        r = [(d - 2.4 * max(0.0, 1 - f / 0.35), h - (h - chord_h(w)) * 0.75 * max(0.0, 1 - f / 0.35), x) for (d, h, x), (f, _) in zip(r, table)]
     return [tip_pt(p) for p in r] if w == SPAN[-1] else r
 
 
@@ -591,11 +593,23 @@ def flap_pivot(i):
     return P(*wing_pt(w, 0.74, FOIL_LO))
 
 
+RIB_SLOPE = 0.65                                 # the ribs stand square to the wing: x + 0.65 z is constant along them
+
+
+def along_rib(w, f0, f1):
+    """Span at which the rib through (w, f0) reaches chord fraction f1."""
+    d0, v = le(w) + f0 * (te(w) - le(w)), w
+    for _ in range(8):
+        v = w - RIB_SLOPE * (le(v) + f1 * (te(v) - le(v)) - d0)
+    return v
+
+
 def build_spoiler(i):
     """A plate let into the upper skin, just proud of it."""
     m = Mesh()
     w0, w1 = SPOILERS[i]
-    solid(m, [[wing_pt(w, f, FOIL_UP, off) for w, f in ((w0, 0.61), (w0, 0.735), (w1, 0.735), (w1, 0.61))] for off in (-0.05, 0.022)], caps=(True, True))
+    ends = [(w0, 0.61), (along_rib(w0, 0.61, 0.735), 0.735), (along_rib(w1, 0.61, 0.735), 0.735), (w1, 0.61)]
+    solid(m, [[wing_pt(w, f, FOIL_UP, off) for w, f in ends] for off in (-0.05, 0.022)], caps=(True, True))
     return m
 
 
@@ -1085,11 +1099,18 @@ ALONG = {"hull": fore_aft, "wing": WINGLINE, "flap": WINGLINE, "spoiler": WINGLI
          "fin": finline, "nacelle": fore_aft, "tank": fore_aft, "missile": fore_aft, "fitting": fore_aft, "radome": fore_aft}
 
 
+# the coordinate that is one and the same on every facet of a part: stations along the aircraft, ribs along a wing
+STATIONWISE, RIBWISE, STABWISE = (0.0, 0.0, 1.0), (1.0, 0.0, RIB_SLOPE), (1.0, 0.0, 0.45)
+SHARED = {"hull": STATIONWISE, "nacelle": STATIONWISE, "tank": STATIONWISE, "missile": STATIONWISE, "radome": STATIONWISE,
+          "wing": RIBWISE, "flap": RIBWISE, "spoiler": RIBWISE, "stab": STABWISE,
+          "fin": (STATIONWISE, (0.0, 1.0, 0.0))}
+
+
 def texture_and_uvs(bones, twins):
     import uv_atlas as ua
     import paint_b52
     atlas = ua.Atlas(TEX_W, TEX_H, density=TEXELS_PER_M, metric=metric, painted=PAINTED,
-                     align=True, level_walls=True, fine=FINE, along=ALONG)
+                     align=True, level_walls=True, fine=FINE, along=ALONG, shared=SHARED)
     for b in bones:
         m = b.get("_mesh")
         if m is not None:

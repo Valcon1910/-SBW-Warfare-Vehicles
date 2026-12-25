@@ -49,6 +49,12 @@ public class WarfareVehicles {
         modEventBus.addListener(com.warfarevehicles.network.ModNetwork::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) ->
                 com.warfarevehicles.entity.WarshipCollision.forget(e.getLevel()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide()) com.warfarevehicles.entity.KillWeapon.onJoin(e.getEntity());
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((com.atsuishio.superbwarfare.api.event.PreKillEvent.SendKillMessage e) ->
+                com.warfarevehicles.network.ModNetwork.sendKill(e.getTarget().getId(),
+                        com.warfarevehicles.entity.KillWeapon.of(e.getSource(), e.getEntity())));
     }
 
     private void registerContainers(RegisterContainersEvent event) {
@@ -113,7 +119,7 @@ public class WarfareVehicles {
         @SubscribeEvent
         public static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
             var types = java.util.List.of(com.warfarevehicles.init.ModParticles.PLUME, com.warfarevehicles.init.ModParticles.FIRE,
-                    com.warfarevehicles.init.ModParticles.SPRAY);
+                    com.warfarevehicles.init.ModParticles.SPRAY, com.warfarevehicles.init.ModParticles.GLOW);
             for (int i = 0; i < types.size(); i++) {
                 int sheet = i;                      // the effects spawn these themselves; only the sprites are needed
                 event.registerSpriteSet(types.get(i).get(), sprites -> {

@@ -78,6 +78,7 @@ public class VlAsrocMissileEntity extends VlsMissileEntity {
         torpedo.setExplosionRadius(this.getExplosionRadius());
         torpedo.setLife(1200);
         torpedo.setDeltaMovement(this.getDeltaMovement().scale(0.2));      // the parachute brakes it
+        com.warfarevehicles.entity.KillWeapon.inherit(this, torpedo);
         this.level().addFreshEntity(torpedo);
         this.discard();
     }

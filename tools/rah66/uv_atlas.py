@@ -55,7 +55,7 @@ class Chart:
 
 class Atlas:
     def __init__(self, width, height, density, metric=None, painted=None, align=False, level_walls=False,
-                 pins=None, fine=None, along=None):
+                 pins=None, fine=None, along=None, shared=None):
         """``metric`` maps a geo-px position to the painter's metre frame (x side, y up, z aft);
         ``painted`` is the set of materials that get their own painted charts; ``align`` puts
         every chart's texels on one world grid, so lines painted across coplanar charts meet
@@ -64,6 +64,9 @@ class Atlas:
         self.align = align
         # material -> f(normal, point) giving the in-plane direction its texel rows follow (or None)
         self.along = along or {}
+        # material -> direction whose coordinate is the texel column on every chart of it, so a joint
+        # that crosses several facets is one unbroken line; the rows follow the chart's forward edge
+        self.shared = shared or {}
         # material -> how many times the texel density its charts get
         self.fine = fine or {}
         # walls (even leaning ones) get u exactly level, so horizontal lines stay on one texel row
@@ -173,14 +176,23 @@ class Atlas:
         if self.align:                     # the plane's closest point to the origin: s, t absolute
             k = _dot(p0, n)
             p0 = (n[0] * k, n[1] * k, n[2] * k)
-        st = {pi: (_dot(_sub(p, p0), eu), _dot(_sub(p, p0), ev)) for pi, p in pts.items()}
+        snap = None
+        if mat in self.shared:
+            basis = self._shared_basis(self.shared[mat], pts, [polys[i] for i in idxs], n, ev)
+            if basis:
+                p0, eu, ev, su, tv, snap = basis
+        else:
+            su = tv = None
+        if snap is None:
+            su, tv = eu, ev
+        st = {pi: (_dot(_sub(p, p0), su), _dot(_sub(p, p0), tv)) for pi, p in pts.items()}
         D = self.D * self.fine.get(mat, 1)
         ss = [v[0] for v in st.values()]
         ts = [v[1] for v in st.values()]
         smin, smax, tmin, tmax = min(ss), max(ss), min(ts), max(ts)
         if self.align:
             smin = math.floor(smin * D) / D
-            tmin = math.floor(tmin * D) / D
+            tmin = math.floor(tmin * D) / D if snap is None else snap - math.ceil((snap - tmin) * D - 1e-3) / D
         if (smax - smin) * D < 2.0 or (tmax - tmin) * D < 2.0:
             return None
         c = Chart(bone, mat)
@@ -191,6 +203,56 @@ class Atlas:
         c.h = int(math.ceil((tmax - tmin) * D)) + 2 * PAD
         c.polys2d = [[st[pi] for pi in polys[i]] for i in idxs]
         return c
+
+    @staticmethod
+    def _shared_basis(axis, pts, polys, n, ev):
+        """(origin, u, v) of a chart whose s is exactly ``axis`` . p and whose t grows across its forward
+        (or lowest) edge; the vectors that measure s and t; and the t of that edge."""
+        if len(axis) == 2:                     # columns and rows both measured along world directions
+            S, T = axis
+            if abs(_dot(S, n)) > 0.25 or abs(_dot(T, n)) > 0.5:
+                return None
+            w, u = _cross(n, S), _cross(n, T)          # in-plane, square to S and to T
+            u, v = tuple(c / _dot(u, S) for c in u), tuple(c / _dot(w, T) for c in w)
+            q = next(iter(pts.values()))
+            return tuple(q[i] - _dot(q, S) * u[i] - _dot(q, T) * v[i] for i in range(3)), u, v, S, T, 0.0
+        x = sum(p[0] for p in pts.values())
+        S = _norm((axis[0] if x >= 0 else -axis[0], axis[1], axis[2]))
+        k = _dot(S, n)
+        Sp = _sub(S, tuple(n[i] * k for i in range(3)))
+        if _dot(Sp, Sp) < 0.3:
+            return None
+        count = {}
+        for vs in polys:
+            for a, b in zip(vs, vs[1:] + vs[:1]):
+                e = (min(a, b), max(a, b))
+                count[e] = count.get(e, 0) + 1
+        ahead = ev if axis[0] == 0 else (-S[0], 0.0, S[2] * 1.5)      # what "forward" is measured along
+        best = None
+        for (a, b), c in count.items():
+            d = _sub(pts[b], pts[a])
+            length = math.sqrt(_dot(d, d))
+            if c != 1 or abs(_dot(d, S)) < 0.75 * length:
+                continue
+            mid = tuple((p + q) / 2 for p, q in zip(pts[a], pts[b]))
+            rank = _dot(mid, ahead) - 0.02 * length
+            if best is None or rank < best[0]:
+                best = (rank, _norm(d), pts[a])
+        if best is None:
+            return None
+        e = best[1]
+        T = _norm(_cross(n, e))
+        if _dot(T, ev) < 0:
+            T = (-T[0], -T[1], -T[2])
+        # in-plane vectors that change one coordinate only
+        u = tuple(c / _dot(e, S) for c in e)
+        w = _norm(_cross(n, Sp))
+        v = tuple(c / _dot(w, T) for c in w)
+        # the plane's point with s = t = 0
+        q = best[2]
+        s0, t0 = _dot(q, S), _dot(q, T)
+        p0 = tuple(q[i] - s0 * u[i] - t0 * v[i] for i in range(3))
+        return p0, u, v, S, T, t0
 
     # ── cubes (MFD screens, lights) ───────────────────────────────────────────
     def add_cube(self, bone, cube):

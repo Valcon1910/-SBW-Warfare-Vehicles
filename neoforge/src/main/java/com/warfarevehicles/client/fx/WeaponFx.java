@@ -5,6 +5,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /** Trails and launch effects of the missiles and torpedoes, called once per client tick. */
 public final class WeaponFx {
 
@@ -15,42 +18,66 @@ public final class WeaponFx {
         return new Vec3(e.xo, e.yo, e.zo);
     }
 
+    /** Where each missile's trail has got to: its position is corrected by the server now and then, which would leave gaps. */
+    private static final Map<Entity, Vec3> TRAILS = new WeakHashMap<>();
+
+    private static Vec3 trailedTo(Entity e, Vec3 to) {
+        Vec3 last = TRAILS.put(e, to);
+        return last == null || last.distanceToSqr(to) > 900 ? before(e) : last;
+    }
+
     /** Unit vector the entity moved along this tick (up if it stood still). */
     private static Vec3 course(Entity e) {
         Vec3 d = e.position().subtract(before(e));
         return d.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : d.normalize();
     }
 
-    /** ``k``: size of the motor. White smoke along the whole path flown this tick, and the flame. */
+    /**
+     * ``k``: size of the motor. From the nozzle back: a glow, the flame, smoke still lit by it, then the
+     * white trail along the whole path flown this tick, with a faint veil round a big booster's.
+     */
     public static void motorTrail(Entity e, float k, float thrust) {
-        Vec3 to = e.position(), from = before(e), dir = course(e);
-        double tail = 1.6 * k + 0.4;
-        double len = to.distanceTo(from);
-        Look smoke = k > 0.5f ? Look.BOOSTER : Look.THIN;
-        int n = Math.max(1, (int) Math.ceil(len / (k > 0.5f ? 1.1 * k : 0.8)));
+        Vec3 to = e.position(), dir = course(e), v = to.subtract(before(e)), from = trailedTo(e, to);
+        double tail = 1.6 * k + 0.4, len = to.distanceTo(from);
+        boolean big = k > 0.5f;
+        Look smoke = big ? Look.BOOSTER : Look.THIN;
+        double gap = big ? 0.85 * k : 0.38;
+        int n = Math.max(1, Math.min(24, (int) Math.ceil(len / gap)));
+        float wide = k * (0.75f + 0.25f * thrust) * (big ? 1f : 1.9f);
         for (int i = 0; i < n; i++) {
             Vec3 p = from.lerp(to, (i + Fx.RANDOM.nextDouble()) / n).subtract(dir.scale(tail));
-            Fx.puff(smoke, k * (0.75f + 0.25f * thrust), p, -dir.x * 0.12 + Fx.gauss(0.012), -dir.y * 0.12 + Fx.gauss(0.012),
-                    -dir.z * 0.12 + Fx.gauss(0.012));
+            double out = 0.016 + 0.014 * k;                            // it leaves the nozzle turbulent
+            Fx.puff(smoke, wide, p, -dir.x * 0.14 + Fx.gauss(out), -dir.y * 0.14 + Fx.gauss(out), -dir.z * 0.14 + Fx.gauss(out));
+            if (big && i % 3 == 0) Fx.puff(Look.VEIL, k, p, Fx.gauss(0.03), Fx.gauss(0.02), Fx.gauss(0.03));
         }
-        for (int i = 0; i < 2; i++) {
-            Vec3 p = to.subtract(dir.scale(tail + i * 0.5 * k));
-            Vec3 v = to.subtract(from).scale(0.6);
-            Fx.puff(Look.FLAME, k * (1f - 0.3f * i) * thrust, p, v.x, v.y, v.z);
+        for (int i = 0; i < 3; i++) {
+            double back = tail + (0.5 + i * 0.9) * k;
+            Fx.puff(Look.HOT, k * (0.9f + 0.25f * i) * thrust, to.subtract(dir.scale(back)), v.x * 0.35, v.y * 0.35, v.z * 0.35);
+        }
+        for (int i = 0; i < 4; i++) {                                  // narrows toward its tip
+            Fx.puff(Look.FLAME, k * (1.1f - 0.22f * i) * thrust, to.subtract(dir.scale(tail + i * 0.42 * k)), v.x * 0.8, v.y * 0.8, v.z * 0.8);
+        }
+        Fx.puff(Look.NOZZLE, k * (0.8f + 0.3f * Fx.RANDOM.nextFloat()) * thrust, to.subtract(dir.scale(tail)), v.x * 0.9, v.y * 0.9, v.z * 0.9);
+        if (Fx.RANDOM.nextFloat() < 0.5f * k) {
+            Fx.puff(Look.SPARK, k, to.subtract(dir.scale(tail)), v.x * 0.3 + Fx.gauss(0.09), v.y * 0.3 + Fx.gauss(0.09), v.z * 0.3 + Fx.gauss(0.09));
         }
     }
 
     /** Burn-out: the last ragged smoke, and the pieces of the separation joint. */
     public static void separation(Entity e, float k) {
         Vec3 p = e.position().subtract(course(e).scale(1.6 * k));
-        for (int i = 0; i < 6; i++) Fx.puff(Look.THIN, k * 1.6f, p, Fx.gauss(0.08), Fx.gauss(0.08), Fx.gauss(0.08));
-        for (int i = 0; i < 5; i++) Fx.puff(Look.SPARK, k, p, Fx.gauss(0.18), Fx.gauss(0.18), Fx.gauss(0.18));
+        for (int i = 0; i < 9; i++) Fx.puff(Look.BOOSTER, k * 0.8f, p, Fx.gauss(0.10), Fx.gauss(0.10), Fx.gauss(0.10));
+        for (int i = 0; i < 4; i++) Fx.streamer(Look.WHITE_STREAMER, 0.5f * k, p, Fx.gauss(0.22), Fx.gauss(0.22), Fx.gauss(0.22));
+        for (int i = 0; i < 8; i++) Fx.puff(Look.SPARK, k, p, Fx.gauss(0.2), Fx.gauss(0.2), Fx.gauss(0.2));
     }
 
     /** A cruise missile's turbofan: only a shimmer of exhaust. */
     public static void turbofan(Entity e) {
-        Vec3 p = e.position().subtract(course(e).scale(2.0));
-        Fx.puff(Look.HAZE, 1f, p, Fx.gauss(0.01), Fx.gauss(0.01), Fx.gauss(0.01));
+        Vec3 to = e.position(), from = before(e), back = course(e).scale(2.0);
+        int n = Math.max(1, Math.min(4, (int) Math.ceil(to.distanceTo(from) / 0.9)));
+        for (int i = 0; i < n; i++) {
+            Fx.puff(Look.HAZE, 1f, from.lerp(to, (i + Fx.RANDOM.nextDouble()) / n).subtract(back), Fx.gauss(0.01), Fx.gauss(0.01), Fx.gauss(0.01));
+        }
     }
 
     /** Dark exhaust of old turbojets, left hanging behind the aircraft. ``power``: 0 to 1. */
@@ -59,12 +86,16 @@ public final class WeaponFx {
         Fx.puff(Look.SOOT, 0.5f + 0.7f * power, nozzle.subtract(v.scale(4 * Fx.RANDOM.nextDouble())), v.x + Fx.gauss(0.02), v.y + Fx.gauss(0.02), v.z + Fx.gauss(0.02));
     }
 
-    /** Burnt out: nothing, or the glow round a body moving fast enough to burn. */
+    /** Burnt out: a thread of vapour, or the glow round a body moving fast enough to burn. */
     public static void coast(Entity e, float k, boolean hypersonic) {
-        if (!hypersonic) return;
         Vec3 to = e.position(), from = before(e), v = to.subtract(from).scale(0.85);
+        if (!hypersonic) {
+            for (int i = 0; i < 2; i++) Fx.puff(Look.HAZE, 0.6f + 0.5f * k, from.lerp(to, (i + Fx.RANDOM.nextDouble()) / 2), 0, 0, 0);
+            return;
+        }
+        Fx.puff(Look.NOZZLE, k * 1.6f, to, v.x, v.y, v.z);
         for (int i = 0; i < 3; i++) Fx.puff(Look.PLASMA, k * 0.6f, from.lerp(to, i / 3.0), v.x, v.y, v.z);
-        for (int i = 0; i < 4; i++) Fx.puff(Look.THIN, k * 0.7f, from.lerp(to, Fx.RANDOM.nextDouble()), 0, 0, 0);
+        for (int i = 0; i < 8; i++) Fx.puff(Look.THIN, k * 0.9f, from.lerp(to, (i + Fx.RANDOM.nextDouble()) / 8), Fx.gauss(0.01), Fx.gauss(0.01), Fx.gauss(0.01));
     }
 
     /** Hot launch: exhaust blown up out of the cell round the missile, then rolling over the deck. */

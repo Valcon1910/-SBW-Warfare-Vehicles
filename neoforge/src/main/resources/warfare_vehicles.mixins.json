@@ -9,13 +9,16 @@
     "ContainerBlockCompanionMixin",
     "LevelEntityCollisionMixin",
     "ProjectileUtilMixin",
-    "ServerGamePacketListenerMixin"
+    "ServerGamePacketListenerMixin",
+    "GunDataShootMixin",
+    "VehicleEffectUtilsMixin"
   ],
   "client": [
     "GeoVehicleRendererMixin",
     "DecoyOverlayHelperMixin",
     "VehicleTeamOverlayMixin",
-    "ContainerBlockPreviewMixin"
+    "ContainerBlockPreviewMixin",
+    "KillMessageOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

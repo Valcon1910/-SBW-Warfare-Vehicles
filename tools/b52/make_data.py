@@ -35,10 +35,10 @@ def boxes():
             out.append(box(b.le(w), b.te(w), h - t, h + t, lo, hi))
     for lo, hi in ((0.6, 7.9), (-7.9, -0.6)):
         out.append(box(41.6, 46.4, b.STAB_H - 0.2, b.STAB_H + 0.2, lo, hi))
-    for i, (d, w, h) in enumerate(b.PODS):
+    for i, (w, d, h) in enumerate(b.PODS):
         for s in (1, -1):
             lo, hi = sorted((s * (w - 1.75), s * (w + 1.75)))
-            out.append(box(d, d + 5.3, h - 0.9, h + 0.9, lo, hi, "SubEngine" if i else "MainEngine"))
+            out.append(box(d, d + 5.3, h - 0.88, h + 0.88, lo, hi, "SubEngine" if i else "MainEngine"))
     return out
 
 

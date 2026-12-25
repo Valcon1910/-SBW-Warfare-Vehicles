@@ -16,6 +16,7 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PLUME = PARTICLES.register("plume", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE = PARTICLES.register("fire", () -> new SimpleParticleType(true));
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPRAY = PARTICLES.register("spray", () -> new SimpleParticleType(true));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> GLOW = PARTICLES.register("glow", () -> new SimpleParticleType(true));
 
     private ModParticles() {
     }

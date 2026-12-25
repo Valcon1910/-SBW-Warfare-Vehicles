@@ -1,6 +1,7 @@
 package com.warfarevehicles.entity.projectile;
 
 import com.atsuishio.superbwarfare.entity.projectile.SmallRocketEntity;
+import com.warfarevehicles.client.fx.WeaponFx;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -16,6 +17,9 @@ public class HydraRocketEntity extends SmallRocketEntity {
     private static final double LAUNCH_SPEED = 1.2;
     /** Speed gained each tick under thrust (factor), until it reaches the fired speed. */
     private static final double BOOST = 1.7;
+
+    /** How long the motor burns (ticks). */
+    private static final int BURN_TICKS = 22;
 
     /** The speed it was fired at (its full speed); -1 until its first tick. */
     private double fullSpeed = -1;
@@ -38,5 +42,14 @@ public class HydraRocketEntity extends SmallRocketEntity {
             this.hasImpulse = true;
         }
         super.tick();
+        if (this.level().isClientSide() && this.isAlive()) {
+            if (this.tickCount <= BURN_TICKS) WeaponFx.motorTrail(this, 0.3f, Math.min(1f, this.tickCount / 2f));
+            else WeaponFx.coast(this, 0.3f, false);
+        }
+    }
+
+    /** The motor's own trail (above) replaces SBW's row of puffs. */
+    @Override
+    public void smallTrail() {
     }
 }

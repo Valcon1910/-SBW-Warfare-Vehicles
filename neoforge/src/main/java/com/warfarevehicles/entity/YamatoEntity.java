@@ -192,24 +192,12 @@ public class YamatoEntity extends WarshipEntity {
     /** Ticks a fired barrel takes to run out again. */
     private static final float RECOIL_TICKS = 20f;
 
-    // ── Kill feed icon (client) ─────────────────────────────────────────────
+    private static final ResourceLocation SILHOUETTE = ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/kill/yamato.png");
 
-    private static final ResourceLocation ICON_MAIN = icon("yamato_main");
-    private static final ResourceLocation ICON_SECONDARY = icon("yamato_secondary");
-    private static final ResourceLocation ICON_AA = icon("yamato_aa");
-
-    /** The weapon of the barrel this client last saw fire (the kill feed shows its gun). */
-    private String lastFiredWeapon = "Main";
-
-    private static ResourceLocation icon(String name) {
-        return ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/weapon/" + name + ".png");
-    }
-
-    /** SBW's kill feed shows a vehicle kill with this icon: the gun that last fired. */
+    /** Seen from the side: on SBW's map, and in its kill feed when the ship itself ran someone over (see KillIcons for its weapons). */
     @Override
     public ResourceLocation getVehicleIcon() {
-        if (lastFiredWeapon.startsWith("Aa")) return ICON_AA;
-        return lastFiredWeapon.equals("Secondary") ? ICON_SECONDARY : ICON_MAIN;
+        return SILHOUETTE;
     }
 
     @Override
@@ -223,7 +211,6 @@ public class YamatoEntity extends WarshipEntity {
             int i = (v >> 2) & 0x7F, b = v & 3;
             if (i >= recoil.length || b >= recoil[i].length) return;
             recoil[i][b] = RECOIL_TICKS;
-            lastFiredWeapon = mounts()[i].weapon();
             muzzleSmoke(i, b);
             return;
         }

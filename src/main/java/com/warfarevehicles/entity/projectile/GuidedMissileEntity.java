@@ -9,6 +9,7 @@ import com.atsuishio.superbwarfare.init.ModDamageTypes;
 import com.atsuishio.superbwarfare.init.ModSounds;
 import com.atsuishio.superbwarfare.tools.CustomExplosion;
 import com.atsuishio.superbwarfare.tools.EntityFindUtil;
+import com.atsuishio.superbwarfare.tools.ParticleTool;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BakedModelInstance;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
 import com.warfarevehicles.entity.WarshipCollision;
@@ -214,7 +215,10 @@ public abstract class GuidedMissileEntity extends MissileProjectile implements B
         return Double.NaN;
     }
 
-    /** SBW's blast without its stock effect, the blast on big ships' hulls, and our own effect. */
+    /** Under this much water (blocks) a warhead still throws its fire out of it. */
+    private static final double SHALLOW = 6;
+
+    /** SBW's blast and explosion, the blast on big ships' hulls, and what the burst leaves behind (BurstFx). */
     @Override
     public void causeExplode(Vec3 pos) {
         if (this.getExploded()) return;
@@ -237,6 +241,12 @@ public abstract class GuidedMissileEntity extends MissileProjectile implements B
                 ship.invulnerableTime = 0;
                 ship.hurt(source, (float) (damage * (byHull - byOrigin)));
             }
+        }
+        // SBW's own explosion for a blast of this size (sound, shake, fireball); from deep water only the column breaks out
+        if (burst != Burst.UNDERWATER) {
+            ParticleTool.spawnExplosionParticles(ParticleTool.particleTypeForRadius(burst == Burst.KINETIC ? radius * 1.5f : radius), level, pos);
+        } else if (surface - pos.y < SHALLOW) {
+            ParticleTool.spawnExplosionParticles(ParticleTool.particleTypeForRadius(radius), level, new Vec3(pos.x, surface, pos.z));
         }
         ModNetwork.sendBurst(level, burst.ordinal(), pos, burstScale(), Double.isNaN(surface) ? pos.y : surface);
         if (this.discardAfterExplode()) this.discard();

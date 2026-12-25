@@ -109,12 +109,4 @@ public final class ZumwaltClientEvents {
     public static void onVehicleFireAim(ClientVehicleFireEvent event) {
         if (event.getVehicle() instanceof CrosshairAimed) sendAim();
     }
-
-    @SubscribeEvent
-    public static void onVehicleFire(ClientVehicleFireEvent event) {
-        if (!(event.getVehicle() instanceof ZumwaltEntity ship)) return;
-        String name = event.getWeaponName();
-        if (name == null) name = ship.getGunName(ship.getSeatIndex(event.getShooter()));
-        ship.setLastFiredWeapon(name);
-    }
 }

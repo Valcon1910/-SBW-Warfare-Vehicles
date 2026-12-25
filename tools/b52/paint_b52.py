@@ -103,8 +103,14 @@ def edges(g, rows):
     return out
 
 
-def fold_lines(g, col, k=LINE, only_low=False):
-    for r, a, z, low in edges(g, True):
+def fold_lines(g, col, k=LINE, only_low=False, forward=False):
+    """Darkens the texel row along a chart's folds; ``forward``: only along the one ahead of it."""
+    rows = edges(g, True)
+    if forward and rows:
+        ahead = lambda e: float((g.z - 0.65 * np.abs(g.x))[min(max(e[0], 0), g.chart.h - 1), g.chart.w // 2])
+        first = min(rows, key=ahead)
+        rows = [e for e in rows if abs(e[0] - first[0]) <= 1]
+    for r, a, z, low in rows:
         if 0 <= r < g.chart.h and (low or not only_low):
             col[r, max(0, a):z] *= k
 
@@ -183,13 +189,15 @@ def plates(g, col, cuts, seed, lift=(0.95, 1.05), alt=GREEN, share=0.2, fit=True
 
 def station(g):
     """Chart position (along u) of station z, for charts whose rows run fore and aft: u = a z + b."""
-    a = float(np.asarray(g.chart.eu)[2])
+    a = 1 / float(np.asarray(g.chart.eu)[2])
     return a, float(g.s.flat[0] - a * g.z.flat[0])
 
 
 def column(g, z):
     a, o = station(g)
-    return int(np.floor((a * z + o - g.chart.smin) * g.D + 1e-6)) + PAD
+    # the first whole texel aft of it, so a frame where two charts meet is as wide as any other
+    v = (a * z + o - g.chart.smin) * g.D
+    return int(np.ceil(v - 1e-3) if a > 0 else np.floor(v + 1e-3) - 1) + PAD
 
 
 def facet_seed(g):
@@ -222,7 +230,7 @@ def hull(g):
         ids = sorted({bisect.bisect_right(FRAMES, z + 0.01) for z in [z0] + inner})
         band = min(range(len(b.FOLDS) - 1), key=lambda k: abs((b.FOLDS[k] + b.FOLDS[k + 1]) / 2 - height(g)))
         busy = z1 < 4.4 or (z0 < 7 < z1 and n[1] > 0.85) or (z0 > 35.9 and z1 < 40.1 and abs(n[0]) > 0.9)
-        plates(g, col, [column(g, z) for z in inner], (band + 1) * 17 + (100 if n[0] >= 0 else 0), share=0.08, lift=(0.96, 1.04),
+        plates(g, col, [column(g, z) for z in inner], (band + 1) * 17 + (100 if n[0] >= 0 and n[1] < 0.95 else 0), share=0.08, lift=(0.96, 1.04),
                names=ids if a > 0 else ids[::-1], fit=not busy)
         for z, c in ((z0, c0 if a > 0 else c1), (z1, None)):      # a frame on the chart's own forward edge
             if c is not None and any(abs(z - q) < 0.02 for q in FRAMES):
@@ -233,11 +241,11 @@ def hull(g):
         if z1 - z0 > 20 and abs(n[0]) > 0.98:
             side_marks(g, col, n)
     if n[1] > 0.85 and z0 < 7 < z1:                # refuelling door with its guide lines
-        sel = (np.abs(g.x) < 0.42) & (g.z > 6.55) & (g.z < 7.4)
-        col[sel] = GREEN * light(n)
-        for x in (-0.42, 0.42):
-            col[(np.abs(g.x - x) < 0.6 / g.D) & (g.z > 6.22) & (g.z < 7.4)] = rgb(206, 208, 206)
-        col[(np.abs(g.z - 7.4) < 0.55 / g.D) & (np.abs(g.x) < 0.42)] = rgb(206, 208, 206)
+        w, t = np.abs(g.x), 1 / g.D
+        z = (np.floor(g.z * g.D) + 0.5) / g.D
+        door = (w < 0.42) & (z > 6.6) & (z < 7.5)
+        col[door] = rgb(206, 208, 206)
+        col[door & (w < 0.42 - t) & (z > 6.6 + t) & (z < 7.5 - t)] = GREEN * light(n)
     return col
 
 
@@ -287,14 +295,14 @@ def star(g, col, d, h, r):
 
 
 # ── wings and tail ────────────────────────────────────────────────────────────
-RIB = 1.9
+RIB = 44 / b.TEXELS_PER_M                        # a whole number of texels
 
 
 def spanwise(g, axis):
     """Columns of the ribs, at the same places on every facet of a surface."""
     q = (np.abs(g.x) * axis[0] + g.y * axis[1] + g.z * axis[2]) / np.linalg.norm(axis)
-    m = q[q.shape[0] // 2]
-    return [int(np.argmin(np.abs(m - v))) for v in np.arange(np.ceil(m.min() / RIB) * RIB, m.max(), RIB)]
+    m = q[q.shape[0] // 2]                         # texel centres
+    return [int(np.argmin(np.abs(m - v - 0.5 / g.D))) for v in np.arange(np.ceil(m.min() / RIB) * RIB, m.max(), RIB)]
 
 
 def middle(g, frac):
@@ -323,7 +331,8 @@ def wing(g):
     leading = zc < 0.07
     plates(g, col, spanwise(g, (1.0, 0.0, 0.65)), int(zc * 90) + int(w) * 7 + (300 if n[1] < 0 else 0),
            lift=(0.97, 1.03), share=0.0 if leading else 0.03, fit=not leading)
-    fold_lines(g, col, 0.62)
+    if zc > 0.02:
+        fold_lines(g, col, 0.62, forward=True)
     if n[1] < 0 and 0.4 < zc:                      # soot behind the engines, in two flat steps
         for pw, _, _ in b.PODS:
             for c in (-b.SPREAD, b.SPREAD):
@@ -339,7 +348,8 @@ def stab(g):
     col = flat(g, DARK * 1.05 if zc < 0.12 else GREY if zc < 0.5 else GREY * 0.96 if zc < 0.8 else GREEN)
     if g.chart.w > 24:
         plates(g, col, spanwise(g, (1.0, 0.0, 0.45)), int(zc * 50) + 900, share=0.1, fit=zc > 0.12)
-        fold_lines(g, col, 0.62)
+        if zc > 0.03:
+            fold_lines(g, col, 0.62, forward=True)
     return col
 
 
@@ -398,10 +408,9 @@ def flap(g):
 def spoiler(g):
     col = flat(g, DARK * 1.12)
     if g.chart.w > 24:
-        ed = g.edge_distance() * g.D
-        col[ed < 1.0] *= 0.66
-        for u in range(8, g.chart.w - 8, 14):
-            col[2:4, u] *= 0.6
+        ins = np.where(inside(g)[g.chart.h // 2])[0]
+        col[:, [ins[0], ins[-1]]] *= 0.66
+        fold_lines(g, col, 0.66, forward=True)
     return col
 
 
@@ -483,7 +492,7 @@ def missile(g):
     if x1 < 1.05 and x0 < 0.5:
         return flat(g, rgb(70, 74, 78))
     col = flat(g, rgb(150, 154, 157))
-    if abs(np.asarray(g.chart.eu)[2]) > 0.5 and x1 - x0 > 2:
+    if abs(np.asarray(g.chart.eu)[2]) > 0.5 and x1 - x0 > 2 and g.n[1] > -0.95:      # the folded wings are plain
         for v in (1.6, 2.6, 4.0):
             col[:, column(g, d0 + v)] *= 0.7
         c = sorted((column(g, d0 + 1.75), column(g, d0 + 1.9)))

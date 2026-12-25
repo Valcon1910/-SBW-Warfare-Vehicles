@@ -304,8 +304,7 @@ public abstract class LittoralCombatShip extends FlightDeckShip {
 
     // ── Shots as the clients see them ───────────────────────────────────────
 
-    private static final ResourceLocation KILL_MISSILE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
-    private static final ResourceLocation KILL_GUN = new ResourceLocation("warfare_vehicles", "textures/gui/kill/zumwalt_gun.png");
+    private static final ResourceLocation SILHOUETTE = new ResourceLocation("warfare_vehicles", "textures/gui/kill/independence.png");
     private int shots, lastMount;
 
     @Override
@@ -314,10 +313,10 @@ public abstract class LittoralCombatShip extends FlightDeckShip {
         this.entityData.set(FIRED, (shots & 0xFFFFFFF) << 3 | mount);
     }
 
-    /** SBW's kill feed shows a vehicle kill with this icon: a missile or a gun, whichever fired last. */
+    /** Seen from the side: on SBW's map, and in its kill feed when the ship itself ran someone over (see KillIcons for its weapons). */
     @Override
     public ResourceLocation getVehicleIcon() {
-        return isMissile(lastMount) ? KILL_MISSILE : KILL_GUN;
+        return SILHOUETTE;
     }
 
     @Override

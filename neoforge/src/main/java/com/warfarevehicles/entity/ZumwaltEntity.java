@@ -111,10 +111,7 @@ public class ZumwaltEntity extends FlightDeckShip implements Stealthy {
     private static final int SCAN_INTERVAL = 5;
     private int scanTick;
 
-    // ── Kill feed ───────────────────────────────────────────────────────────
-    private static final ResourceLocation KILL_MISSILE = ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/kill/zumwalt_missile.png");
-    private static final ResourceLocation KILL_GUN = ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/kill/zumwalt_gun.png");
-    private String lastFiredWeapon = "";
+    private static final ResourceLocation SILHOUETTE = ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/kill/zumwalt.png");
 
     public ZumwaltEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -150,14 +147,10 @@ public class ZumwaltEntity extends FlightDeckShip implements Stealthy {
 
     // ── Icons ───────────────────────────────────────────────────────────────
 
-    public void setLastFiredWeapon(String weapon) {
-        this.lastFiredWeapon = weapon == null ? "" : weapon;
-    }
-
-    /** SBW draws the vehicle icon in the kill feed for crew kills: show a missile or a gun. */
+    /** Seen from the side: on SBW's map, and in its kill feed when the ship itself ran someone over (see KillIcons for its weapons). */
     @Override
     public ResourceLocation getVehicleIcon() {
-        return lastFiredWeapon.startsWith("Ags") || lastFiredWeapon.startsWith("Mk46") ? KILL_GUN : KILL_MISSILE;
+        return SILHOUETTE;
     }
 
     @Override

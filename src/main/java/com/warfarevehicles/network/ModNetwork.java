@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WarfareVehicles.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -62,6 +62,34 @@ public final class ModNetwork {
                 .decoder(MarkTarget::decode)
                 .consumerMainThread(MarkTarget::handle)
                 .add();
+        CHANNEL.messageBuilder(KillInfo.class, 7)
+                .encoder(KillInfo::encode)
+                .decoder(KillInfo::decode)
+                .consumerMainThread(KillInfo::handle)
+                .add();
+    }
+
+    /** Server -> client: the weapon behind a kill, sent just before SBW's kill message (see KillWeapon). */
+    public record KillInfo(int victim, String weapon) {
+        static void encode(KillInfo msg, FriendlyByteBuf buf) {
+            buf.writeVarInt(msg.victim);
+            buf.writeUtf(msg.weapon);
+        }
+
+        static KillInfo decode(FriendlyByteBuf buf) {
+            return new KillInfo(buf.readVarInt(), buf.readUtf());
+        }
+
+        static void handle(KillInfo msg, Supplier<NetworkEvent.Context> ctx) {
+            if (ctx.get().getDirection().getReceptionSide().isClient()) {
+                com.warfarevehicles.client.hud.KillIcons.told(msg.victim, msg.weapon);
+            }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void sendKill(int victim, String weapon) {
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.ALL.noArg(), new KillInfo(victim, weapon));
     }
 
     /** Server -> client: a warhead went off (see GuidedMissileEntity.Burst); the client plays the effect. */

@@ -14,11 +14,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What a warhead looks and sounds like where it goes off. On land: flash, fireball, a ring of dust
- * in the colour of the ground, thrown earth and a rising column of dark smoke. On a hull: more
- * fire and sparks, no earth. In the air: a flash, fragments and a small dark cloud that hangs. On
- * and under the water: a white column and a ring of spray running out from its foot. The sound
- * takes its time to arrive.
+ * What a warhead adds to SBW's explosion where it goes off (that one brings the flash, the fireball,
+ * the sound and the shake). On land: burning fragments that draw arcs of smoke, thrown earth, dust in
+ * the colour of the ground and a tall column of dark smoke that hangs and drifts. On a hull: more
+ * fragments and sparks, no earth. In the air: white streamers out of a small dark cloud. On and
+ * under the water: a white column and a ring of spray running out from its foot; what goes off deep
+ * down is heard as a thud, after the time sound takes.
  */
 public final class BurstFx {
 
@@ -33,35 +34,39 @@ public final class BurstFx {
         Vec3 p = new Vec3(x, y, z);
         switch (burst) {
             case GROUND -> {
-                fireball(p, k, 9, 0.13);
+                fire(p, k, 7, 0.16);
+                streamers(p, k, 9, 0.62, Look.STREAMER, true);
                 earth(level, p, k);
-                smoke(p, k, 15);
-                sparks(p, k, 16, 0.30);
+                smoke(p, k, 20);
+                sparks(p, k, 18, 0.34);
             }
             case HULL -> {
-                fireball(p, k, 13, 0.15);
-                sparks(p, k, 38, 0.36);
-                smoke(p, k, 17);
+                fire(p, k, 11, 0.18);
+                streamers(p, k, 12, 0.6, Look.STREAMER, false);
+                sparks(p, k, 40, 0.42);
+                smoke(p, k, 22);
             }
             case KINETIC -> {
-                fireball(p, k * 1.15f, 12, 0.24);
+                fire(p, k * 1.15f, 12, 0.26);
+                streamers(p, k * 1.2f, 18, 0.95, Look.STREAMER, true);
                 earth(level, p, k * 1.3f);
-                earth(level, p, k);
-                smoke(p, k * 1.2f, 22);
-                sparks(p, k, 60, 0.6);
+                smoke(p, k * 1.3f, 26);
+                sparks(p, k, 60, 0.7);
             }
             case AIR -> {
-                fireball(p, k * 0.8f, 5, 0.10);
-                sparks(p, k, 40, 0.42);
-                for (int i = 0; i < (int) (10 * k); i++) {
-                    Fx.puff(Look.FLAK, k, p, Fx.gauss(0.14 * k), Fx.gauss(0.12 * k), Fx.gauss(0.14 * k));
+                fire(p, k * 0.8f, 5, 0.12);
+                streamers(p, k, 13, 0.6, Look.WHITE_STREAMER, false);
+                sparks(p, k, 36, 0.45);
+                for (int i = 0; i < (int) (14 * k); i++) {
+                    Fx.puff(Look.FLAK, k, p, Fx.gauss(0.15 * k), Fx.gauss(0.13 * k), Fx.gauss(0.15 * k));
                 }
             }
             case WATER -> {
-                fireball(p, k * 0.9f, 7, 0.12);
+                fire(p, k * 0.8f, 5, 0.12);
+                streamers(p, k, 6, 0.55, Look.WHITE_STREAMER, true);
                 sparks(p, k, 12, 0.28);
                 column(p.x, p.y, p.z, k, 34, 0.75);
-                smoke(p, k * 0.8f, 7);
+                smoke(p, k * 0.8f, 10);
             }
             case UNDERWATER -> {
                 double depth = surface - y;
@@ -74,15 +79,26 @@ public final class BurstFx {
                 if (reach > 0) column(x, surface, z, k * (float) (0.7 + 0.5 * reach), (int) (64 * reach), 0.8 + 0.8 * reach);
             }
         }
-        sound(burst, p, k);
+        if (burst == Burst.UNDERWATER) sound(p, k);
     }
 
-    private static void fireball(Vec3 p, float k, int n, double speed) {
-        Fx.puff(Look.FLASH, k, p, 0, 0, 0);
-        Fx.puff(Look.FLASH, k * 0.7f, p, 0, 0.05, 0);
+    /** Flames rolling out of SBW's flash, and the light on the smoke round them. */
+    private static void fire(Vec3 p, float k, int n, double speed) {
+        Fx.puff(Look.BLASTGLOW, k, p.x, p.y + 0.8 * k, p.z, 0, 0.02, 0);
         for (int i = 0; i < Math.ceil(n * k); i++) {
             Fx.puff(Look.FIREBALL, k, p.x + Fx.gauss(0.6 * k), p.y + 0.4 + Fx.gauss(0.4 * k), p.z + Fx.gauss(0.6 * k),
                     Fx.gauss(speed * k), Math.abs(Fx.gauss(speed * k)) + 0.03, Fx.gauss(speed * k));
+        }
+    }
+
+    /** Burning fragments, evenly round the burst; ``up``: only into the upper half, off the ground. */
+    private static void streamers(Vec3 p, float k, int n, double speed, Look smoke, boolean up) {
+        int count = Math.max(4, Math.min(22, Math.round(n * k)));
+        double turn = Fx.RANDOM.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < count; i++) {
+            double a = turn + i * 2.39996, h = up ? Fx.between(0.25, 0.95) : 1 - 2 * (i + 0.5) / count;
+            double r = Math.sqrt(1 - h * h), s = speed * Fx.between(0.6, 1.15) * (0.6 + 0.4 * k);
+            Fx.streamer(smoke, 0.65f + 0.35f * k, p.add(0, 0.3, 0), Math.cos(a) * r * s, h * s, Math.sin(a) * r * s);
         }
     }
 
@@ -96,7 +112,7 @@ public final class BurstFx {
     private static void smoke(Vec3 p, float k, int n) {
         for (int i = 0; i < Math.ceil(n * k); i++) {
             double a = Fx.RANDOM.nextDouble() * Math.PI * 2, r = Math.sqrt(Fx.RANDOM.nextDouble()) * 1.3 * k;
-            double up = Fx.between(0.05, 0.42) * k * (1 - 0.4 * r / (1.3 * k));
+            double up = Fx.between(0.05, 0.62) * k * (1 - 0.45 * r / (1.3 * k));
             Fx.puff(Look.SMOKE, k, p.x + Math.cos(a) * r, p.y + 0.5, p.z + Math.sin(a) * r,
                     Math.cos(a) * 0.05 * k, up, Math.sin(a) * 0.05 * k);
         }
@@ -144,18 +160,11 @@ public final class BurstFx {
         }
     }
 
-    /** Heard at the speed of sound (1.5 m blocks): the flash comes first. */
-    private static void sound(Burst burst, Vec3 p, float k) {
+    /** Heard at the speed of sound (1.5 m blocks): the column comes first. */
+    private static void sound(Vec3 p, float k) {
         Minecraft mc = Minecraft.getInstance();
         double d = mc.gameRenderer.getMainCamera().getPosition().distanceTo(p);
-        boolean big = k > 1.05f;
-        SoundEvent event = switch (burst) {
-            case AIR -> ModSounds.EXPLOSION_AIR.get();
-            case WATER, UNDERWATER -> d < 90 ? ModSounds.EXPLOSION_WATER.get() : ModSounds.EXPLOSION_FAR.get();
-            default -> d < 70 ? (big ? ModSounds.HUGE_EXPLOSION_CLOSE : ModSounds.EXPLOSION_CLOSE).get()
-                    : d < 220 ? (big ? ModSounds.HUGE_EXPLOSION_FAR : ModSounds.EXPLOSION_FAR).get()
-                    : (big ? ModSounds.HUGE_EXPLOSION_VERY_FAR : ModSounds.EXPLOSION_VERY_FAR).get();
-        };
+        SoundEvent event = d < 90 ? ModSounds.EXPLOSION_WATER.get() : ModSounds.EXPLOSION_FAR.get();
         float volume = 8f + 16f * k;                               // carries 16 blocks per unit
         if (d > volume * 16) return;
         SimpleSoundInstance sound = new SimpleSoundInstance(event, SoundSource.BLOCKS, volume, 0.9f + 0.2f * Fx.RANDOM.nextFloat(),

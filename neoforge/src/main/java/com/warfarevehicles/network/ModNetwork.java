@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
 
     /** Kept so call sites read the same as on Forge: {@code CHANNEL.sendToServer(packet)}. */
     public static final Channel CHANNEL = new Channel();
@@ -41,12 +41,37 @@ public final class ModNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar(VERSION);
         r.playToClient(BurstEffect.TYPE, BurstEffect.CODEC, BurstEffect::handle);
+        r.playToClient(KillInfo.TYPE, KillInfo.CODEC, KillInfo::handle);
         r.playToServer(ToggleDoor.TYPE, ToggleDoor.CODEC, ToggleDoor::handle);
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
         r.playToServer(MarkTarget.TYPE, MarkTarget.CODEC, MarkTarget::handle);
         r.playToServer(DockPosition.TYPE, DockPosition.CODEC, DockPosition::handle);
+    }
+
+    /** Server -> client: the weapon behind a kill, sent just before SBW's kill message (see KillWeapon). */
+    public record KillInfo(int victim, String weapon) implements CustomPacketPayload {
+        public static final Type<KillInfo> TYPE = payloadType("kill");
+        public static final StreamCodec<FriendlyByteBuf, KillInfo> CODEC = StreamCodec.of(
+                (buf, msg) -> {
+                    buf.writeVarInt(msg.victim);
+                    buf.writeUtf(msg.weapon);
+                },
+                buf -> new KillInfo(buf.readVarInt(), buf.readUtf()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(KillInfo msg, IPayloadContext ctx) {
+            com.warfarevehicles.client.hud.KillIcons.told(msg.victim, msg.weapon);
+        }
+    }
+
+    public static void sendKill(int victim, String weapon) {
+        PacketDistributor.sendToAllPlayers(new KillInfo(victim, weapon));
     }
 
     /** Server -> client: a warhead went off (see GuidedMissileEntity.Burst); the client plays the effect. */

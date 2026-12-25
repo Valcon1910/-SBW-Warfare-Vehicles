@@ -40,13 +40,13 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Crafted on the vehicle assembling table (aircraft category) from 24 steel blocks, 8 large motors, 2 heavy and 3 medium armament modules, a radar module, 3 large battery packs and 10 wheels, or taken from the creative tab as a crate.
   - Heavy to turn and slow to climb. It needs a long, straight runway: about 150 blocks before the wheels leave the ground. The landing gear, bomb bay doors, flaps and spoilers all move, the wings bend upwards in flight, and the engines trail smoke.
   - Seat 1 (pilot): flies, drops bombs and launches cruise missiles.
-    - 27 Mk 82 or 9 Mk 84 bombs from the bomb bay. Hold fire for a carpet of bombs; the doors open by themselves first.
+    - 27 Mk 82 or 9 Mk 84 bombs from the bomb bay. Tap fire for one bomb or hold it for a carpet; the doors open by themselves first, and shut again about three seconds after the last bomb.
     - 12 AGM-86B cruise missiles under the wings. They drop clear, unfold their wings and fly low to the target: one you have locked, one you have marked on the ground or at sea, or the point under the crosshair. With several targets marked, they are shared out between them.
     - Mark targets with the new Mark Target key (Z): the target nearest the crosshair, even if the nose hides it. Up to 8 at once. Press it again on the same target to take the mark off.
   - The 20 mm tail gun works by itself while nobody sits in its seat. It fires at whatever the pilot has marked and at anything that attacks the bomber: whoever hits it, shoots past it or has a missile on its way. It covers the rear of the aircraft, aims ahead of moving targets and holds fire when the tail is in the way. It only works with someone on board.
   - Seat 2 (tail gunner): whoever sits here takes the gun over, and it stops firing at marks and attackers by itself until they leave. Hold the seek key on a target until it locks, and the gun follows it and aims ahead of it. It loads anti-aircraft or high-explosive rounds.
   - Seat 3: a passenger seat beside the pilot.
-  - The whole crew sees marked targets in red boxes and attackers in amber ones. The pilot also sees what the tail gun is doing, or that it is manned.
+  - The whole crew sees a red X with the distance on every marked target, wherever they look and however the bomber turns; when a target is off the screen, an arrow at the edge points to it. Attackers get amber boxes. The pilot also sees what the tail gun is doing, or that it is manned.
   - New ammunition: the AGM-86B cruise missile, crafted from a seeker, high-energy explosives, a missile engine, copper plates and steel ingots. Bombs and the tail gun use SuperB Warfare's own ammunition.
 - Added the Virginia-class attack submarine, a 77-block boat for four crew.
   - Crafted on the vehicle assembling table (water category) from 96 steel blocks, a large propeller, a radar module, 6 heavy armament modules, 8 large battery packs and 2 large motors, or taken from the creative tab as a crate.
@@ -102,8 +102,13 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The RAH-66 fires its own Hellfires and Stingers.
 - Torpedoes steer clear of the sea bottom instead of running into it.
 - Fixed missiles and torpedoes going off too early above or beside a ship, sometimes dozens of blocks away.
-- New smoke trails, launch clouds and motor flames. Explosions differ on the ground, on a hull, in the air, on the water and under water, and distant ones are heard late.
+- Explosions use SuperB Warfare's own explosion, with thrown debris, burning fragments and a tall smoke column added on top. Under water they throw up a column of spray instead.
+- New trails for every missile and rocket: a glowing nozzle, flame, hot smoke that cools and drifts, and thin vapour once the motor has burnt out. The trails no longer have gaps.
 - Blast damage to ships is measured from the hull instead of from the middle of the ship.
+
+### Damage smoke and kill feed
+- Smoke and fire from a damaged vehicle come out of its body, at several places, instead of from one point in the middle. More of them open up as it gets worse.
+- The kill feed shows the weapon that scored the kill, for every weapon of every vehicle in the mod. Ramming shows the vehicle itself.
 
 ### Virginia (realism)
 - New model after the real Block I boat, with fewer polygons than before.
