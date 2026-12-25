@@ -173,7 +173,7 @@ public final class B52TargetOverlay {
     private static void pilot(GuiGraphics g, Minecraft mc, B52Entity plane, int[] marks, int[] threats, int w, int h) {
         int x = w / 2 + 104, y = h / 2 - 50;                                            // clear of SBW's flight display
         g.drawString(mc.font, Component.translatable(plane.marking() ? "hud.warfare_vehicles.b52.marks" : "hud.warfare_vehicles.b52.marks_off",
-                ModKeys.MARK_TARGET.getTranslatedKeyMessage(), marks.length), x, y, plane.marking() ? MARK : GREY, true);
+                ModKeys.PILOT_SYSTEM.getTranslatedKeyMessage(), marks.length), x, y, plane.marking() ? MARK : GREY, true);
         g.drawString(mc.font, Component.translatable("hud.warfare_vehicles.b52.threats", threats.length), x, y + 10,
                 threats.length > 0 ? THREAT : GREY, true);
         AircraftTurret t = plane.tailGun();

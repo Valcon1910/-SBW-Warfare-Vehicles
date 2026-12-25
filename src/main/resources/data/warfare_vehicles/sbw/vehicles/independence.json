@@ -510,7 +510,7 @@
   ],
   "Seats": [
     {
-      "__comment": "Helm - steers the ship, fires the SeaRAM (needs a locked target in the air) and the SRBOC decoys",
+      "__comment": "Helm - steers the ship, fires the 57 mm Mk 110, the SeaRAM (needs a locked target in the air) and the SRBOC decoys",
       "Transform": "Vehicle",
       "Position": [
         1.067,
@@ -534,6 +534,7 @@
       "MinPitch": -60,
       "MaxPitch": 80,
       "Weapons": [
+        "Mk110",
         "SeaRam"
       ],
       "DismountInfo": {
@@ -542,47 +543,6 @@
           7.333,
           8.133,
           2.8
-        ]
-      }
-    },
-    {
-      "__comment": "Gunner - the 57 mm Mk 110 on the forecastle",
-      "Transform": "Vehicle",
-      "Position": [
-        0.0,
-        4.867,
-        27.333
-      ],
-      "CameraPos": {
-        "Transform": "Vehicle",
-        "UseFixedCameraPos": true,
-        "Position": [
-          0.0,
-          11.933,
-          25.333
-        ]
-      },
-      "HidePassenger": true,
-      "BanHand": true,
-      "IsEnclosed": true,
-      "MinYaw": -180,
-      "MaxYaw": 180,
-      "MinPitch": -30,
-      "MaxPitch": 77,
-      "Sensitivity": [
-        0.5,
-        0.7,
-        0.9
-      ],
-      "Weapons": [
-        "Mk110"
-      ],
-      "DismountInfo": {
-        "Transform": "Vehicle",
-        "Position": [
-          0.0,
-          7.733,
-          22.8
         ]
       }
     },

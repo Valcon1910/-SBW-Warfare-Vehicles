@@ -2,7 +2,7 @@ package com.warfarevehicles.network;
 
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.WarfareVehicles;
-import com.warfarevehicles.entity.B52Entity;
+import com.warfarevehicles.entity.PilotSystem;
 import com.warfarevehicles.entity.CrosshairAimed;
 import com.warfarevehicles.entity.FlightDeckShip;
 import net.minecraft.network.FriendlyByteBuf;
@@ -57,10 +57,10 @@ public final class ModNetwork {
                 .decoder(BurstEffect::decode)
                 .consumerMainThread(BurstEffect::handle)
                 .add();
-        CHANNEL.messageBuilder(ToggleMarking.class, 6)
-                .encoder(ToggleMarking::encode)
-                .decoder(ToggleMarking::decode)
-                .consumerMainThread(ToggleMarking::handle)
+        CHANNEL.messageBuilder(TogglePilotSystem.class, 6)
+                .encoder(TogglePilotSystem::encode)
+                .decoder(TogglePilotSystem::decode)
+                .consumerMainThread(TogglePilotSystem::handle)
                 .add();
         CHANNEL.messageBuilder(KillInfo.class, 7)
                 .encoder(KillInfo::encode)
@@ -173,18 +173,18 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: the B-52's pilot switches target marking on or off. */
-    public record ToggleMarking() {
-        static void encode(ToggleMarking msg, FriendlyByteBuf buf) {
+    /** Client -> server: the pilot pressed the system key (PilotSystem). */
+    public record TogglePilotSystem() {
+        static void encode(TogglePilotSystem msg, FriendlyByteBuf buf) {
         }
 
-        static ToggleMarking decode(FriendlyByteBuf buf) {
-            return new ToggleMarking();
+        static TogglePilotSystem decode(FriendlyByteBuf buf) {
+            return new TogglePilotSystem();
         }
 
-        static void handle(ToggleMarking msg, Supplier<NetworkEvent.Context> ctx) {
+        static void handle(TogglePilotSystem msg, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null && player.getVehicle() instanceof B52Entity plane && plane.getSeatIndex(player) == B52Entity.SEAT_PILOT) plane.toggleMarking(player);
+            if (player != null && player.getVehicle() instanceof PilotSystem system && player.getVehicle().getFirstPassenger() == player) system.togglePilotSystem(player);
             ctx.get().setPacketHandled(true);
         }
     }

@@ -31,11 +31,18 @@ public record CrateSize(int width, int length, int height) {
     /** 48.5 m long, 56.4 m span, 12.4 m to the fin tip. */
     public static final CrateSize B52 = new CrateSize(57, 49, 13);
 
+    /** Rotor blades folded into an X as it stands: 10.9 m across; 15.9 m from blade tip to tail rotor, 5.4 m to the fin tip. */
+    public static final CrateSize AH64 = new CrateSize(11, 16, 6);
+    /** 8.9 m across the parked blades, 14.4 m from gun to tail rotor, 5.7 m to the tip of the tail rotor. */
+    public static final CrateSize BELL360 = new CrateSize(9, 15, 6);
+
     @Nullable
     public static CrateSize forType(String entityType) {
         return switch (entityType) {
             case "warfare_vehicles:jetski" -> JETSKI;
             case "warfare_vehicles:rah_66" -> RAH66;
+            case "warfare_vehicles:ah_64e" -> AH64;
+            case "warfare_vehicles:bell_360" -> BELL360;
             case "warfare_vehicles:zumwalt" -> ZUMWALT;
             case "warfare_vehicles:yamato" -> YAMATO;
             case "warfare_vehicles:virginia" -> VIRGINIA;

@@ -15,7 +15,10 @@ final class MissileOrientation {
 
     static void faceMotion(Entity missile) {
         Vec3 moved = new Vec3(missile.getX() - missile.xo, missile.getY() - missile.yo, missile.getZ() - missile.zo);
-        if (moved.lengthSqr() < 1e-8) moved = missile.getDeltaMovement();
+        // Fresh out of the tube the server's position can pull it back for a tick: it never flies tail first.
+        // (Only then: the velocity sent to clients is clipped, so it is off for fast rockets.)
+        Vec3 v = missile.getDeltaMovement();
+        if (moved.lengthSqr() < 1e-8 || moved.dot(v) < 0.5 * moved.length() * v.length()) moved = v;
         if (moved.lengthSqr() < 1e-8) return;
         Vec3 dir = moved.normalize();
         float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));

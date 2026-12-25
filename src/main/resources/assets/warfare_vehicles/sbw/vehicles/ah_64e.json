@@ -1,0 +1,9 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/ah_64e.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/ah_64e.png",
+      "EmissiveTexture": "warfare_vehicles:textures/bedrock/vehicle/ah_64e_e.png"
+    }
+  ]
+}

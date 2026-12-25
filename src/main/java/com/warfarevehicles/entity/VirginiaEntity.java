@@ -24,7 +24,7 @@ import java.util.UUID;
  * USS Virginia (SSN-774), model and data from tools/virginia. WarshipEntity gives it the ship
  * handling and the solid hull; this class makes it a submarine:
  * <ul>
- *   <li>the helm fires the torpedoes and the weapons officer the Tomahawks; locked, they home on
+ *   <li>the helm fires both the torpedoes and the Tomahawks; locked, they home on
  *       the target, otherwise they run to the point under the crosshair;</li>
  *   <li>the helm orders a depth: Shift dives, Space comes up. The ordered depth moves while the
  *       key is held and the boat follows it (buoyancy holds it at the ordered depth instead of
@@ -244,17 +244,18 @@ public class VirginiaEntity extends WarshipEntity {
 
     // ── Weapons ─────────────────────────────────────────────────────────────
 
-    /** Where the helm (torpedoes) and the weapons officer (Tomahawks) aim: sent by their clients. */
-    private final Vec3[] seatAim = new Vec3[2];
+    /** Where the helm aims: sent by its client. */
+    @Nullable
+    private Vec3 helmAim;
 
     @Override
     public boolean wantsAim(int seat) {
-        return seat == 0 || seat == 1;
+        return seat == 0;
     }
 
     @Override
     public void setSeatAim(int seat, Vec3 aim) {
-        if (wantsAim(seat)) seatAim[seat] = aim;
+        if (wantsAim(seat)) helmAim = aim;
     }
 
     @Override
@@ -288,8 +289,7 @@ public class VirginiaEntity extends WarshipEntity {
     @Nullable
     private Vec3 aimIfNone(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
         if (living == null || uuid != null) return targetPos;
-        int seat = this.getSeatIndex(living);
-        return wantsAim(seat) && seatAim[seat] != null ? seatAim[seat] : targetPos;
+        return wantsAim(this.getSeatIndex(living)) && helmAim != null ? helmAim : targetPos;
     }
 
     // ── Crew ────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ package com.warfarevehicles.network;
 
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.warfarevehicles.WarfareVehicles;
-import com.warfarevehicles.entity.B52Entity;
+import com.warfarevehicles.entity.PilotSystem;
 import com.warfarevehicles.entity.CrosshairAimed;
 import com.warfarevehicles.entity.FlightDeckShip;
 import net.minecraft.network.FriendlyByteBuf;
@@ -46,7 +46,7 @@ public final class ModNetwork {
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
-        r.playToServer(ToggleMarking.TYPE, ToggleMarking.CODEC, ToggleMarking::handle);
+        r.playToServer(TogglePilotSystem.TYPE, TogglePilotSystem.CODEC, TogglePilotSystem::handle);
         r.playToServer(DockPosition.TYPE, DockPosition.CODEC, DockPosition::handle);
     }
 
@@ -159,19 +159,19 @@ public final class ModNetwork {
         }
     }
 
-    /** Client -> server: the B-52's pilot switches target marking on or off. */
-    public record ToggleMarking() implements CustomPacketPayload {
-        public static final Type<ToggleMarking> TYPE = payloadType("toggle_marking");
-        public static final StreamCodec<FriendlyByteBuf, ToggleMarking> CODEC =
-                StreamCodec.unit(new ToggleMarking());
+    /** Client -> server: the pilot pressed the system key (PilotSystem). */
+    public record TogglePilotSystem() implements CustomPacketPayload {
+        public static final Type<TogglePilotSystem> TYPE = payloadType("toggle_pilot_system");
+        public static final StreamCodec<FriendlyByteBuf, TogglePilotSystem> CODEC =
+                StreamCodec.unit(new TogglePilotSystem());
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
             return TYPE;
         }
 
-        static void handle(ToggleMarking msg, IPayloadContext ctx) {
-            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof B52Entity plane && plane.getSeatIndex(player) == B52Entity.SEAT_PILOT) plane.toggleMarking(player);
+        static void handle(TogglePilotSystem msg, IPayloadContext ctx) {
+            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof PilotSystem system && player.getVehicle().getFirstPassenger() == player) system.togglePilotSystem(player);
         }
     }
 

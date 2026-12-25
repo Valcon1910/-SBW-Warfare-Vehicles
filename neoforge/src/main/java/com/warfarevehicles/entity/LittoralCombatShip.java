@@ -249,7 +249,9 @@ public abstract class LittoralCombatShip extends FlightDeckShip {
     /** SBW's seeker looks along this for the helm: the crosshair, not the launcher still turning to it. */
     @Override
     public Vec3 getShootVec(@Nullable Entity entity, float pt) {
-        if (entity != null && this.getSeatIndex(entity) == SEAT_DRIVER) {
+        int seat = entity == null ? -1 : this.getSeatIndex(entity);
+        int[] laid = seat < 0 ? null : firingBarrel(this.getGunName(seat));
+        if (seat == SEAT_DRIVER && (laid == null || isMissile(laid[0]))) {
             Vector3f v = this.entityData.get(AIM[SEAT_DRIVER]);
             Vec3 d = this.position().add(v.x, v.y, v.z).subtract(entity.getEyePosition(pt));
             if (v.lengthSquared() > 1e-6f && d.lengthSqr() > 1e-6) return d.normalize();

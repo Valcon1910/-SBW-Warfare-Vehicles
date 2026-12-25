@@ -28,6 +28,8 @@ public class ModCreativeTabs {
                     .displayItems((params, output) -> {
                         output.accept(ContainerBlockItem.createInstance(ModEntities.JETSKI.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.RAH66.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.AH64.get()));
+                        output.accept(ContainerBlockItem.createInstance(ModEntities.BELL360.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.ZUMWALT.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.YAMATO.get()));
                         output.accept(ContainerBlockItem.createInstance(ModEntities.VIRGINIA.get()));

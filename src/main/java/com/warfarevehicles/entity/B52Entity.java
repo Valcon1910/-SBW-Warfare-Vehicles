@@ -6,7 +6,6 @@ import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleVecUtils;
 import com.atsuishio.superbwarfare.tools.OBB;
-import com.atsuishio.superbwarfare.tools.SeekTool;
 import com.warfarevehicles.init.ModEntities;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -18,14 +17,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ambient.AmbientCreature;
-import net.minecraft.world.entity.animal.AbstractGolem;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.WaterAnimal;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
@@ -59,7 +50,7 @@ import java.util.UUID;
  * The server works out where the turret must point and syncs that point in the aircraft's own
  * frame; both sides then turn the turret toward it.
  */
-public class B52Entity extends VehicleEntity implements CrosshairAimed {
+public class B52Entity extends VehicleEntity implements CrosshairAimed, PilotSystem {
 
     public static final int SEAT_PILOT = 0, SEAT_TAIL = 1;
     public static final String WEAPON_BOMB = "Bomb", WEAPON_ALCM = "Alcm", WEAPON_TAIL = "TailGun";
@@ -161,8 +152,8 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
 
     // ── Targets: marks and threats ──────────────────────────────────────────
 
-    /** Reach of the marking and the smallest target it sees, as the lock-on of the aircraft's weapons (b_52h.json). */
-    private static final double MARK_RANGE = 512, MARK_SIZE = 0.9;
+    /** Reach of the marking, as the lock-on of the aircraft's weapons (b_52h.json). */
+    private static final double MARK_RANGE = 512;
     private static final int MARK_INTERVAL = 10;
     /** A target out of sight keeps its mark this long (ticks). */
     private static final int MARK_KEPT = 40;
@@ -199,7 +190,8 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     }
 
     /** The mark key: for the crew, the unmanned tail gun and the cruise missiles. */
-    public void toggleMarking(Player pilot) {
+    @Override
+    public void togglePilotSystem(Player pilot) {
         this.entityData.set(MARKING, !marking());
         if (marking()) markAll();
         else marks.clear();
@@ -214,28 +206,13 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     private void markAll() {
         Entity crew = this.getFirstPassenger();
         if (crew == null) return;
-        for (Entity e : new SeekTool.Builder(crew, true).withinRange(MARK_RANGE).baseFilter().sizeBiggerThan(MARK_SIZE).noVehicle()
-                .custom((me, e) -> validTarget(e) && !bystander(e)).smokeFilter().noClip().build()) {
+        for (Entity e : CrewTargets.search(this, crew, MARK_RANGE)) {
             if (marks.put(e.getId(), this.tickCount) == null) targetsChanged = true;
         }
     }
 
-    /** Animals, villagers and their golems are left alone unless they are after the crew. */
-    private boolean bystander(Entity e) {
-        if (!(e instanceof Animal || e instanceof WaterAnimal || e instanceof AmbientCreature || e instanceof AbstractVillager
-                || e instanceof AbstractGolem || e instanceof ArmorStand) || e instanceof Enemy) return false;
-        return !(e instanceof Mob mob) || mob.getTarget() == null || mob.getTarget().getRootVehicle() != this;
-    }
-
-    /** Something that can be shot at: alive, not this aircraft or its crew, and not on their side. */
     private boolean validTarget(@Nullable Entity e) {
-        if (e == null || e == this || !e.isAlive() || e.isSpectator() || e.getRootVehicle() == this) return false;
-        if (e instanceof VehicleEntity v ? v.isWreck() : !(e instanceof LivingEntity)) return false;
-        if (this.getPassengers().isEmpty()) return true;
-        Entity crew = this.getPassengers().get(0);
-        if (SeekTool.IS_FRIENDLY.test(crew, e)) return false;
-        for (Entity rider : e.getPassengers()) if (SeekTool.IS_FRIENDLY.test(crew, rider)) return false;
-        return true;
+        return CrewTargets.valid(this, e);
     }
 
     private void addThreat(@Nullable Entity attacker) {
@@ -543,16 +520,12 @@ public class B52Entity extends VehicleEntity implements CrosshairAimed {
     private UUID missileTarget(@Nullable String weapon, @Nullable UUID locked) {
         if (locked != null || !WEAPON_ALCM.equals(weapon) || marks.isEmpty()) return locked;
         sentAt.keySet().retainAll(marks.keySet());
-        Entity best = marks.keySet().stream().map(this.level()::getEntity).filter(e -> validTarget(e) && onSurface(e))
+        Entity best = marks.keySet().stream().map(this.level()::getEntity).filter(e -> validTarget(e) && CrewTargets.onSurface(e))
                 .min(Comparator.<Entity>comparingInt(e -> sentAt.getOrDefault(e.getId(), -1))
                         .thenComparing(e -> !(e instanceof VehicleEntity)).thenComparingDouble(this::distanceToSqr)).orElse(null);
         if (best == null) return null;
         sentAt.put(best.getId(), this.tickCount);
         return best.getUUID();
-    }
-
-    private static boolean onSurface(Entity e) {
-        return e.onGround() || e.isInWater() || e instanceof WarshipEntity;
     }
 
     /** With no target at all they fly to what the pilot's crosshair is on. */

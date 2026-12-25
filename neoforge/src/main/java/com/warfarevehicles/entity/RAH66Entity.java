@@ -269,7 +269,7 @@ public class RAH66Entity extends VehicleEntity implements Stealthy {
         // over a Zumwalt's pad the gear comes down and stays down for as long as it is there
         // (it has to get a block clear of the zone before it retracts, so it can't flicker)
         padGear = FlightDeckShip.overPad(this, padGear ? 1.0 : 0.0);
-        if (heightAboveGround < GEAR_DOWN_HEIGHT || padGear) gearUp = false;
+        if (heightAboveGround < GEAR_DOWN_HEIGHT || padGear || this.onGround()) gearUp = false;
         else if (heightAboveGround > GEAR_UP_HEIGHT) gearUp = true;
     }
 

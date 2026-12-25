@@ -20,12 +20,12 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The anti-aircraft seats lock on like SBW's CIWS: hold the seek key on a target until it locks, and the guns lead it. They use SBW's CIWS crosshair, zoom sight and a HUD with bearing, elevation and range.
   - Guns only fire from mounts that can bear on the target and won't hit the ship; if none can, nothing fires. Barrels recoil and smoke, and the kill feed shows which gun scored the kill.
   - Lighter on performance: lighter funnel and gun smoke, no smoke spawned far from the camera, and the guns-bear check runs once per tick.
-- Added the USS Independence (LCS-2) littoral combat ship, an 86-block trimaran for eight crew, and the fastest ship of the fleet.
+- Added the USS Independence (LCS-2) littoral combat ship, an 86-block trimaran for seven crew, and the fastest ship of the fleet.
   - Crafted on the vehicle assembling table (water category) from 40 steel blocks, 4 large propellers, a radar module, 3 heavy armament modules, 4 large battery packs and 2 large motors, or taken from the creative tab as a crate.
-  - Seat 1 (helm): steers and fires the SeaRAM launcher on the hangar roof, which holds 11 RIM-116 missiles. Hold the seek key on an aircraft or missile until it locks, then fire. It also turns to incoming missiles by itself and shoots them down.
-  - Seat 2: the 57 mm Mk 110 gun on the bow. Seats 3 to 6: four .50 calibre machine guns, two on each side.
+  - Seat 1 (helm): steers and fires both main weapons: the 57 mm Mk 110 gun on the bow and the SeaRAM launcher on the hangar roof, which holds 11 RIM-116 missiles. For the SeaRAM, hold the seek key on an aircraft or missile until it locks, then fire. It also turns to incoming missiles by itself and shoots them down.
+  - Seats 2 to 5: four .50 calibre machine guns, two on each side.
   - The flare key launches decoys from both sides of the ship.
-  - Flight deck: helicopters land, dock and ride along as on the Zumwalt. Seat 7 launches them from crates in the ship's storage, and seat 8 puts you in the aircraft on the pad. The Stern / Hangar Door key opens the hangar.
+  - Flight deck: helicopters land, dock and ride along as on the Zumwalt. Seat 6 launches them from crates in the ship's storage, and seat 7 puts you in the aircraft on the pad. The Stern / Hangar Door key opens the hangar.
   - Mission bay: the Side Ramp key (B) lowers a ramp to the water, so swimmers can climb aboard. It only comes down when the ship is almost stopped, and folds up by itself when she gets under way.
   - Waterjets instead of propellers: they churn up a long white wake.
   - New ammunition: the RIM-116 RAM.
@@ -55,8 +55,21 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The crew never run out of air and see clearly under water (Conduit Power) while submerged. Every seat's camera orbits above the boat and follows it under the surface when it is submerged.
   - The masts are raised at periscope depth and above, and slide down into the sail when the boat goes deeper.
   - Seat 1 (helm): steers, dives and fires 4 Mk 48 torpedoes from the bow tubes. Locked on a ship or boat (hold the seek key), a torpedo homes on it, runs below the surface and goes off under its hull; unlocked, or locked on anything that isn't afloat, it runs to the point under the crosshair.
-  - Seat 2: 12 Tomahawks from the vertical launch tubes, fired even while submerged: the hatch opens, the missile rises through the water in a trail of bubbles and its motor lights as it breaks the surface.
+  - Also from seat 1: 12 Tomahawks from the vertical launch tubes, fired even while submerged: the hatch opens, the missile rises through the water in a trail of bubbles and its motor lights as it breaks the surface.
   - New ammunition: the Mk 48 ADCAP torpedo, crafted from a seeker, high-energy explosives, TNT, a missile engine and steel ingots.
+- Added the Boeing AH-64E Apache, an armoured two-seat attack helicopter.
+  - Crafted on the vehicle assembling table (aircraft category) from 6 steel blocks, a large propeller, a propeller, 2 heavy armament modules, 3 wheels, 2 large motors and a radar module, or taken from the creative tab as a crate.
+  - Seat 1 (pilot, the raised rear seat): flies and fires 38 Hydra 70 rockets and 8 AGM-114 Hellfires.
+  - Seat 2 (gunner, in front): the 30 mm M230 chain gun under the nose, with a zoom sight and thermal view.
+  - Longbow radar: press Z and the dome on the mast starts turning. It shows up to 16 targets on the ground or at sea within 384 blocks to both crew, and Hellfires fired without a lock go to the ones ahead, a different target for each missile.
+- Added the Bell 360 Invictus, a fast and lightly armoured scout helicopter for two.
+  - Crafted like the Apache, with 4 steel blocks and 1 heavy armament module.
+  - Seat 1 (pilot): flies and fires 8 Hellfires from the internal bays. The bay doors open when you pull the trigger, the missile leaves, and they shut again by themselves.
+  - Seat 2 (gunner): the 20 mm XM915 rotary cannon, with a zoom sight and thermal view.
+  - Clean shape: with the bays shut and the landing gear up, missile locks and radars only pick it up at 60% of the usual distance. The screen shows whether it is stowed.
+  - Boost: press Z and the extra power unit adds about 20% speed for 15 s, then recharges for 45 s.
+  - The landing gear folds away by itself after take-off and comes down for landing, also over a ship's deck.
+- Both helicopters carry flares and a radar scope, rest on their wheels, open their canopy doors when parked, and dock on the Zumwalt and the Independence.
 
 ### Automatic cloak (RAH-66 and Zumwalt)
 - Replaces Stealth Mode. While it has a crew, the vehicle cloaks by itself: 29 s after it was last hit and, for the RAH-66, once it hasn't fired for 10 s. It fades out block by block and becomes invisible, crew included.
@@ -93,6 +106,7 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - Both seats sit slightly further back so the displays are in view.
 
 ### Missiles, torpedoes and explosions
+- Every missile, rocket and torpedo now flies nose first. The models were turned round and flew tail first.
 - All missiles, rockets, shells and torpedoes have new models at true scale, with their real boosters, folding fins, wings and markings.
 - They fly like the real ones:
   - Tomahawks climb out on a booster, spread their wings, cruise low over the sea or ground and dive onto the target.
@@ -140,6 +154,8 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - Missiles, rockets, shells and torpedoes: twice as sharp, with access plates, screws, hoist bands and readable type numbers.
 
 ### Fixes
+- The RAH-66's landing gear also comes down anywhere on a ship's deck, not only on the landing circle.
+- The radar scope hides with the rest of the screen when you press F1.
 - The Yamato's guns now fire with a flash, flame and a bank of smoke sized to the gun. Before, the smoke was too small to see from the crew's camera.
 - The spray along a diving Virginia now shows from the crew's own camera, not only close up.
 - Clicks, crosshairs and arrows no longer stop at the empty space around a ship.

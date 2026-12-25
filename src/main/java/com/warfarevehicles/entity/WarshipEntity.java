@@ -139,6 +139,11 @@ public abstract class WarshipEntity extends VehicleEntity implements CrosshairAi
         return false;
     }
 
+    /** The player in mount ``i``'s seat is laying it (one with several weapons lays only the one selected). */
+    protected boolean manned(int i) {
+        return true;
+    }
+
     /** Laying error (yaw, elevation degrees) of mount ``i`` right now, or null for none. Must be
      * the same on server and clients (derive it from synced state such as the game time). */
     @Nullable
@@ -458,7 +463,8 @@ public abstract class WarshipEntity extends VehicleEntity implements CrosshairAi
             float yaw = mountYaw[i], elev = mountElev[i];
             float wantYaw, wantElev;
             Vec3 auto = autoAim(i);
-            if (gunner == null && auto == null) {          // unmanned: back to the rest position
+            boolean manned = gunner != null && manned(i);
+            if (!manned && auto == null) {                 // unmanned: back to the rest position
                 wantYaw = m.restYaw();
                 wantElev = 0f;
             } else {
@@ -490,7 +496,7 @@ public abstract class WarshipEntity extends VehicleEntity implements CrosshairAi
             mountYaw[i] = Mth.wrapDegrees(yaw + dyaw);
             mountElev[i] = elev + Mth.clamp(clampedElev - elev, -m.pitchSpeed(), m.pitchSpeed());
             // laid as close as its stops allow (a target below the guns' depression is still engaged)
-            mountBears[i] = (gunner != null || auto != null)
+            mountBears[i] = (manned || auto != null)
                     && Math.abs(Mth.wrapDegrees(clampedRel - Mth.wrapDegrees(mountYaw[i] - m.restYaw()))) < BEARING_TOLERANCE
                     && Math.abs(clampedElev - mountElev[i]) < BEARING_TOLERANCE;
         }

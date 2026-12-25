@@ -60,6 +60,8 @@ public class WarfareVehicles {
     private void registerContainers(RegisterContainersEvent event) {
         event.add(ModEntities.JETSKI);
         event.add(ModEntities.RAH66);
+        event.add(ModEntities.AH64);
+        event.add(ModEntities.BELL360);
         event.add(ModEntities.ZUMWALT);
         event.add(ModEntities.YAMATO);
         event.add(ModEntities.VIRGINIA);
@@ -80,6 +82,7 @@ public class WarfareVehicles {
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "zumwalt_aim"), com.warfarevehicles.client.hud.ZumwaltAimOverlay.AIM);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "yamato_aa"), com.warfarevehicles.client.hud.YamatoAaOverlay.AA);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "b52_targets"), com.warfarevehicles.client.hud.B52TargetOverlay.TARGETS);
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "attack_helicopter"), com.warfarevehicles.client.hud.AttackHelicopterOverlay.OVERLAY);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_depth"), com.warfarevehicles.client.hud.VirginiaDepthOverlay.DEPTH);
             event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MODID, "virginia_sonar"), com.warfarevehicles.client.hud.VirginiaSonarOverlay.SONAR);
         }
@@ -93,6 +96,8 @@ public class WarfareVehicles {
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ModEntities.JETSKI.get(), JetskiRenderer::new);
             event.registerEntityRenderer(ModEntities.RAH66.get(), RAH66Renderer::new);
+            event.registerEntityRenderer(ModEntities.AH64.get(), com.warfarevehicles.client.renderer.AttackHelicopterRenderer::new);
+            event.registerEntityRenderer(ModEntities.BELL360.get(), com.warfarevehicles.client.renderer.AttackHelicopterRenderer::new);
             event.registerEntityRenderer(ModEntities.ZUMWALT.get(), ZumwaltRenderer::new);
             event.registerEntityRenderer(ModEntities.YAMATO.get(), com.warfarevehicles.client.renderer.YamatoRenderer::new);
             event.registerEntityRenderer(ModEntities.VIRGINIA.get(), com.warfarevehicles.client.renderer.VirginiaRenderer::new);

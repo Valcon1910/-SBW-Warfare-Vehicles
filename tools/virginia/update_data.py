@@ -71,9 +71,9 @@ def seats():
     inside = b.AXIS_H                       # the crew sit on the hull axis, out of sight
     on_deck = v(38.0, deck + 0.2, 0.0)
     return [
-        seat("Helm - steers, dives (Shift) and surfaces (Space); fires the Mk 48 torpedoes", v(26.0, inside), on_deck,
-             ["Torpedo"]),
-        seat("Weapons officer - fires the Tomahawks from the 12 VLS tubes", v(28.0, inside), on_deck, ["Tomahawk"]),
+        seat("Helm - steers, dives (Shift) and surfaces (Space); fires the Mk 48 torpedoes and the Tomahawks",
+             v(26.0, inside), on_deck, ["Torpedo", "Tomahawk"]),
+        seat("Crew", v(28.0, inside), on_deck),
         seat("Crew", v(45.0, inside), on_deck),
         seat("Crew", v(60.0, inside), on_deck),
     ]

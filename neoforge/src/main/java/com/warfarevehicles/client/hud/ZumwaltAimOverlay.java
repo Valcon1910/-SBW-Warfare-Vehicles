@@ -20,7 +20,7 @@ import net.minecraft.client.gui.LayeredDraw;
 import java.util.Set;
 
 /**
- * Weapon sight for the Zumwalt's and the Independence's helm and the Virginia's helm and weapons officer, in SBW's seek-missile style: the dashed seeker circle
+ * Weapon sight for the helm of the Zumwalt, the Independence and the Virginia, in SBW's seek-missile style: the dashed seeker circle
  * with corner brackets fixed in the middle of the screen, the range to the aim point and the
  * seeker state under it, and SBW's lock frame on a locked target. (SBW's own third-person marker
  * follows the launch direction, which for a vertical launcher is straight up.)

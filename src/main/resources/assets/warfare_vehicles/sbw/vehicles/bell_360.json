@@ -1,0 +1,9 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/bell_360.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/bell_360.png",
+      "EmissiveTexture": "warfare_vehicles:textures/bedrock/vehicle/bell_360_e.png"
+    }
+  ]
+}

@@ -59,7 +59,7 @@ GLYPH = {"A": "010101111101101", "B": "110101110101110", "G": "011100101101011",
 
 
 class Missile:
-    """One weapon: metres in, px out; ``length`` spans z = -length/2 (tail) .. +length/2 (nose)."""
+    """One weapon: metres in, px out; ``length`` spans z = -length/2 (tail) .. +length/2 (nose) while it is built."""
 
     def __init__(self, length, scale, base):
         self.L, self.k = length, scale
@@ -278,13 +278,18 @@ class Missile:
         img[..., 3] = 255
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").save(
             os.path.join(ASSETS, 'textures', 'bedrock', 'projectile', name + '.png'))
+        meshes = {}
+        for b, mesh in self.bones.items():           # SBW flies a projectile's -Z end first: turn the finished model round
+            meshes[b] = m = mesh.to_json()
+            for k in ("positions", "normals"):
+                m[k] = [[-x or 0.0, y, -z or 0.0] for x, y, z in m[k]]
         reach = max(abs(c) for b in self.bones.values() for p in b.positions for c in p)
         order = ["root"] + sorted(b for b in self.bones if b not in ("root", "flare")) + (["flare"] if "flare" in self.bones else [])
         geo = {"format_version": "1.12.0", "minecraft:geometry": [{
             "description": {"identifier": f"geometry.{name}", "texture_width": TW, "texture_height": TH,
                             "visible_bounds_width": round(reach / 8 + 1, 1), "visible_bounds_height": round(reach / 8 + 1, 1),
                             "visible_bounds_offset": [0, 0, 0]},
-            "bones": [dict({"name": b, "pivot": [0, 0, 0], "poly_mesh": self.bones[b].to_json()},
+            "bones": [dict({"name": b, "pivot": [0, 0, 0], "poly_mesh": meshes[b]},
                            **({"parent": "root"} if b not in ("root",) else {})) for b in order]}]}
         with open(os.path.join(ASSETS, 'models', 'bedrock', 'projectile', name + '.geo.json'), 'w') as f:
             json.dump(geo, f, separators=(',', ':'))

@@ -125,10 +125,8 @@ def strike_seats():
 
 def seats():
     out = [
-        seat("Helm - steers the ship, fires the SeaRAM (needs a locked target in the air) and the SRBOC decoys",
-             v(50.0, 13.5, 1.6), BRIDGE_CAMERA, v(60.0, b.FLIGHT + 0.2, 11.0), ["SeaRam"], MinPitch=-60, MaxPitch=80),
-        seat("Gunner - the 57 mm Mk 110 on the forecastle", v(b.GUN_D, 7.0), v(b.GUN_D + 3.0, b.DECK_F + 6.5),
-             v(30.0, b.DECK_F + 0.2, 0.0), ["Mk110"], MinPitch=-30, MaxPitch=77, Sensitivity=[0.5, 0.7, 0.9]),
+        seat("Helm - steers the ship, fires the 57 mm Mk 110, the SeaRAM (needs a locked target in the air) and the SRBOC decoys",
+             v(50.0, 13.5, 1.6), BRIDGE_CAMERA, v(60.0, b.FLIGHT + 0.2, 11.0), ["Mk110", "SeaRam"], MinPitch=-60, MaxPitch=80),
     ]
     for name, d, deck, w in b.M2:
         s = 1 if w > 0 else -1

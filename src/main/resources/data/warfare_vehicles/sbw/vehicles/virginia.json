@@ -174,7 +174,7 @@
   ],
   "Seats": [
     {
-      "__comment": "Helm - steers, dives (Shift) and surfaces (Space); fires the Mk 48 torpedoes",
+      "__comment": "Helm - steers, dives (Shift) and surfaces (Space); fires the Mk 48 torpedoes and the Tomahawks",
       "Transform": "Vehicle",
       "Position": [
         0.0,
@@ -199,7 +199,8 @@
       "MinPitch": -60,
       "MaxPitch": 60,
       "Weapons": [
-        "Torpedo"
+        "Torpedo",
+        "Tomahawk"
       ],
       "DismountInfo": {
         "Transform": "Vehicle",
@@ -211,7 +212,7 @@
       }
     },
     {
-      "__comment": "Weapons officer - fires the Tomahawks from the 12 VLS tubes",
+      "__comment": "Crew",
       "Transform": "Vehicle",
       "Position": [
         0.0,
@@ -235,9 +236,6 @@
       "MaxYaw": 180,
       "MinPitch": -60,
       "MaxPitch": 60,
-      "Weapons": [
-        "Tomahawk"
-      ],
       "DismountInfo": {
         "Transform": "Vehicle",
         "Position": [

@@ -1,0 +1,16 @@
+{
+  "type": "superbwarfare:vehicle_assembling",
+  "category": "aircraft",
+  "inputs": [
+    "superbwarfare:large_propeller",
+    "superbwarfare:propeller",
+    "2 superbwarfare:heavy_armament_module",
+    "6 #forge:storage_blocks/steel",
+    "3 superbwarfare:wheel",
+    "2 superbwarfare:large_motor",
+    "warfare_vehicles:radar_module"
+  ],
+  "result": {
+    "entity": "warfare_vehicles:ah_64e"
+  }
+}

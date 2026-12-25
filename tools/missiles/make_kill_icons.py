@@ -27,7 +27,7 @@ MODELS = {                                                 # weapon -> projectil
     "bgm_109_tomahawk": "tomahawk_missile", "rgm_184_nsm": "nsm_missile", "rim_162_essm": "rim_162_missile",
     "rim_174_sm6": "rim_174_missile", "rum_139_asroc": "vl_asroc_missile", "cps": "cps_missile",
 }
-VEHICLES = ["b_52h", "rah_66", "yamato", "zumwalt", "virginia", "independence", "independence_strike", "jetski"]
+VEHICLES = ["b_52h", "rah_66", "ah_64e", "bell_360", "yamato", "zumwalt", "virginia", "independence", "independence_strike", "jetski"]
 
 
 def model(path, thick, nose):
@@ -117,6 +117,9 @@ def rotary(barrel, reach, r, body):
 def drawings():
     ship = [(128, 22), (150, 10), (222, 10), (236, 24), (236, 56), (122, 56)]
     yield "20mm_cannon", rotary(4, 22, 7, [(160, 18), (196, 18), (206, 8), (232, 8), (232, 44), (206, 50), (160, 46)])
+    yield "xm915_20mm", rotary(5, 34, 6, [(160, 20), (186, 20), (198, 12), (226, 12), (226, 50), (198, 50), (186, 44), (160, 44)])
+    yield "m230_30mm", drawing(lambda box, poly: (box(10, 28, 132, 34, 235), box(10, 25, 28, 37, 215), box(74, 26, 80, 36, 200), box(120, 24, 140, 38, 215),
+        poly([(138, 18), (206, 18), (222, 24), (240, 24), (240, 42), (222, 46), (138, 46)]), box(150, 46, 186, 58, 205), box(160, 10, 200, 18, 205), box(138, 32, 240, 34, 185)))
     yield "b52_tail_gun", rotary(5, 40, 9, [(160, 14), (190, 14), (214, 6), (240, 6), (240, 58), (214, 58), (190, 50), (160, 50)])
     yield "50_cal_gun", drawing(lambda box, poly: (box(14, 27, 60, 31, 235), box(10, 25, 20, 33, 210), box(60, 24, 130, 34, 225),
         [box(x, 24, x + 4, 34, 180) for x in range(68, 126, 12)], box(130, 20, 214, 42), box(214, 24, 240, 30, 215), box(214, 34, 240, 40, 215),
@@ -146,7 +149,7 @@ def save(name, im):
 def main():
     os.makedirs(OUT, exist_ok=True)
     for weapon, geo in MODELS.items():
-        save(weapon, model(os.path.join(ASSETS, 'models', 'bedrock', 'projectile', geo + '.geo.json'), 0.55, -1))
+        save(weapon, model(os.path.join(ASSETS, 'models', 'bedrock', 'projectile', geo + '.geo.json'), 0.55, 1))
     for v in VEHICLES:
         save(v, model(os.path.join(ASSETS, 'models', 'bedrock', 'vehicle', v + '.geo.json'), 0.6, 1))
     for name, im in drawings():

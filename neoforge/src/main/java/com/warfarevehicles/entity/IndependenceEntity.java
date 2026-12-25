@@ -27,14 +27,16 @@ import java.util.UUID;
 /**
  * USS Independence (LCS-2) with its normal fit:
  * <ul>
- *   <li>the SeaRAM on the hangar roof: fired by the helm at a locked target in the air, and on its
- *       own at missiles coming for the ship (the launcher turns to them first);</li>
- *   <li>the 57 mm Mk 110 and the four .50 calibre guns, laid on their gunners' crosshairs.</li>
+ *   <li>the helm fires the 57 mm Mk 110, laid on its crosshair, and the SeaRAM on the hangar roof
+ *       at a locked target in the air;</li>
+ *   <li>the SeaRAM also works on its own at missiles coming for the ship (the launcher turns to
+ *       them first);</li>
+ *   <li>the four .50 calibre guns have gunners of their own.</li>
  * </ul>
  */
 public class IndependenceEntity extends LittoralCombatShip {
 
-    public static final int SEAT_GUN = 1, SEAT_M2_FIRST = 2, SEAT_SPAWNER = 6, SEAT_AUTOMOUNT = 7;
+    public static final int SEAT_M2_FIRST = 1, SEAT_SPAWNER = 5, SEAT_AUTOMOUNT = 6;
 
     public static final String WEAPON_SEARAM = "SeaRam";
     public static final String WEAPON_GUN = "Mk110";
@@ -44,11 +46,11 @@ public class IndependenceEntity extends LittoralCombatShip {
     /** The launcher's 11 cells: metres to the left of its axis and above it. */
     private static final double[] CELL_LEFT = {-0.45, -0.15, 0.15, 0.45, -0.3, 0, 0.3, -0.45, -0.15, 0.15, 0.45};
     private static final double[] CELL_UP = {0.3, 0.3, 0.3, 0.3, 0, 0, 0, -0.3, -0.3, -0.3, -0.3};
-    /** The SeaRAM's place in MOUNTS. */
-    private static final int SEARAM = 0;
+    /** The two weapons' places in MOUNTS. */
+    private static final int SEARAM = 0, GUN = 1;
     public static final Mount[] MOUNTS = {
             new Mount(WEAPON_SEARAM, SEAT_DRIVER, 77.6, 20.0, 0, 0.5, 1.35, 1.35, CELL_LEFT, 9f, 7f, 180f, 180f, -10f, 80f, 0, 0, -1, "move_searam", "move_searamLauncher"),
-            new Mount(WEAPON_GUN, SEAT_GUN, 23.2, 11.5, 0, 0.6, 1.05, 4.6, ONE_BARREL, 2.9f, 2.2f, 0f, 150f, -10f, 77f, 18, 0.05, -1, "move_gunTurret", "move_gunBarrel"),
+            new Mount(WEAPON_GUN, SEAT_DRIVER, 23.2, 11.5, 0, 0.6, 1.05, 4.6, ONE_BARREL, 2.9f, 2.2f, 0f, 150f, -10f, 77f, 18, 0.05, -1, "move_gunTurret", "move_gunBarrel"),
             m2("FwdL", 0, 56.8, 11.7, 11.2, -90f),
             m2("FwdR", 1, 56.8, 11.7, -11.2, 90f),
             m2("AftL", 2, 74.8, 18.8, 7.7, -90f),
@@ -84,10 +86,10 @@ public class IndependenceEntity extends LittoralCombatShip {
         return MOUNTS;
     }
 
-    /** The helm (SeaRAM), the 57 mm and the four .50s. */
+    /** The helm (57 mm and SeaRAM) and the four .50s. */
     @Override
     protected int aimingSeats() {
-        return 6;
+        return 5;
     }
 
     @Override
@@ -107,7 +109,7 @@ public class IndependenceEntity extends LittoralCombatShip {
 
     @Override
     protected float blast(int i) {
-        return i == 1 ? 0.35f : 0.12f;
+        return i == GUN ? 0.35f : 0.12f;
     }
 
     @Override
@@ -122,12 +124,22 @@ public class IndependenceEntity extends LittoralCombatShip {
     @Override
     protected Vec3 aimPoint(int seat) {
         Vec3 aim = super.aimPoint(seat);
-        return aim != null && seat == SEAT_DRIVER ? overTheMast(aim) : aim;
+        return aim != null && selected(WEAPON_SEARAM, seat) ? overTheMast(aim) : aim;
+    }
+
+    private boolean selected(String weapon, int seat) {
+        return seat == SEAT_DRIVER && weapon.equals(this.getGunName(seat));
+    }
+
+    /** The helm lays whichever of its two mounts it has selected; the other goes back to its rest. */
+    @Override
+    protected boolean manned(int i) {
+        return MOUNTS[i].seat() != SEAT_DRIVER || selected(MOUNTS[i].weapon(), SEAT_DRIVER);
     }
 
     @Override
     public double aaShellSpeed(int seat) {
-        return seat == SEAT_GUN ? MOUNTS[1].speed() : 0;
+        return selected(WEAPON_GUN, seat) ? MOUNTS[GUN].speed() : 0;
     }
 
     /** Clear way the SeaRAM needs ahead of its cells (blocks). */

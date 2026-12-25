@@ -2,7 +2,9 @@ package com.warfarevehicles.init;
 
 import com.warfarevehicles.WarfareVehicles;
 import com.warfarevehicles.entity.IndependenceEntity;
+import com.warfarevehicles.entity.AH64Entity;
 import com.warfarevehicles.entity.B52Entity;
+import com.warfarevehicles.entity.Bell360Entity;
 import com.warfarevehicles.entity.IndependenceStrikeEntity;
 import com.warfarevehicles.entity.JetskiEntity;
 import com.warfarevehicles.entity.RAH66Entity;
@@ -87,6 +89,20 @@ public class ModEntities {
                             .sized(6.0f, 5.3f)
                             .clientTrackingRange(24)
                             .build("b_52h"));
+
+    public static final RegistryObject<EntityType<AH64Entity>> AH64 =
+            ENTITY_TYPES.register("ah_64e", () ->
+                    EntityType.Builder.<AH64Entity>of(AH64Entity::new, MobCategory.MISC)
+                            .sized(3.0f, 2.8f)
+                            .clientTrackingRange(16)
+                            .build("ah_64e"));
+
+    public static final RegistryObject<EntityType<Bell360Entity>> BELL360 =
+            ENTITY_TYPES.register("bell_360", () ->
+                    EntityType.Builder.<Bell360Entity>of(Bell360Entity::new, MobCategory.MISC)
+                            .sized(2.6f, 2.8f)
+                            .clientTrackingRange(16)
+                            .build("bell_360"));
 
     /** Proximity-fused anti-aircraft shell (Yamato's 12.7 cm and Type 3 46 cm rounds). */
     public static final RegistryObject<EntityType<AaShellEntity>> AA_SHELL =

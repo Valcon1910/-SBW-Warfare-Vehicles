@@ -2,6 +2,7 @@ package com.warfarevehicles.client.hud;
 
 import com.atsuishio.superbwarfare.data.vehicle.subdata.VehicleType;
 import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.warfarevehicles.entity.AttackHelicopterEntity;
 import com.warfarevehicles.entity.RAH66Entity;
 import com.warfarevehicles.entity.Stealthy;
 import net.minecraft.util.Mth;
@@ -15,7 +16,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/** The RAH-66's radar scope (RadarScope, in green), which malfunctions when the airframe is badly damaged. */
+/** The attack helicopters' radar scope (RadarScope, in green), which malfunctions when the airframe is badly damaged. */
 public class RadarHudOverlay {
 
     private static final float RADAR_RADIUS = 40f;
@@ -24,14 +25,15 @@ public class RadarHudOverlay {
     private static final float SWEEP_SPEED = 70f;
     private static final long BLIP_FADE_MS = 5000;
 
-    /** Vehicle types the Comanche's radar picks up. */
+    /** Vehicle types it picks up; the Apache's Longbow adds everything on the ground. */
     private static final Set<VehicleType> DETECTED = EnumSet.of(
             VehicleType.HELICOPTER, VehicleType.AIRPLANE, VehicleType.DRONE,
             VehicleType.AIRSHIP, VehicleType.BOAT);
 
     /** ``e`` is something the radar of ``self`` shows. */
-    public static boolean detects(RAH66Entity self, Entity e) {
-        return e instanceof VehicleEntity ve && e != self && DETECTED.contains(ve.getVehicleType()) && !Stealthy.hidden(e);
+    public static boolean detects(VehicleEntity self, Entity e) {
+        return e instanceof VehicleEntity ve && e != self && (DETECTED.contains(ve.getVehicleType())
+                || self instanceof AttackHelicopterEntity heli && heli.radarSeesGround()) && !Stealthy.hidden(e);
     }
 
     private static float sweepAngle = 0f;
@@ -51,22 +53,23 @@ public class RadarHudOverlay {
     public static final LayeredDraw.Layer RADAR = (graphics, deltaTracker) -> {
         int screenWidth = graphics.guiWidth();
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui) return;
 
         Entity vehicle = mc.player.getVehicle();
-        if (!(vehicle instanceof RAH66Entity rah66)) return;
+        if (!(vehicle instanceof RAH66Entity || vehicle instanceof AttackHelicopterEntity)) return;
+        VehicleEntity heli = (VehicleEntity) vehicle;
 
         long nowNanos = System.nanoTime();
         float deltaSec = Math.min((nowNanos - lastFrameNanos) / 1_000_000_000f, 0.1f);
         lastFrameNanos = nowNanos;
 
         // Fade in/out based on engine power
-        float power = rah66.getEntityData().get(VehicleEntity.POWER);
+        float power = heli.getEntityData().get(VehicleEntity.POWER);
         radarAlpha = Mth.clamp(radarAlpha + deltaSec * (power > 0f ? 3f : -2f), 0f, 1f);
         if (radarAlpha <= 0f) return;
 
         // malfunction: 0 when healthy, 1 near destruction
-        float healthFrac = rah66.getHealth() / Math.max(1f, rah66.getMaxHealth());
+        float healthFrac = heli.getHealth() / Math.max(1f, heli.getMaxHealth());
         float fault = healthFrac < FAULT_HEALTH ? 1f - healthFrac / FAULT_HEALTH : 0f;
         boolean faulty = fault > 0f;
         if (faulty) {
@@ -117,7 +120,7 @@ public class RadarHudOverlay {
         }
         var entities = CONTACTS.get(mc.level, () -> mc.level.getEntities(mc.player,
                 mc.player.getBoundingBox().inflate(RADAR_RANGE),
-                e -> detects(rah66, e)));
+                e -> detects(heli, e)));
 
         for (Entity entity : entities) {
             double dx = entity.getX() - px;
