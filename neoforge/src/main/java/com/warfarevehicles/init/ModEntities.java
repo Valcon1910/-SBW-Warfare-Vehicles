@@ -1,6 +1,7 @@
 package com.warfarevehicles.init;
 
 import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.entity.FordEntity;
 import com.warfarevehicles.entity.IndependenceEntity;
 import com.warfarevehicles.entity.AH64Entity;
 import com.warfarevehicles.entity.B52Entity;
@@ -83,6 +84,13 @@ public class ModEntities {
                             .sized(5.0f, 3.0f)
                             .clientTrackingRange(24)
                             .build("independence_strike"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<FordEntity>> FORD =
+            ENTITY_TYPES.register("gerald_r_ford", () ->
+                    EntityType.Builder.<FordEntity>of(FordEntity::new, MobCategory.MISC)
+                            .sized(6.0f, 4.0f)
+                            .clientTrackingRange(32)
+                            .build("gerald_r_ford"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<B52Entity>> B52 =
             ENTITY_TYPES.register("b_52h", () ->

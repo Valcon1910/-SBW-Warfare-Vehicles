@@ -1,0 +1,2352 @@
+{
+  "ID": "warfare_vehicles:gerald_r_ford",
+  "MaxHealth": 8000,
+  "MaxEnergy": 20000000,
+  "OBB": [
+    {
+      "Size": [
+        3.067,
+        5.0,
+        4.333
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        95.0
+      ]
+    },
+    {
+      "Size": [
+        6.811,
+        4.4,
+        4.333
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        95.0
+      ]
+    },
+    {
+      "Size": [
+        3.933,
+        5.0,
+        3.333
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        87.333
+      ]
+    },
+    {
+      "Size": [
+        6.467,
+        4.4,
+        3.333
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        87.333
+      ]
+    },
+    {
+      "Size": [
+        5.667,
+        5.0,
+        3.333
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        80.667
+      ]
+    },
+    {
+      "Size": [
+        7.933,
+        4.4,
+        3.333
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        80.667
+      ]
+    },
+    {
+      "Size": [
+        7.4,
+        5.0,
+        3.667
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        73.667
+      ]
+    },
+    {
+      "Size": [
+        9.367,
+        4.4,
+        3.667
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        73.667
+      ]
+    },
+    {
+      "Size": [
+        9.133,
+        5.0,
+        3.667
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        66.333
+      ]
+    },
+    {
+      "Size": [
+        10.767,
+        4.4,
+        3.667
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        66.333
+      ]
+    },
+    {
+      "Size": [
+        10.7,
+        5.0,
+        4.667
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        58.0
+      ]
+    },
+    {
+      "Size": [
+        12.0,
+        4.4,
+        4.667
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        58.0
+      ]
+    },
+    {
+      "Size": [
+        12.1,
+        5.0,
+        4.667
+      ],
+      "Position": [
+        0.0,
+        -2.8,
+        48.667
+      ]
+    },
+    {
+      "Size": [
+        13.067,
+        4.4,
+        4.667
+      ],
+      "Position": [
+        0.0,
+        6.6,
+        48.667
+      ]
+    },
+    {
+      "Size": [
+        13.6,
+        6.0,
+        50.0
+      ],
+      "Position": [
+        0.0,
+        -1.8,
+        -6.0
+      ]
+    },
+    {
+      "Size": [
+        13.6,
+        5.267,
+        11.667
+      ],
+      "Position": [
+        0.0,
+        -1.067,
+        -67.667
+      ]
+    },
+    {
+      "Size": [
+        11.067,
+        3.333,
+        13.833
+      ],
+      "Position": [
+        0.0,
+        0.867,
+        -93.167
+      ]
+    },
+    {
+      "Size": [
+        3.667,
+        1.567,
+        4.667
+      ],
+      "Position": [
+        0.0,
+        9.433,
+        104.0
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        3.4,
+        51.733
+      ],
+      "Position": [
+        12.3,
+        7.6,
+        -7.733
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        3.4,
+        3.733
+      ],
+      "Position": [
+        12.3,
+        7.6,
+        -80.267
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        0.133,
+        8.533
+      ],
+      "Position": [
+        12.3,
+        10.867,
+        -68.0
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        3.4,
+        11.233
+      ],
+      "Position": [
+        -12.3,
+        7.6,
+        32.767
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        3.4,
+        17.3
+      ],
+      "Position": [
+        -12.3,
+        7.6,
+        -12.833
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        3.4,
+        18.4
+      ],
+      "Position": [
+        -12.3,
+        7.6,
+        -65.6
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        0.133,
+        8.533
+      ],
+      "Position": [
+        -12.3,
+        10.867,
+        13.0
+      ]
+    },
+    {
+      "Size": [
+        1.3,
+        0.133,
+        8.533
+      ],
+      "Position": [
+        -12.3,
+        10.867,
+        -38.667
+      ]
+    },
+    {
+      "Size": [
+        12.6,
+        3.4,
+        8.167
+      ],
+      "Position": [
+        0.0,
+        7.6,
+        -92.167
+      ]
+    },
+    {
+      "Size": [
+        11.067,
+        1.167,
+        3.333
+      ],
+      "Position": [
+        0.0,
+        5.367,
+        -103.667
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        3.167,
+        3.333
+      ],
+      "Position": [
+        10.033,
+        9.7,
+        -103.667
+      ]
+    },
+    {
+      "Size": [
+        1.133,
+        3.167,
+        3.333
+      ],
+      "Position": [
+        -9.933,
+        9.7,
+        -103.667
+      ]
+    },
+    {
+      "Size": [
+        8.634,
+        1.267,
+        7.833
+      ],
+      "Position": [
+        0.0,
+        12.267,
+        102.5
+      ]
+    },
+    {
+      "Size": [
+        10.052,
+        1.267,
+        8.0
+      ],
+      "Position": [
+        0.0,
+        12.267,
+        86.667
+      ]
+    },
+    {
+      "Size": [
+        11.484,
+        1.267,
+        8.0
+      ],
+      "Position": [
+        0.0,
+        12.267,
+        70.667
+      ]
+    },
+    {
+      "Size": [
+        13.649,
+        1.267,
+        1.667
+      ],
+      "Position": [
+        -0.235,
+        12.267,
+        61.0
+      ]
+    },
+    {
+      "Size": [
+        16.547,
+        1.267,
+        1.667
+      ],
+      "Position": [
+        -0.706,
+        12.267,
+        57.667
+      ]
+    },
+    {
+      "Size": [
+        19.444,
+        1.267,
+        1.667
+      ],
+      "Position": [
+        -1.177,
+        12.267,
+        54.333
+      ]
+    },
+    {
+      "Size": [
+        22.052,
+        1.267,
+        1.333
+      ],
+      "Position": [
+        -1.6,
+        12.267,
+        51.333
+      ]
+    },
+    {
+      "Size": [
+        23.697,
+        1.267,
+        1.333
+      ],
+      "Position": [
+        -1.303,
+        12.267,
+        48.667
+      ]
+    },
+    {
+      "Size": [
+        4.397,
+        1.067,
+        1.333
+      ],
+      "Position": [
+        17.664,
+        9.933,
+        48.667
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        1.333
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        48.667
+      ]
+    },
+    {
+      "Size": [
+        24.789,
+        1.267,
+        1.667
+      ],
+      "Position": [
+        -0.211,
+        12.267,
+        45.667
+      ]
+    },
+    {
+      "Size": [
+        5.489,
+        1.067,
+        1.667
+      ],
+      "Position": [
+        18.756,
+        9.933,
+        45.667
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        1.667
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        45.667
+      ]
+    },
+    {
+      "Size": [
+        25.881,
+        1.267,
+        1.333
+      ],
+      "Position": [
+        0.881,
+        12.267,
+        42.667
+      ]
+    },
+    {
+      "Size": [
+        6.581,
+        1.067,
+        1.333
+      ],
+      "Position": [
+        19.848,
+        9.933,
+        42.667
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        1.333
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        42.667
+      ]
+    },
+    {
+      "Size": [
+        26.367,
+        1.267,
+        9.667
+      ],
+      "Position": [
+        1.367,
+        12.267,
+        31.667
+      ]
+    },
+    {
+      "Size": [
+        7.067,
+        1.067,
+        9.667
+      ],
+      "Position": [
+        20.333,
+        9.933,
+        31.667
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        9.667
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        31.667
+      ]
+    },
+    {
+      "Size": [
+        19.676,
+        1.267,
+        5.333
+      ],
+      "Position": [
+        6.076,
+        12.267,
+        16.667
+      ]
+    },
+    {
+      "Size": [
+        6.076,
+        1.067,
+        5.333
+      ],
+      "Position": [
+        19.343,
+        9.933,
+        16.667
+      ]
+    },
+    {
+      "Size": [
+        19.067,
+        1.267,
+        3.667
+      ],
+      "Position": [
+        5.467,
+        12.267,
+        7.667
+      ]
+    },
+    {
+      "Size": [
+        5.467,
+        1.067,
+        3.667
+      ],
+      "Position": [
+        18.733,
+        9.933,
+        7.667
+      ]
+    },
+    {
+      "Size": [
+        24.767,
+        1.267,
+        17.0
+      ],
+      "Position": [
+        -0.233,
+        12.267,
+        -13.0
+      ]
+    },
+    {
+      "Size": [
+        5.467,
+        1.067,
+        17.0
+      ],
+      "Position": [
+        18.733,
+        9.933,
+        -13.0
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        17.0
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        -13.0
+      ]
+    },
+    {
+      "Size": [
+        19.067,
+        1.267,
+        2.667
+      ],
+      "Position": [
+        5.467,
+        12.267,
+        -32.667
+      ]
+    },
+    {
+      "Size": [
+        5.467,
+        1.067,
+        2.667
+      ],
+      "Position": [
+        18.733,
+        9.933,
+        -32.667
+      ]
+    },
+    {
+      "Size": [
+        19.633,
+        1.267,
+        2.333
+      ],
+      "Position": [
+        6.033,
+        12.267,
+        -37.667
+      ]
+    },
+    {
+      "Size": [
+        6.033,
+        1.067,
+        2.333
+      ],
+      "Position": [
+        19.3,
+        9.933,
+        -37.667
+      ]
+    },
+    {
+      "Size": [
+        20.2,
+        1.267,
+        3.667
+      ],
+      "Position": [
+        6.6,
+        12.267,
+        -43.667
+      ]
+    },
+    {
+      "Size": [
+        6.6,
+        1.067,
+        3.667
+      ],
+      "Position": [
+        19.867,
+        9.933,
+        -43.667
+      ]
+    },
+    {
+      "Size": [
+        25.706,
+        1.267,
+        5.833
+      ],
+      "Position": [
+        0.706,
+        12.267,
+        -53.167
+      ]
+    },
+    {
+      "Size": [
+        6.406,
+        1.067,
+        5.833
+      ],
+      "Position": [
+        19.672,
+        9.933,
+        -53.167
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        5.833
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        -53.167
+      ]
+    },
+    {
+      "Size": [
+        19.3,
+        1.267,
+        9.0
+      ],
+      "Position": [
+        -5.7,
+        12.267,
+        -68.0
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        9.0
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        -68.0
+      ]
+    },
+    {
+      "Size": [
+        25.233,
+        1.267,
+        4.5
+      ],
+      "Position": [
+        0.233,
+        12.267,
+        -81.5
+      ]
+    },
+    {
+      "Size": [
+        5.933,
+        1.067,
+        4.5
+      ],
+      "Position": [
+        19.2,
+        9.933,
+        -81.5
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        4.5
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        -81.5
+      ]
+    },
+    {
+      "Size": [
+        24.517,
+        1.267,
+        2.667
+      ],
+      "Position": [
+        -0.483,
+        12.267,
+        -88.667
+      ]
+    },
+    {
+      "Size": [
+        5.217,
+        1.067,
+        2.667
+      ],
+      "Position": [
+        18.483,
+        9.933,
+        -88.667
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        2.667
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        -88.667
+      ]
+    },
+    {
+      "Size": [
+        18.291,
+        1.267,
+        4.333
+      ],
+      "Position": [
+        -6.709,
+        12.267,
+        -95.667
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        1.067,
+        4.333
+      ],
+      "Position": [
+        -18.967,
+        9.933,
+        -95.667
+      ]
+    },
+    {
+      "Size": [
+        13.624,
+        1.267,
+        2.767
+      ],
+      "Position": [
+        -2.51,
+        12.267,
+        -102.767
+      ]
+    },
+    {
+      "Size": [
+        1.267,
+        1.067,
+        2.767
+      ],
+      "Position": [
+        -14.533,
+        9.933,
+        -102.767
+      ]
+    },
+    {
+      "Size": [
+        13.4,
+        0.367,
+        1.9
+      ],
+      "Position": [
+        -2.733,
+        12.833,
+        -107.433
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        11.333
+      ],
+      "Position": [
+        9.19,
+        12.133,
+        96.667
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        11.333
+      ],
+      "Position": [
+        11.219,
+        12.133,
+        74.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        23.333
+      ],
+      "Position": [
+        24.567,
+        12.133,
+        -12.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        2.333
+      ],
+      "Position": [
+        25.7,
+        12.133,
+        -37.667
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        6.0
+      ],
+      "Position": [
+        26.833,
+        12.133,
+        -46.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        2.0
+      ],
+      "Position": [
+        26.167,
+        12.133,
+        -54.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        1.5
+      ],
+      "Position": [
+        25.5,
+        12.133,
+        -57.5
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        4.5
+      ],
+      "Position": [
+        25.5,
+        12.133,
+        -81.5
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        2.667
+      ],
+      "Position": [
+        24.067,
+        12.133,
+        -88.667
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        11.333
+      ],
+      "Position": [
+        -9.19,
+        12.133,
+        96.667
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        11.333
+      ],
+      "Position": [
+        -11.219,
+        12.133,
+        74.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        1.267
+      ],
+      "Position": [
+        -13.513,
+        12.133,
+        61.4
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        1.267
+      ],
+      "Position": [
+        -16.073,
+        12.133,
+        58.867
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        1.267
+      ],
+      "Position": [
+        -18.633,
+        12.133,
+        56.333
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        1.267
+      ],
+      "Position": [
+        -21.193,
+        12.133,
+        53.8
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        1.267
+      ],
+      "Position": [
+        -23.753,
+        12.133,
+        51.267
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        14.0
+      ],
+      "Position": [
+        -25.033,
+        12.133,
+        36.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        17.0
+      ],
+      "Position": [
+        -25.033,
+        12.133,
+        -13.0
+      ]
+    },
+    {
+      "Size": [
+        1.033,
+        0.2,
+        26.333
+      ],
+      "Position": [
+        -25.033,
+        12.133,
+        -73.667
+      ]
+    },
+    {
+      "Size": [
+        5.833,
+        1.5,
+        7.833
+      ],
+      "Position": [
+        16.633,
+        10.367,
+        -99.167
+      ]
+    },
+    {
+      "Size": [
+        7.467,
+        1.5,
+        3.5
+      ],
+      "Position": [
+        -18.267,
+        10.367,
+        -103.5
+      ]
+    },
+    {
+      "Size": [
+        2.6,
+        0.733,
+        3.4
+      ],
+      "Position": [
+        27.133,
+        10.267,
+        4.733
+      ]
+    },
+    {
+      "Size": [
+        3.733,
+        0.933,
+        5.333
+      ],
+      "Position": [
+        -13.067,
+        10.2,
+        66.667
+      ]
+    },
+    {
+      "Size": [
+        1.8,
+        0.2,
+        1.5
+      ],
+      "Position": [
+        -14.733,
+        11.333,
+        69.5
+      ]
+    },
+    {
+      "Size": [
+        3.333,
+        0.933,
+        4.167
+      ],
+      "Position": [
+        12.667,
+        10.2,
+        70.5
+      ]
+    },
+    {
+      "Size": [
+        3.467,
+        0.333,
+        1.9
+      ],
+      "Position": [
+        -11.067,
+        7.333,
+        -108.9
+      ]
+    },
+    {
+      "Size": [
+        4.067,
+        0.267,
+        1.333
+      ],
+      "Position": [
+        3.6,
+        6.267,
+        -108.333
+      ]
+    },
+    {
+      "Size": [
+        3.733,
+        3.2,
+        6.6
+      ],
+      "Position": [
+        -18.667,
+        16.733,
+        -58.6
+      ]
+    },
+    {
+      "Size": [
+        3.867,
+        3.4,
+        7.2
+      ],
+      "Position": [
+        -19.2,
+        23.333,
+        -56.8
+      ]
+    },
+    {
+      "Size": [
+        3.333,
+        1.933,
+        5.667
+      ],
+      "Position": [
+        -18.667,
+        28.667,
+        -57.0
+      ]
+    },
+    {
+      "Size": [
+        2.367,
+        4.333,
+        4.133
+      ],
+      "Position": [
+        -13.433,
+        25.067,
+        -53.733
+      ]
+    },
+    {
+      "Size": [
+        1.0,
+        4.733,
+        1.2
+      ],
+      "Position": [
+        -18.667,
+        35.333,
+        -57.467
+      ]
+    },
+    {
+      "Size": [
+        2.933,
+        1.133,
+        3.0
+      ],
+      "Position": [
+        -18.667,
+        41.2,
+        -57.4
+      ]
+    },
+    {
+      "Size": [
+        1.8,
+        1.967,
+        2.4
+      ],
+      "Position": [
+        -22.867,
+        15.5,
+        -73.333
+      ]
+    },
+    {
+      "Size": [
+        3.0,
+        1.2,
+        1.0
+      ],
+      "Position": [
+        -18.733,
+        14.733,
+        -69.867
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        0.433,
+        9.0
+      ],
+      "Position": [
+        -19.3,
+        13.1,
+        13.0
+      ]
+    },
+    {
+      "Size": [
+        5.7,
+        0.433,
+        8.667
+      ],
+      "Position": [
+        -19.3,
+        13.1,
+        -38.667
+      ]
+    },
+    {
+      "Size": [
+        5.933,
+        0.433,
+        9.0
+      ],
+      "Position": [
+        19.533,
+        13.1,
+        -68.0
+      ]
+    },
+    {
+      "Size": [
+        0.267,
+        3.267,
+        8.533
+      ],
+      "Position": [
+        -12.267,
+        7.467,
+        13.0
+      ]
+    },
+    {
+      "Size": [
+        0.267,
+        3.267,
+        8.533
+      ],
+      "Position": [
+        -12.267,
+        7.467,
+        -38.667
+      ]
+    },
+    {
+      "Size": [
+        0.267,
+        3.267,
+        8.533
+      ],
+      "Position": [
+        12.267,
+        7.467,
+        -68.0
+      ]
+    },
+    {
+      "Size": [
+        3.767,
+        1.267,
+        0.6
+      ],
+      "Position": [
+        -12.9,
+        14.8,
+        28.867
+      ]
+    },
+    {
+      "Size": [
+        3.767,
+        1.267,
+        0.6
+      ],
+      "Position": [
+        2.5,
+        14.8,
+        28.533
+      ]
+    },
+    {
+      "Size": [
+        3.767,
+        1.267,
+        0.6
+      ],
+      "Position": [
+        12.967,
+        14.8,
+        -32.8
+      ]
+    },
+    {
+      "Size": [
+        3.767,
+        1.267,
+        0.6
+      ],
+      "Position": [
+        21.367,
+        14.8,
+        -45.667
+      ]
+    }
+  ],
+  "Seats": [
+    {
+      "__comment": "Helm - steers the ship; no weapons",
+      "Transform": "Vehicle",
+      "Position": [
+        -14.0,
+        27.267,
+        -52.667
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -14.0,
+          31.533,
+          -48.333
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 80,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -9.333,
+          13.667,
+          -56.0
+        ]
+      }
+    },
+    {
+      "__comment": "Weapons officer - Sea Sparrow and RAM launchers (locked target in the air)",
+      "Transform": "Vehicle",
+      "Position": [
+        -14.0,
+        25.133,
+        -54.667
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -18.667,
+          48.2,
+          -57.467
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 80,
+      "Weapons": [
+        "Essm",
+        "Ram"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -9.333,
+          13.667,
+          -58.667
+        ]
+      }
+    },
+    {
+      "__comment": "Air boss - opens the flight deck screen: aircraft on deck and crates in the ship's inventory",
+      "Transform": "Vehicle",
+      "Position": [
+        -13.0,
+        27.267,
+        -55.333
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -10.0,
+          31.867,
+          -53.333
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 80,
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -9.333,
+          13.667,
+          -61.333
+        ]
+      }
+    },
+    {
+      "__comment": "Phalanx 1 - 20 mm, lock-on; fires by itself while the seat is empty",
+      "Transform": "Vehicle",
+      "Position": [
+        -15.067,
+        11.533,
+        69.6
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -15.067,
+          15.133,
+          69.6
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -45,
+      "MaxPitch": 85,
+      "Weapons": [
+        "Phalanx1"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -15.067,
+          11.267,
+          66.667
+        ]
+      }
+    },
+    {
+      "__comment": "Phalanx 2 - 20 mm, lock-on; fires by itself while the seat is empty",
+      "Transform": "Vehicle",
+      "Position": [
+        27.733,
+        11.0,
+        4.667
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          27.733,
+          14.6,
+          4.667
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -45,
+      "MaxPitch": 85,
+      "Weapons": [
+        "Phalanx2"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          27.333,
+          11.133,
+          2.333
+        ]
+      }
+    },
+    {
+      "__comment": "Phalanx 3 - 20 mm, lock-on; fires by itself while the seat is empty",
+      "Transform": "Vehicle",
+      "Position": [
+        -11.6,
+        7.667,
+        -108.933
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -11.6,
+          11.267,
+          -108.933
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -45,
+      "MaxPitch": 85,
+      "Weapons": [
+        "Phalanx3"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -8.933,
+          7.8,
+          -108.667
+        ]
+      }
+    },
+    {
+      "__comment": "Deck guns, port - two 25 mm Mk 38 and two .50 calibre machine guns",
+      "Transform": "Vehicle",
+      "Position": [
+        25.067,
+        12.333,
+        -6.0
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          30.667,
+          18.867,
+          -4.0
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 70,
+      "Weapons": [
+        "Mk38Port",
+        "M2Port"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          21.333,
+          13.667,
+          -6.0
+        ]
+      }
+    },
+    {
+      "__comment": "Deck guns, starboard - two 25 mm Mk 38 and two .50 calibre machine guns",
+      "Transform": "Vehicle",
+      "Position": [
+        -25.067,
+        12.333,
+        -6.0
+      ],
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "UseFixedCameraPos": true,
+        "Position": [
+          -29.333,
+          18.867,
+          -4.0
+        ]
+      },
+      "HidePassenger": true,
+      "BanHand": true,
+      "IsEnclosed": true,
+      "MinYaw": -180,
+      "MaxYaw": 180,
+      "MinPitch": -60,
+      "MaxPitch": 70,
+      "Weapons": [
+        "Mk38Starboard",
+        "M2Starboard"
+      ],
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          -21.333,
+          13.667,
+          -6.0
+        ]
+      }
+    }
+  ],
+  "Weapons": {
+    "Essm": {
+      "AmmoType": "warfare_vehicles:rim_162_essm",
+      "Icon": "warfare_vehicles:textures/gui/weapon/essm.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 16,
+      "EmptyReloadTime": 500,
+      "Projectile": "warfare_vehicles:rim_162_missile",
+      "Name": "weapon.warfare_vehicles.rim_162_essm",
+      "Damage": 60,
+      "ExplosionDamage": 30,
+      "ExplosionRadius": 4,
+      "Velocity": 1.5,
+      "RPM": 120,
+      "ProjectileLife": 200,
+      "DefaultZoom": 1.4,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 320,
+        "SeekAngle": 40,
+        "SeekTime": 10,
+        "OnlyLockEntity": true,
+        "MinTargetHeight": 8,
+        "MinTargetSize": 0.1
+      },
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            -14.4,
+            12.7,
+            64.0
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24
+    },
+    "Ram": {
+      "AmmoType": "warfare_vehicles:rim_116_ram",
+      "Icon": "warfare_vehicles:textures/gui/weapon/searam.png",
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 42,
+      "EmptyReloadTime": 700,
+      "Projectile": "warfare_vehicles:rim_116_missile",
+      "Name": "weapon.warfare_vehicles.rim_116_ram",
+      "Damage": 80,
+      "ExplosionDamage": 40,
+      "ExplosionRadius": 4,
+      "Velocity": 1.5,
+      "RPM": 120,
+      "ProjectileLife": 120,
+      "DefaultZoom": 1.4,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 220,
+        "SeekAngle": 35,
+        "SeekTime": 6,
+        "OnlyLockEntity": true,
+        "MinTargetHeight": 8,
+        "MinTargetSize": 0.1
+      },
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            13.733,
+            12.533,
+            69.733
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:missile_reload",
+        "VehicleReloadSoundTime": 8,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "Crosshair": "@Empty",
+      "CrosshairColor": "0x00AAFF",
+      "SoundRadius": 24
+    },
+    "Phalanx1": {
+      "AmmoType": "superbwarfare:small_shell_aa",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 1200,
+      "Velocity": 25,
+      "Gravity": 0.03,
+      "Damage": 26,
+      "ExplosionDamage": 4,
+      "ExplosionRadius": 2,
+      "Spread": 0.3,
+      "ProjectileLife": 20,
+      "HeatPerShoot": 0.9,
+      "NaturalCooldown": 0.6,
+      "RecoilTime": 0,
+      "ShootAnimationTime": 2,
+      "DefaultZoom": 3,
+      "Name": "weapon.warfare_vehicles.phalanx_20mm",
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 20,
+        "SeekTime": 8,
+        "MinTargetSize": 0.1,
+        "OnlyLockEntity": true,
+        "CalculateTrajectory": true
+      },
+      "SoundInfo": {
+        "FireSoundInstances": "superbwarfare:hpj_11_fire",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "SoundRadius": 40,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            -15.067,
+            12.967,
+            69.6
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "Phalanx2": {
+      "AmmoType": "superbwarfare:small_shell_aa",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 1200,
+      "Velocity": 25,
+      "Gravity": 0.03,
+      "Damage": 26,
+      "ExplosionDamage": 4,
+      "ExplosionRadius": 2,
+      "Spread": 0.3,
+      "ProjectileLife": 20,
+      "HeatPerShoot": 0.9,
+      "NaturalCooldown": 0.6,
+      "RecoilTime": 0,
+      "ShootAnimationTime": 2,
+      "DefaultZoom": 3,
+      "Name": "weapon.warfare_vehicles.phalanx_20mm",
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 20,
+        "SeekTime": 8,
+        "MinTargetSize": 0.1,
+        "OnlyLockEntity": true,
+        "CalculateTrajectory": true
+      },
+      "SoundInfo": {
+        "FireSoundInstances": "superbwarfare:hpj_11_fire",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "SoundRadius": 40,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            27.733,
+            12.433,
+            4.667
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "Phalanx3": {
+      "AmmoType": "superbwarfare:small_shell_aa",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "ShellType": "AA",
+      "RPM": 1200,
+      "Velocity": 25,
+      "Gravity": 0.03,
+      "Damage": 26,
+      "ExplosionDamage": 4,
+      "ExplosionRadius": 2,
+      "Spread": 0.3,
+      "ProjectileLife": 20,
+      "HeatPerShoot": 0.9,
+      "NaturalCooldown": 0.6,
+      "RecoilTime": 0,
+      "ShootAnimationTime": 2,
+      "DefaultZoom": 3,
+      "Name": "weapon.warfare_vehicles.phalanx_20mm",
+      "Crosshair": "@VehicleDynamicCross",
+      "CrosshairZooming": "@VehicleCnHpjZooming",
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "SeekRange": 512,
+        "SeekAngle": 20,
+        "SeekTime": 8,
+        "MinTargetSize": 0.1,
+        "OnlyLockEntity": true,
+        "CalculateTrajectory": true
+      },
+      "SoundInfo": {
+        "FireSoundInstances": "superbwarfare:hpj_11_fire",
+        "Change": "superbwarfare:into_cannon",
+        "Locking": "superbwarfare:javelin_locking",
+        "Locked": "superbwarfare:javelin_locked"
+      },
+      "SoundRadius": 40,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            -11.6,
+            9.1,
+            -108.933
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "Mk38Port": {
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "DefaultZoom": 3,
+      "RPM": 200,
+      "Velocity": 20,
+      "Damage": 60,
+      "ExplosionDamage": 10,
+      "ExplosionRadius": 2,
+      "HeatPerShoot": 6,
+      "NaturalCooldown": 1,
+      "RecoilTime": 20,
+      "RecoilForce": 0.3,
+      "ShootAnimationTime": 3,
+      "Spread": 0.4,
+      "ProjectileLife": 60,
+      "Crosshair": "@VehicleUsApc",
+      "CrosshairColor": "0x66FF00",
+      "Name": "weapon.warfare_vehicles.mk38_25mm",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 24,
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "AmmoType": [
+        "superbwarfare:small_shell_ap",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
+            "Velocity": 16,
+            "Damage": 20,
+            "ExplosionDamage": 22,
+            "ExplosionRadius": 5,
+            "Name": "weapon.warfare_vehicles.mk38_25mm_he"
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            12.4,
+            13.433,
+            90.533
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "M2Port": {
+      "AmmoType": "@HeavyAmmo",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/gun_12_7mm.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:projectile",
+      "RPM": 900,
+      "Velocity": 25,
+      "Damage": 40,
+      "BypassesArmor": 0.6,
+      "Spread": 0.25,
+      "DefaultZoom": 2,
+      "RecoilTime": 0,
+      "HeatPerShoot": 4,
+      "NaturalCooldown": 1,
+      "ShootAnimationTime": 1,
+      "Name": "weapon.superbwarfare.50_cal_gun",
+      "Crosshair": "@VehicleCommonGun",
+      "CrosshairColor": "0x66FF00",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:m_2_hb_fire_1p",
+        "Fire3P": "superbwarfare:m_2_hb_fire_3p",
+        "Fire3PFar": "superbwarfare:m_2_hb_far",
+        "Fire3PVeryFar": "superbwarfare:m_2_hb_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 16,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            12.467,
+            13.167,
+            66.667
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "Mk38Starboard": {
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "DefaultZoom": 3,
+      "RPM": 200,
+      "Velocity": 20,
+      "Damage": 60,
+      "ExplosionDamage": 10,
+      "ExplosionRadius": 2,
+      "HeatPerShoot": 6,
+      "NaturalCooldown": 1,
+      "RecoilTime": 20,
+      "RecoilForce": 0.3,
+      "ShootAnimationTime": 3,
+      "Spread": 0.4,
+      "ProjectileLife": 60,
+      "Crosshair": "@VehicleUsApc",
+      "CrosshairColor": "0x66FF00",
+      "Name": "weapon.warfare_vehicles.mk38_25mm",
+      "Projectile": "superbwarfare:small_cannon_shell",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bradley_cannon_fire_1p",
+        "Fire3P": "superbwarfare:bradley_cannon_fire_3p",
+        "Fire3PFar": "superbwarfare:bradley_cannon_far",
+        "Fire3PVeryFar": "superbwarfare:bradley_cannon_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 24,
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_ap.png",
+      "AmmoType": [
+        "superbwarfare:small_shell_ap",
+        {
+          "Ammo": "superbwarfare:small_shell_he",
+          "Override": {
+            "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/cannon_30mm_he.png",
+            "Velocity": 16,
+            "Damage": 20,
+            "ExplosionDamage": 22,
+            "ExplosionRadius": 5,
+            "Name": "weapon.warfare_vehicles.mk38_25mm_he"
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            -12.267,
+            13.433,
+            91.2
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    },
+    "M2Starboard": {
+      "AmmoType": "@HeavyAmmo",
+      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/gun_12_7mm.png",
+      "DefaultFireMode": "Auto",
+      "AvailableFireModes": "Auto",
+      "Projectile": "superbwarfare:projectile",
+      "RPM": 900,
+      "Velocity": 25,
+      "Damage": 40,
+      "BypassesArmor": 0.6,
+      "Spread": 0.25,
+      "DefaultZoom": 2,
+      "RecoilTime": 0,
+      "HeatPerShoot": 4,
+      "NaturalCooldown": 1,
+      "ShootAnimationTime": 1,
+      "Name": "weapon.superbwarfare.50_cal_gun",
+      "Crosshair": "@VehicleCommonGun",
+      "CrosshairColor": "0x66FF00",
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:m_2_hb_fire_1p",
+        "Fire3P": "superbwarfare:m_2_hb_fire_3p",
+        "Fire3PFar": "superbwarfare:m_2_hb_far",
+        "Fire3PVeryFar": "superbwarfare:m_2_hb_veryfar",
+        "Change": "superbwarfare:into_cannon"
+      },
+      "SoundRadius": 16,
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "Positions": [
+          [
+            -12.467,
+            13.167,
+            66.667
+          ]
+        ],
+        "Directions": [
+          "Passenger"
+        ]
+      }
+    }
+  },
+  "EngineType": "Ship",
+  "EngineInfo": {
+    "Buoyancy": 0.35,
+    "EnergyCostRate": 120,
+    "MaxForwardSpeedRate": 0.9,
+    "MaxBackwardSpeedRate": 0.2,
+    "Increment": 0.03,
+    "Decrement": 0.015,
+    "SteeringSpeed": 0.1,
+    "BodyPitchRate": 0.0,
+    "BodyPitchRoll": 0.0
+  },
+  "RotateOffsetHeight": 1.5,
+  "InertiaRotateRate": 0,
+  "TerrainCompat": [
+    [
+      -12.0,
+      0,
+      -90.0
+    ],
+    [
+      0,
+      0,
+      -90.0
+    ],
+    [
+      12.0,
+      0,
+      -90.0
+    ],
+    [
+      -12.0,
+      0,
+      -45.0
+    ],
+    [
+      0,
+      0,
+      -45.0
+    ],
+    [
+      12.0,
+      0,
+      -45.0
+    ],
+    [
+      -12.0,
+      0,
+      0.0
+    ],
+    [
+      0,
+      0,
+      0.0
+    ],
+    [
+      12.0,
+      0,
+      0.0
+    ],
+    [
+      -12.0,
+      0,
+      45.0
+    ],
+    [
+      0,
+      0,
+      45.0
+    ],
+    [
+      12.0,
+      0,
+      45.0
+    ],
+    [
+      -3.0,
+      0,
+      90.0
+    ],
+    [
+      0,
+      0,
+      90.0
+    ],
+    [
+      3.0,
+      0,
+      90.0
+    ]
+  ],
+  "TerrainCompatRotateRate": 0.0,
+  "Mass": 0.95,
+  "UpStep": 0.0,
+  "AllowFreeCam": true,
+  "Type": "Boat",
+  "VehicleContainerType": "Huge",
+  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HasDecoy": true,
+  "SmokeDecoy": false,
+  "VehicleIcon": "superbwarfare:textures/gui/vehicle/type/water.png",
+  "HUDColor": "0x00AAFF",
+  "HudType": "@Default",
+  "ThirdPersonCameraPos": [
+    0,
+    34.0,
+    110.0
+  ],
+  "DamageModifiers": [
+    "minecraft:arrow * 0.02",
+    "minecraft:mob_attack * 0.05",
+    "minecraft:player_attack * 0.05",
+    "#superbwarfare:projectile * 0.04",
+    "@superbwarfare:cannon_shell * 1.1",
+    "All * 0.6",
+    "All - 15"
+  ],
+  "DestroyInfo": {
+    "ParticleType": "Large",
+    "ExplosionDamage": 600,
+    "ExplosionRadius": 18,
+    "CrashPassengers": true
+  }
+}

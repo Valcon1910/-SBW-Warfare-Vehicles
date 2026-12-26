@@ -3,6 +3,7 @@ package com.warfarevehicles.client.hud;
 import com.atsuishio.superbwarfare.event.ClientEventHandler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.atsuishio.superbwarfare.tools.VectorToolKt;
+import com.warfarevehicles.entity.FordEntity;
 import com.warfarevehicles.entity.IndependenceEntity;
 import com.warfarevehicles.entity.IndependenceStrikeEntity;
 import com.warfarevehicles.entity.VirginiaEntity;
@@ -20,7 +21,7 @@ import net.minecraft.client.gui.LayeredDraw;
 import java.util.Set;
 
 /**
- * Weapon sight for the helm of the Zumwalt, the Independence and the Virginia, in SBW's seek-missile style: the dashed seeker circle
+ * Weapon sight for the helm of the Zumwalt, the Independence and the Virginia and the Ford's weapons officer, in SBW's seek-missile style: the dashed seeker circle
  * with corner brackets fixed in the middle of the screen, the range to the aim point and the
  * seeker state under it, and SBW's lock frame on a locked target. (SBW's own third-person marker
  * follows the launch direction, which for a vertical launcher is straight up.)
@@ -50,7 +51,8 @@ public final class ZumwaltAimOverlay {
         String weapon = ship.getGunName(seat);
         if (weapon == null || !(ship instanceof ZumwaltEntity ? seat == ZumwaltEntity.SEAT_DRIVER && MISSILES.contains(weapon)
                 : ship instanceof VirginiaEntity
-                || ship instanceof IndependenceStrikeEntity && seat == IndependenceStrikeEntity.SEAT_DRIVER || IndependenceEntity.WEAPON_SEARAM.equals(weapon))) return;
+                || ship instanceof IndependenceStrikeEntity && seat == IndependenceStrikeEntity.SEAT_DRIVER || IndependenceEntity.WEAPON_SEARAM.equals(weapon)
+                || ship instanceof FordEntity && seat == FordEntity.SEAT_WEAPONS)) return;
 
         int cx = screenWidth / 2, cy = screenHeight / 2;
         Entity target = ClientEventHandler.seekingEntityVehicle;
@@ -81,6 +83,7 @@ public final class ZumwaltAimOverlay {
             case VirginiaEntity.WEAPON_TORPEDO -> "MK 48  ADCAP";
             case ZumwaltEntity.WEAPON_CPS -> "CPS  HYPERSONIC";
             case IndependenceEntity.WEAPON_SEARAM -> "SEARAM  RIM-116";
+            case FordEntity.WEAPON_RAM -> "RAM  RIM-116";
             case IndependenceStrikeEntity.WEAPON_NSM -> "NSM  STRIKE";
             case IndependenceStrikeEntity.WEAPON_HELLFIRE -> "HELLFIRE  AGM-114";
             default -> "ESSM  SAM";

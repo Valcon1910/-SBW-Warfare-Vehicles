@@ -20,6 +20,19 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
   - The anti-aircraft seats lock on like SBW's CIWS: hold the seek key on a target until it locks, and the guns lead it. They use SBW's CIWS crosshair, zoom sight and a HUD with bearing, elevation and range.
   - Guns only fire from mounts that can bear on the target and won't hit the ship; if none can, nothing fires. Barrels recoil and smoke, and the kill feed shows which gun scored the kill.
   - Lighter on performance: lighter funnel and gun smoke, no smoke spawned far from the camera, and the guns-bear check runs once per tick.
+- Added the Gerald R. Ford-class aircraft carrier, a 221-block supercarrier for eight crew, with a working flight deck.
+  - Crafted on the vehicle assembling table (water category) from 192 steel blocks, 4 large propellers, a radar module, 6 heavy armament modules, 16 large battery packs and 8 large motors, or taken from the creative tab as a crate.
+  - Aircraft park on the flight deck: up to six, each with its own spot. When the deck is full, the rest stay in the ship's storage as crates, and an aircraft that lands on a full deck is packed into one.
+  - Any SBW or Warfare Vehicles airplane or helicopter that fits can be carried. The B-52 and the AC-130 are too big.
+  - Seat 3 (air boss) opens the Flight Deck screen: bring a crate up from the hangar by elevator, board a parked aircraft, or store it again. You can also right-click a parked aircraft to board it.
+  - Taking off: press W in a parked airplane and it taxis to a free catapult by itself. The blast deflector rises behind it; press jump to launch. The pull is even all the way down the track, and the ship's own speed is added on top. Helicopters lift off from where they stand.
+  - Landing: come in low over the stern along the angled deck and one of three wires catches you. Leave the cockpit and the aircraft is towed to a free spot.
+  - Each launch uses energy from the ship; the reactors make it up again. Parked aircraft are charged from the ship.
+  - Seat 1 (helm): steers, and has no weapons. The Stern / Hangar Door key (G) opens the hangar doors and the Side Ramp / Elevators key (B) lowers the elevators.
+  - Seat 2 (weapons officer): 16 RIM-162 ESSM and 42 RIM-116 missiles from launchers on both sides. Both need a locked target in the air.
+  - Seats 4 to 6: one 20 mm Phalanx each, with lock-on. While its seat is empty, a Phalanx fires by itself at incoming missiles and at whoever attacks the ship.
+  - Seats 7 and 8: the 25 mm Mk 38 guns and .50 calibre machine guns of the port and starboard side.
+  - Solid all the way through: walk the flight deck and the 131-block hangar, and ride the elevators.
 - Added the USS Independence (LCS-2) littoral combat ship, an 86-block trimaran for seven crew, and the fastest ship of the fleet.
   - Crafted on the vehicle assembling table (water category) from 40 steel blocks, 4 large propellers, a radar module, 3 heavy armament modules, 4 large battery packs and 2 large motors, or taken from the creative tab as a crate.
   - Seat 1 (helm): steers and fires both main weapons: the 57 mm Mk 110 gun on the bow and the SeaRAM launcher on the hangar roof, which holds 11 RIM-116 missiles. For the SeaRAM, hold the seek key on an aircraft or missile until it locks, then fire. It also turns to incoming missiles by itself and shoots them down.
@@ -82,6 +95,8 @@ Requires SuperB Warfare 0.8.9.2 or newer for the same Minecraft version.
 - The flare key now switches the cloak off and back on. The line under the crosshair shows CLOAKED, the seconds until it cloaks, CLOAK FAILING or CLOAK OFF.
 
 ### Fixes for all ships
+- Standing on a moving ship no longer makes you slide toward the bow.
+- A smaller vehicle touching a warship can no longer shove the whole ship aside.
 - Players standing on a ship's deck are no longer kicked by servers for "flying".
 - Looking up from the helm of the Zumwalt or the Independence no longer sinks the camera into the sea.
 - The door key at the helm no longer opens the Curios inventory as well.

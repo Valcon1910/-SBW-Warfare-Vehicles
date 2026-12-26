@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WarfareVehicles.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -66,6 +66,11 @@ public final class ModNetwork {
                 .encoder(KillInfo::encode)
                 .decoder(KillInfo::decode)
                 .consumerMainThread(KillInfo::handle)
+                .add();
+        CHANNEL.messageBuilder(DeckOrder.class, 8)
+                .encoder(DeckOrder::encode)
+                .decoder(DeckOrder::decode)
+                .consumerMainThread(DeckOrder::handle)
                 .add();
     }
 
@@ -225,6 +230,28 @@ public final class ModNetwork {
             if (player != null && player.getVehicle() instanceof FlightDeckShip ship && ship.getId() == msg.shipId
                     && ship.getSeatIndex(player) == ship.spawnerSeat()) {
                 ship.deployFromCrate(player, msg.slot);
+            }
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Client -> server: a button of the carrier's flight deck screen (CarrierDeckMenu's orders). */
+    public record DeckOrder(int shipId, int order, int which) {
+        static void encode(DeckOrder msg, FriendlyByteBuf buf) {
+            buf.writeInt(msg.shipId);
+            buf.writeVarInt(msg.order);
+            buf.writeVarInt(msg.which);
+        }
+
+        static DeckOrder decode(FriendlyByteBuf buf) {
+            return new DeckOrder(buf.readInt(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        static void handle(DeckOrder msg, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer player = ctx.get().getSender();
+            if (player != null && player.getVehicle() instanceof com.warfarevehicles.entity.FordEntity ship && ship.getId() == msg.shipId
+                    && ship.getSeatIndex(player) == ship.spawnerSeat()) {
+                ship.deckOrder(player, msg.order, msg.which);
             }
             ctx.get().setPacketHandled(true);
         }

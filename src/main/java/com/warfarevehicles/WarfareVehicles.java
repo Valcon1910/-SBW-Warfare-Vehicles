@@ -70,6 +70,7 @@ public class WarfareVehicles {
         event.add(ModEntities.VIRGINIA);
         event.add(ModEntities.INDEPENDENCE);
         event.add(ModEntities.INDEPENDENCE_STRIKE);
+        event.add(ModEntities.FORD);
         event.add(ModEntities.B52);
     }
 
@@ -101,6 +102,7 @@ public class WarfareVehicles {
             event.registerEntityRenderer(ModEntities.VIRGINIA.get(), com.warfarevehicles.client.renderer.VirginiaRenderer::new);
             event.registerEntityRenderer(ModEntities.INDEPENDENCE.get(), com.warfarevehicles.client.renderer.IndependenceRenderer::new);
             event.registerEntityRenderer(ModEntities.INDEPENDENCE_STRIKE.get(), com.warfarevehicles.client.renderer.IndependenceRenderer::new);
+            event.registerEntityRenderer(ModEntities.FORD.get(), com.warfarevehicles.client.renderer.FordRenderer::new);
             event.registerEntityRenderer(ModEntities.B52.get(), com.warfarevehicles.client.renderer.B52Renderer::new);
             // missiles, rockets, shells and torpedoes: one renderer, a model each
             event.registerEntityRenderer(ModEntities.RIM_162.get(), GuidedMissileRenderer::new);
@@ -141,6 +143,8 @@ public class WarfareVehicles {
             event.enqueueWork(() -> {
                 MenuScreens.register(ModMenuTypes.HELIPAD.get(),
                         com.warfarevehicles.client.screens.ZumwaltHelipadScreen::new);
+                MenuScreens.register(ModMenuTypes.FLIGHT_DECK.get(),
+                        com.warfarevehicles.client.screens.CarrierDeckScreen::new);
             });
         }
     }

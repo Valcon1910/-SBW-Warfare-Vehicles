@@ -40,9 +40,6 @@ import java.util.UUID;
  */
 public abstract class WarshipEntity extends VehicleEntity implements CrosshairAimed {
 
-    /** The longest warship's half-length (blocks): entity searches round a point reach this far. */
-    public static final double MAX_HALF_LENGTH = 90.0;
-
     /** Hull half-length / half-beam and the height range round the origin, in blocks. */
     public record Hull(double halfLength, double halfBeam, double down, double up) {
     }
@@ -120,6 +117,11 @@ public abstract class WarshipEntity extends VehicleEntity implements CrosshairAi
     @Nullable
     protected Vec3 aimPoint(int seat) {
         return null;
+    }
+
+    /** Where mount ``i`` is laid for its gunner's aim ``aim`` (a launcher may have to clear its own ship). */
+    protected Vec3 mountAim(int i, Vec3 aim) {
+        return aim;
     }
 
     /** Where the ship itself lays mount ``i`` (world, both sides), or null to leave it to its gunner. */
@@ -469,6 +471,7 @@ public abstract class WarshipEntity extends VehicleEntity implements CrosshairAi
                 wantElev = 0f;
             } else {
                 Vec3 aim = auto != null ? auto : aimPoint(m.seat());
+                if (auto == null && aim != null) aim = mountAim(i, aim);
                 if (aim == null) {
                     wantYaw = Mth.wrapDegrees(gunner.getYHeadRot() - this.getYRot());
                     wantElev = -gunner.getXRot();
@@ -794,6 +797,11 @@ public abstract class WarshipEntity extends VehicleEntity implements CrosshairAi
     private Vec3 carryFrom;
     private float carryFromYaw;
     protected Vec3 shipStep = Vec3.ZERO;
+
+    /** SBW's own holding up of riders also gives them the ship's speed: with carryRiders they would slide ahead. */
+    @Override
+    public void supportEntities() {
+    }
 
     /** Moves and turns everything resting on the decks along with the ship this tick. */
     private void carryRiders(List<Entity> loose) {

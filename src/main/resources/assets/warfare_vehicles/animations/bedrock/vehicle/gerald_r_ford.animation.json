@@ -1,7 +1,7 @@
 {
  "format_version": "1.8.0",
  "animations": {
-  "animation.mk38_1.fire": {
+  "animation.mk38_port.fire": {
    "animation_length": 0.15,
    "bones": {
     "move_mk38Gun1": {
@@ -22,36 +22,7 @@
        0
       ]
      }
-    }
-   }
-  },
-  "animation.mk38_2.fire": {
-   "animation_length": 0.15,
-   "bones": {
-    "move_mk38Gun2": {
-     "position": {
-      "0": [
-       0,
-       0,
-       0
-      ],
-      "0.04": [
-       0,
-       0,
-       2.5
-      ],
-      "0.15": [
-       0,
-       0,
-       0
-      ]
-     }
-    }
-   }
-  },
-  "animation.mk38_3.fire": {
-   "animation_length": 0.15,
-   "bones": {
+    },
     "move_mk38Gun3": {
      "position": {
       "0": [
@@ -73,9 +44,28 @@
     }
    }
   },
-  "animation.mk38_4.fire": {
+  "animation.mk38_starboard.fire": {
    "animation_length": 0.15,
    "bones": {
+    "move_mk38Gun2": {
+     "position": {
+      "0": [
+       0,
+       0,
+       0
+      ],
+      "0.04": [
+       0,
+       0,
+       2.5
+      ],
+      "0.15": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
     "move_mk38Gun4": {
      "position": {
       "0": [

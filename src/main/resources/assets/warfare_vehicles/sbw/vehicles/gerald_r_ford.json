@@ -1,0 +1,9 @@
+{
+  "Models": [
+    {
+      "Model": "warfare_vehicles:models/bedrock/vehicle/gerald_r_ford.geo.json",
+      "Texture": "warfare_vehicles:textures/bedrock/vehicle/gerald_r_ford.png"
+    }
+  ],
+  "Animation": "warfare_vehicles:animations/bedrock/vehicle/gerald_r_ford.animation.json"
+}

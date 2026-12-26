@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The mod's own packets (SBW's channel carries the vehicle controls). */
 public final class ModNetwork {
 
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
 
     /** Kept so call sites read the same as on Forge: {@code CHANNEL.sendToServer(packet)}. */
     public static final Channel CHANNEL = new Channel();
@@ -44,6 +44,7 @@ public final class ModNetwork {
         r.playToClient(KillInfo.TYPE, KillInfo.CODEC, KillInfo::handle);
         r.playToServer(ToggleDoor.TYPE, ToggleDoor.CODEC, ToggleDoor::handle);
         r.playToServer(DeployHelicopter.TYPE, DeployHelicopter.CODEC, DeployHelicopter::handle);
+        r.playToServer(DeckOrder.TYPE, DeckOrder.CODEC, DeckOrder::handle);
         r.playToServer(InteractShip.TYPE, InteractShip.CODEC, InteractShip::handle);
         r.playToServer(AimPoint.TYPE, AimPoint.CODEC, AimPoint::handle);
         r.playToServer(TogglePilotSystem.TYPE, TogglePilotSystem.CODEC, TogglePilotSystem::handle);
@@ -213,6 +214,30 @@ public final class ModNetwork {
             if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof FlightDeckShip ship
                     && ship.getId() == msg.shipId && ship.getSeatIndex(player) == ship.spawnerSeat()) {
                 ship.deployFromCrate(player, msg.slot);
+            }
+        }
+    }
+
+    /** Client -> server: a button of the carrier's flight deck screen (CarrierDeckMenu's orders). */
+    public record DeckOrder(int shipId, int order, int which) implements CustomPacketPayload {
+        public static final Type<DeckOrder> TYPE = payloadType("deck_order");
+        public static final StreamCodec<FriendlyByteBuf, DeckOrder> CODEC = StreamCodec.of(
+                (buf, msg) -> {
+                    buf.writeInt(msg.shipId);
+                    buf.writeVarInt(msg.order);
+                    buf.writeVarInt(msg.which);
+                },
+                buf -> new DeckOrder(buf.readInt(), buf.readVarInt(), buf.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
+        static void handle(DeckOrder msg, IPayloadContext ctx) {
+            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof com.warfarevehicles.entity.FordEntity ship
+                    && ship.getId() == msg.shipId && ship.getSeatIndex(player) == ship.spawnerSeat()) {
+                ship.deckOrder(player, msg.order, msg.which);
             }
         }
     }

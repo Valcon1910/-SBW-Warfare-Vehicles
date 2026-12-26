@@ -1,6 +1,7 @@
 package com.warfarevehicles.init;
 
 import com.warfarevehicles.WarfareVehicles;
+import com.warfarevehicles.menu.CarrierDeckMenu;
 import com.warfarevehicles.menu.ZumwaltHelipadMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
@@ -18,4 +19,9 @@ public class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<ZumwaltHelipadMenu>> HELIPAD =
             MENUS.register("helipad", () -> IMenuTypeExtension.create(
                     (windowId, inv, data) -> ZumwaltHelipadMenu.read(windowId, data)));
+
+    /** The Gerald R. Ford's flight deck screen (aircraft crates below, aircraft on deck). */
+    public static final DeferredHolder<MenuType<?>, MenuType<CarrierDeckMenu>> FLIGHT_DECK =
+            MENUS.register("flight_deck", () -> IMenuTypeExtension.create(
+                    (windowId, inv, data) -> CarrierDeckMenu.read(windowId, data)));
 }

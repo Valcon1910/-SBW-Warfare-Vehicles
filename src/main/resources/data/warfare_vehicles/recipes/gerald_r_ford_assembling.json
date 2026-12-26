@@ -1,0 +1,15 @@
+{
+  "type": "superbwarfare:vehicle_assembling",
+  "category": "water",
+  "inputs": [
+    "192 superbwarfare:steel_block",
+    "4 superbwarfare:large_propeller",
+    "warfare_vehicles:radar_module",
+    "6 superbwarfare:heavy_armament_module",
+    "16 superbwarfare:large_battery_pack",
+    "8 superbwarfare:large_motor"
+  ],
+  "result": {
+    "entity": "warfare_vehicles:gerald_r_ford"
+  }
+}

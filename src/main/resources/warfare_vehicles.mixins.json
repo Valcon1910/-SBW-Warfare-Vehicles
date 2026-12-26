@@ -11,7 +11,8 @@
     "ProjectileUtilMixin",
     "ServerGamePacketListenerMixin",
     "GunDataShootMixin",
-    "VehicleEffectUtilsMixin"
+    "VehicleEffectUtilsMixin",
+    "VehicleMotionUtilsMixin"
   ],
   "client": [
     "GeoVehicleRendererMixin",

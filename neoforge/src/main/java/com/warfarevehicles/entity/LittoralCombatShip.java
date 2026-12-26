@@ -30,46 +30,21 @@ import java.util.UUID;
 /**
  * An Independence-class littoral combat ship, whichever mission module it carries (the subclasses
  * add the weapons: {@link IndependenceEntity}, {@link IndependenceStrikeEntity}). Models, hitboxes
- * and seats come from tools/independence. FlightDeckShip gives it the helipad, docking and radar;
- * this class adds:
+ * and seats come from tools/independence. FlightDeckShip gives it the helipad, docking and radar,
+ * GunnedDeckShip the crosshair-aimed mounts and the decoys; this class adds:
  * <ul>
  *   <li>its handling, wake and waterjets;</li>
- *   <li>mounts and missiles aimed with each seat's crosshair;</li>
- *   <li>SRBOC decoys on the flare key;</li>
  *   <li>the hangar doors and the side ramp: open, the hangar and the mission bay are real rooms
  *       to walk and drive into.</li>
  * </ul>
  */
-public abstract class LittoralCombatShip extends FlightDeckShip {
-
-    /** Most seats that aim something on any of these ships (see aimingSeats). */
-    private static final int MAX_AIMING = 6;
-
-    /** Seats 0 .. n-1 aim something: the helm and the gunners. */
-    protected abstract int aimingSeats();
-
-    /** Mount ``i`` (or the number passed to onGunLaid) is a missile launcher, not a gun. */
-    protected abstract boolean isMissile(int i);
-
-    /** Muzzle blast of gun mount ``i``. */
-    protected abstract float blast(int i);
-
-    /** ``living`` may not fire ``weapon`` at this target now (and has been told why). */
-    protected abstract boolean refuse(@Nullable LivingEntity living, @Nullable String weapon, @Nullable UUID uuid, @Nullable Vec3 targetPos);
+public abstract class LittoralCombatShip extends GunnedDeckShip {
 
     // ── Synced state ────────────────────────────────────────────────────────
-    @SuppressWarnings("unchecked")
-    private static final EntityDataAccessor<Vector3f>[] AIM = new EntityDataAccessor[MAX_AIMING];
-    /** The last shot: (sequence << 3) | the number given to onGunLaid (0 .. 7). */
-    private static final EntityDataAccessor<Integer> FIRED;
-    private static final EntityDataAccessor<Boolean> HANGAR_OPEN, RAMP_DOWN;
-
-    static {
-        for (int i = 0; i < MAX_AIMING; i++) AIM[i] = SynchedEntityData.defineId(LittoralCombatShip.class, EntityDataSerializers.VECTOR3);
-        FIRED = SynchedEntityData.defineId(LittoralCombatShip.class, EntityDataSerializers.INT);
-        HANGAR_OPEN = SynchedEntityData.defineId(LittoralCombatShip.class, EntityDataSerializers.BOOLEAN);
-        RAMP_DOWN = SynchedEntityData.defineId(LittoralCombatShip.class, EntityDataSerializers.BOOLEAN);
-    }
+    private static final EntityDataAccessor<Boolean> HANGAR_OPEN =
+            SynchedEntityData.defineId(LittoralCombatShip.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> RAMP_DOWN =
+            SynchedEntityData.defineId(LittoralCombatShip.class, EntityDataSerializers.BOOLEAN);
 
     protected LittoralCombatShip(EntityType<?> type, Level level) {
         super(type, level);
@@ -78,8 +53,6 @@ public abstract class LittoralCombatShip extends FlightDeckShip {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        for (EntityDataAccessor<Vector3f> aim : AIM) builder.define(aim, new Vector3f());
-        builder.define(FIRED, 0);
         builder.define(HANGAR_OPEN, false);
         builder.define(RAMP_DOWN, false);
     }
@@ -218,102 +191,15 @@ public abstract class LittoralCombatShip extends FlightDeckShip {
         return solid;
     }
 
-    // ── Aiming and firing ───────────────────────────────────────────────────
+    /** SRBOC launchers on the deckhouse roof (metres: station, height, half-breadth). */
+    private static final double[][] SRBOC = {{59, 20.2, 7}, {59, 20.2, -7}, {61, 20.2, 7}, {61, 20.2, -7}};
 
     @Override
-    public boolean wantsAim(int seat) {
-        return seat >= 0 && seat < aimingSeats();
+    protected double[][] decoyTubes() {
+        return SRBOC;
     }
-
-    @Override
-    public void setSeatAim(int seat, Vec3 aim) {
-        if (!wantsAim(seat)) return;
-        // relative to the ship, so float precision holds anywhere in the world
-        this.entityData.set(AIM[seat], aim.subtract(this.position()).toVector3f());
-    }
-
-    @Nullable
-    @Override
-    protected Vec3 aimPoint(int seat) {
-        if (!wantsAim(seat)) return null;
-        Vector3f v = this.entityData.get(AIM[seat]);
-        if (v.lengthSquared() < 1e-6f) return null;                // nothing sent yet: along the view
-        return this.position().add(v.x, v.y, v.z);
-    }
-
-    @Override
-    protected boolean laysGuns() {
-        return true;
-    }
-
-    /** SBW's seeker looks along this for the helm: the crosshair, not the launcher still turning to it. */
-    @Override
-    public Vec3 getShootVec(@Nullable Entity entity, float pt) {
-        int seat = entity == null ? -1 : this.getSeatIndex(entity);
-        int[] laid = seat < 0 ? null : firingBarrel(this.getGunName(seat));
-        if (seat == SEAT_DRIVER && (laid == null || isMissile(laid[0]))) {
-            Vector3f v = this.entityData.get(AIM[SEAT_DRIVER]);
-            Vec3 d = this.position().add(v.x, v.y, v.z).subtract(entity.getEyePosition(pt));
-            if (v.lengthSquared() > 1e-6f && d.lengthSqr() > 1e-6) return d.normalize();
-        }
-        return super.getShootVec(entity, pt);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable Vec3 targetPos) {
-        if (refuse(living, weaponName, null, targetPos)) return;
-        super.vehicleShoot(living, weaponName, targetPos);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, String weaponName, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-        if (refuse(living, weaponName, uuid, targetPos)) return;
-        super.vehicleShoot(living, weaponName, uuid, targetPos);
-    }
-
-    @Override
-    public void vehicleShoot(@Nullable LivingEntity living, @Nullable UUID uuid, @Nullable Vec3 targetPos) {
-        if (refuse(living, living == null ? null : this.getGunName(this.getSeatIndex(living)), uuid, targetPos)) return;
-        super.vehicleShoot(living, uuid, targetPos);
-    }
-
-    // ── Decoys ──────────────────────────────────────────────────────────────
-
-    /** SRBOC launchers (metres: station, half-breadth) and the decoys each salvo throws from one. */
-    private static final double[][] SRBOC = {{59, 7}, {59, -7}, {61, 7}, {61, -7}};
-
-    /** The flare key: a salvo from the four SRBOC launchers on the deckhouse roof, up and outboard. */
-    @Override
-    public void releaseDecoy() {
-        if (!this.decoyInputDown()) return;
-        this.setDecoyInputDown(false);
-        if (this.getDecoyCount() <= 0) return;
-        Matrix4d t = this.getTransformFromString("Vehicle", 1f);
-        for (double[] tube : SRBOC) {
-            for (int k = 0; k < 2; k++) {
-                Vec3 from = toWorld(t, local(tube[0], 20.2, tube[1]));
-                Vec3 dir = toWorld(t, local(tube[0] + (k == 0 ? -0.6 : 0.6), 21.2, tube[1] + Math.signum(tube[1]) * 1.1)).subtract(from);
-                FlareDecoyEntity flare = new FlareDecoyEntity(this.level());
-                flare.setPos(from.x, from.y, from.z);
-                flare.decoyShoot(this, dir, 1.1f, 6f);
-                this.level().addFreshEntity(flare);
-            }
-        }
-        this.level().playSound(null, this, ModSounds.DECOY_RELEASE.get(), this.getSoundSource(), 3f, 0.8f);
-        this.setDecoyCount(this.getDecoyCount() - 1);
-        if (this.getDecoyCount() == 0) this.setDecoyReloadCoolDown(this.getDecoyReloadTime());
-    }
-
-    // ── Shots as the clients see them ───────────────────────────────────────
 
     private static final ResourceLocation SILHOUETTE = ResourceLocation.fromNamespaceAndPath("warfare_vehicles", "textures/gui/kill/independence.png");
-    private int shots, lastMount;
-
-    @Override
-    protected void onGunLaid(int mount, int barrel) {
-        shots++;
-        this.entityData.set(FIRED, (shots & 0xFFFFFFF) << 3 | mount);
-    }
 
     /** Seen from the side: on SBW's map, and in its kill feed when the ship itself ran someone over (see KillIcons for its weapons). */
     @Override
@@ -321,13 +207,4 @@ public abstract class LittoralCombatShip extends FlightDeckShip {
         return SILHOUETTE;
     }
 
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (!FIRED.equals(key) || !this.level().isClientSide() || this.tickCount == 0) return;
-        int v = this.entityData.get(FIRED);
-        if (v == 0) return;
-        lastMount = v & 7;
-        if (!isMissile(lastMount)) WeaponFx.gunBlast(muzzle(lastMount, 0, 1f), barrelDirection(lastMount, 1f), blast(lastMount));
-    }
 }

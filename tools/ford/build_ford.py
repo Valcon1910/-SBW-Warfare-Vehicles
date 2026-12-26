@@ -166,7 +166,9 @@ def animations():
     aft). Everything else (elevators, doors, deflectors, shuttles, wires) is driven by the renderer."""
     def recoil(bone_name, px, back):
         return {"animation_length": back, "bones": {bone_name: {"position": {"0": [0, 0, 0], "0.04": [0, 0, px], f"{back}": [0, 0, 0]}}}}
-    anims = {f"animation.mk38_{i}.fire": recoil(f"move_mk38Gun{i}", 2.5, 0.15) for i in range(1, 5)}
+    def pair(a, b):
+        return {**recoil(a, 2.5, 0.15), "bones": {**recoil(a, 2.5, 0.15)["bones"], **recoil(b, 2.5, 0.15)["bones"]}}
+    anims = {"animation.mk38_port.fire": pair("move_mk38Gun1", "move_mk38Gun3"), "animation.mk38_starboard.fire": pair("move_mk38Gun2", "move_mk38Gun4")}
     return {"format_version": "1.8.0", "animations": anims}
 
 

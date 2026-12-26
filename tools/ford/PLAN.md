@@ -1,6 +1,6 @@
 # Gerald R. Ford-class carrier: model notes and functionality plan
 
-The model is finished; nothing below is in the game yet.
+Built and in the game. The model notes below still hold; the functions are as decided and built, see "As built".
 
 ## The model
 
@@ -42,83 +42,30 @@ The hangar is a real room, 131 × 22 blocks and 6.8 high.
 - The four .50 cal positions can't be made out on any photo; they sit on the catwalks where crews would stand.
 - Elevator, hangar and catapult sizes are measured from photos; no published figures were found.
 
-## Seats
-
-As on the other ships: main weapons with the driver, guns on the other seats.
+## As built
 
 | Seat | Job |
 |---|---|
-| 1 | Helm, ESSM (lock-on, long range), RAM (lock-on, short range) |
-| 2 | Air boss: opens the flight deck screen, looks down on the deck from the island |
-| 3 | Phalanx: all three mounts, the ones that can bear fire |
-| 4 / 5 | Mk 38 pair, port / starboard |
-| 6-9 | One .50 cal each |
+| 1 | Helm, no weapons; G opens the hangar doors, B lowers the elevators |
+| 2 | Weapons officer: ESSM (2 × 8) and RAM (2 × 21), locked air targets only |
+| 3 | Air boss: Flight Deck screen |
+| 4-6 | One Phalanx each: lock-on; automatic while the seat is empty |
+| 7 / 8 | Mk 38 pair and .50 cal pair, port / starboard |
 
-The Phalanx fires at incoming missiles by itself while seat 3 is empty.
-
-## Flight deck screen (seat 2)
-
-Lists the aircraft crates in the ship's inventory, the parking spots, elevators and catapults.
-
-1. **Choose a crate.** The aircraft appears on a lowered elevator inside the hangar, charged from the ship.
-2. **Elevator up.** Doors open, the elevator rises about 5 seconds, the doors close behind it.
-3. **Rest on deck.** It is held to the deck there, or sent on to a free spot, and turns and sails with the ship,
-   using the anchoring the Zumwalt's helipad already has, widened from one aircraft to a list.
-   Right-clicking it boards it, as now.
-4. **Send to a catapult**, or **strike below**: back down the elevator and into a crate, with its damage,
-   ammo and charge kept.
-
-Spots checked against the deck plan: two large jets between the starboard elevators, one helicopter aft of the
-island, and the three elevators. That is **six** with every catapult and the landing strip clear, and **nine** with three more
-jets on the bow while catapults 1 and 2 are not in use.
-
-## The magnetic catapults
-
-1. Taxi slowly over a shuttle, or be sent there from the screen. The nose locks on and lines up with the strip.
-2. The deflector rises behind the aircraft and the strip lights up from back to front as it charges.
-3. The pilot goes to full throttle and presses jump. After a second's hum the shuttle goes.
-4. **Constant pull all the way**, unlike steam: speed rises evenly to the end of the strip. As an example,
-   68 blocks to 50 blocks/s (180 km/h) takes 2.7 seconds.
-5. At the edge it lets go; the aircraft keeps the ship's own speed on top. The deflector drops, the shuttle runs back,
-   and the catapult is ready again after about 10 seconds.
-
-End speed is set per aircraft from the speed it needs to fly, so a light aircraft isn't torn off the deck.
-Each launch costs ship energy. Anyone standing on the strip or behind the jet is pushed, and hurt.
-Catapults 3 and 4 share the landing strip, so they are locked while an aircraft is on approach.
-
-## Landing
-
-Coming in over the stern along the angled strip, low and with the gear down, the hook catches one of the three wires. The wire
-stretches into a V and stops the aircraft in about 35 blocks. Miss all three and there is still strip left
-to go around. The landing light on the port side shows high, low or on path. Helicopters set down on any free spot.
-
-## Things to solve
-
-- **Solid hull with a hollow inside.** The deck, hangar and island need boxes that can be walked in; the moving
-  elevators need boxes that carry what stands on them.
-- **Size.** 14 chunks long: far ends can lie outside loaded chunks, so aircraft must be saved with the ship.
-  Seven or more aircraft drawn at once also need checking for frame rate.
-- **Controlled by the pilot's computer.** A flown aircraft's position belongs to its pilot's client. The catapult run
-  has to be worked out there and confirmed by the server, or it will stutter online.
-
-## Stages
-
-1. Sailing ship: entity, solid hull and hangar, seats, radar, elevators and doors by hand.
-2. Weapons and the automatic Phalanx.
-3. Flight deck screen, elevators with aircraft, parking spots, strike below.
-4. Catapults, deflectors, arresting wires, landing light.
-5. Recipe, crate icon, sounds, balance, tests on both loaders, changelog and mod page.
-
-## Choices to approve
-
-| | Recommended | Alternative |
-|---|---|---|
-| Aircraft in the hangar | Stored as crates; only the one on the elevator is real. Light on the server. | All of them parked in the hangar for real. Better to look at, much heavier. |
-| Reaching the catapult | Both: taxi yourself, or send it from the screen | Taxi only |
-| Phalanx | One seat for all three | A seat each: 11 seats |
-| Launch | Pilot presses jump | Air boss launches: more realistic, needs two players |
+- **Parking:** six spots on the flight deck (`DeckPlan.SPOTS`), three of them on the raised elevators. No spot free: the
+  aircraft stays, or becomes, a crate in the ship's storage.
+- **Bringing one up:** crate, rolls out onto a lowered elevator, up, taxis to its spot. Orders wait in a queue for an elevator.
+- **Take-off:** forward key in a parked airplane sends it to a free catapult by itself; jump launches it. One aircraft at a
+  time on each pair of catapults. Helicopters lift off where they stand.
+- **Landing:** low along the angled deck, the nearest wire takes it; left empty, it is towed to a spot or stored.
+- **Who moves what:** the server owns each aircraft's phase (`FlightDeck`). Its pose follows from phase and age alone, so
+  server and clients each pin the aircraft to the same place without sending positions.
+- **Energy:** 120,000 per launch, reactors make 25,000 a tick; charging aircraft never takes the ship below a quarter.
+- Not built: landing light, blast damage behind a launching jet, extra bow parking.
 
 ## Building
 
 `python3 build_ford.py` writes the model, texture, animation and `gerald_r_ford.bbmodel`. `PREVIEW=1` writes to `out/`
 instead; `OPEN=1` also raises the deflectors, lowers elevators 1 and 3 and opens the doors.
+
+The vehicle data (boxes, seats, weapons) comes from `python3 update_data.py`.

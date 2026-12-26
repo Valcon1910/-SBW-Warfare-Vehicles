@@ -27,7 +27,7 @@ MODELS = {                                                 # weapon -> projectil
     "bgm_109_tomahawk": "tomahawk_missile", "rgm_184_nsm": "nsm_missile", "rim_162_essm": "rim_162_missile",
     "rim_174_sm6": "rim_174_missile", "rum_139_asroc": "vl_asroc_missile", "cps": "cps_missile",
 }
-VEHICLES = ["b_52h", "rah_66", "ah_64e", "bell_360", "yamato", "zumwalt", "virginia", "independence", "independence_strike", "jetski"]
+VEHICLES = ["b_52h", "rah_66", "ah_64e", "bell_360", "yamato", "zumwalt", "virginia", "independence", "independence_strike", "gerald_r_ford", "jetski"]
 
 
 def model(path, thick, nose):
@@ -120,6 +120,11 @@ def drawings():
     yield "xm915_20mm", rotary(5, 34, 6, [(160, 20), (186, 20), (198, 12), (226, 12), (226, 50), (198, 50), (186, 44), (160, 44)])
     yield "m230_30mm", drawing(lambda box, poly: (box(10, 28, 132, 34, 235), box(10, 25, 28, 37, 215), box(74, 26, 80, 36, 200), box(120, 24, 140, 38, 215),
         poly([(138, 18), (206, 18), (222, 24), (240, 24), (240, 42), (222, 46), (138, 46)]), box(150, 46, 186, 58, 205), box(160, 10, 200, 18, 205), box(138, 32, 240, 34, 185)))
+    yield "phalanx_20mm", drawing(lambda box, poly: ([box(20, 33 + y, 130, 36 + y, 240 - 12 * (y % 2)) for y in (-6, -2, 2, 6)], box(26, 25, 32, 44, 215), box(88, 24, 95, 45, 215),
+        poly([(128, 22), (196, 22), (196, 48), (128, 48)]), poly([(146, 22), (146, 10), (152, 4), (160, 2), (172, 2), (180, 4), (186, 10), (186, 22)], 225),
+        poly([(150, 48), (182, 48), (190, 62), (142, 62)], 210), box(146, 20, 186, 23, 175)))
+    yield "mk38_25mm", drawing(lambda box, poly: (box(12, 26, 136, 31, 235), box(8, 24, 26, 33, 210), box(84, 23, 136, 34, 220), poly([(130, 16), (206, 16), (220, 24), (220, 42), (130, 42)]),
+        box(150, 6, 178, 16, 215), poly([(146, 42), (200, 42), (212, 62), (134, 62)], 210), box(130, 40, 220, 42, 175)))
     yield "b52_tail_gun", rotary(5, 40, 9, [(160, 14), (190, 14), (214, 6), (240, 6), (240, 58), (214, 58), (190, 50), (160, 50)])
     yield "50_cal_gun", drawing(lambda box, poly: (box(14, 27, 60, 31, 235), box(10, 25, 20, 33, 210), box(60, 24, 130, 34, 225),
         [box(x, 24, x + 4, 34, 180) for x in range(68, 126, 12)], box(130, 20, 214, 42), box(214, 24, 240, 30, 215), box(214, 34, 240, 40, 215),

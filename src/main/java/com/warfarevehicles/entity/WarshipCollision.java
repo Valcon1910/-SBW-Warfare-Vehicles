@@ -82,9 +82,12 @@ public final class WarshipCollision {
 
     /** Axis-aligned slabs covering the part of ``obb`` (turned about Y only) that lies in ``box``. */
     private static void slice(OBB obb, AABB box, List<VoxelShape> out) {
+        Vector3d e = obb.extents(), o = obb.center;
+        double reach = e.length();                                  // nowhere near: most of them
+        if (box.minX > o.x + reach || box.maxX < o.x - reach || box.minY > o.y + reach || box.maxY < o.y - reach
+                || box.minZ > o.z + reach || box.maxZ < o.z - reach) return;
         Vector3d[] axes = {new Vector3d(), new Vector3d(), new Vector3d()};
         obb.getAxesInto(axes);
-        Vector3d e = obb.extents();
         double[] ext = {e.x, e.y, e.z};
         int up = 0;
         for (int i = 1; i < 3; i++) if (Math.abs(axes[i].y) > Math.abs(axes[up].y)) up = i;

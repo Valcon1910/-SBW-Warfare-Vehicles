@@ -99,6 +99,15 @@ public abstract class FlightDeckShip extends WarshipEntity {
         return false;
     }
 
+    /** Where a helicopter docking now is set down, and the heading it is turned to. */
+    protected Vec3 dockPoint(Entity heli) {
+        return padPosition();
+    }
+
+    protected float dockYaw(Entity heli) {
+        return this.getYRot();
+    }
+
     // ── Tick ────────────────────────────────────────────────────────────────
 
     @Override
@@ -194,7 +203,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
     }
 
     @Nullable
-    private VehicleEntity findVehicle(String uuid, boolean aliveOnly) {
+    protected VehicleEntity findVehicle(String uuid, boolean aliveOnly) {
         if (uuid == null || uuid.isEmpty()) return null;
         UUID id;
         try {
@@ -234,7 +243,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
     }
 
     /** Moves up to ``max`` energy from the ship's battery into ``v``'s (as much as it can take). */
-    private void chargeFromShip(VehicleEntity v, int max) {
+    protected void chargeFromShip(VehicleEntity v, int max) {
         if (!v.hasEnergyStorage() || !this.hasEnergyStorage()) return;
         int amount = Math.min(max, Math.min(v.getMaxEnergy() - v.getEnergy(), this.getEnergy()));
         if (amount <= 0) return;
@@ -266,9 +275,9 @@ public abstract class FlightDeckShip extends WarshipEntity {
     public static boolean isOnShip(Entity heli) {
         String id = heli.getStringUUID();
         for (FlightDeckShip ship : shipsNear(heli)) {
-            if (id.equals(ship.entityData.get(ATTACHED_VEHICLE_UUID))) return true;
+            if (ship.heldByShip(heli)) return true;
             if (id.equals(ship.entityData.get(DOCKING_UUID))) {         // lined up over the pad
-                Vec3 pad = ship.padPosition();
+                Vec3 pad = ship.dockPoint(heli);
                 double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
                 if (dx * dx + dz * dz < 0.12 * 0.12) return true;
             }
@@ -277,7 +286,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
     }
 
     /** Height (blocks) a spinning-up helicopter's own lift must raise it off the pad to be let go. */
-    private static final double LIFTOFF_CLEARANCE = 0.3;
+    static final double LIFTOFF_CLEARANCE = 0.3;
 
     /** Size (blocks) of the space over the pad where a helicopter's gear comes down. */
     private static final double GEAR_ZONE_HALF_WIDTH = 7.0;
@@ -286,7 +295,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
     /** Within GEAR_ZONE_HALF_WIDTH (+ ``margin``) of a ship's pad centre and up to GEAR_ZONE_HEIGHT above it. */
     public static boolean overPad(Entity heli, double margin) {
         for (FlightDeckShip ship : shipsNear(heli)) {
-            Vec3 pad = ship.padPosition();
+            Vec3 pad = ship.dockPoint(heli);
             double dy = heli.getY() - pad.y, w = GEAR_ZONE_HALF_WIDTH + margin;
             if (Math.abs(heli.getX() - pad.x) <= w && Math.abs(heli.getZ() - pad.z) <= w
                     && dy >= -1.0 - margin && dy <= GEAR_ZONE_HEIGHT + margin) return true;
@@ -320,11 +329,12 @@ public abstract class FlightDeckShip extends WarshipEntity {
     }
 
     /** Engine off; a ground vehicle in reverse has negative power. */
-    private static boolean stopped(VehicleEntity v) {
+    protected static boolean stopped(VehicleEntity v) {
         return Math.abs(v.getEntityData().get(VehicleEntity.POWER)) < 0.01f;
     }
 
-    private void tickAttachedVehicle() {
+    /** Anchors, holds and lets go of what is parked on deck. */
+    protected void tickAttachedVehicle() {
         anchorParkedVehicle();
         if (!hasAttachedVehicle()) return;
         VehicleEntity attached = getAttachedVehicle();
@@ -432,7 +442,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
      * Sends a server-placed aircraft's pose to the clients: its pilot's client owns a piloted
      * vehicle's position and would otherwise overwrite ours.
      */
-    private void pushPose(VehicleEntity v) {
+    protected void pushPose(VehicleEntity v) {
         if (!(this.level() instanceof ServerLevel sl)) return;
         sl.getChunkSource().broadcast(v, new ClientboundTeleportEntityPacket(v));
         if (v.getControllingPassenger() instanceof ServerPlayer pilot) {
@@ -465,7 +475,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
     public static FlightDeckShip findDockableShip(Entity heli) {
         if (!isHelicopter(heli) || heli.getVehicle() != null) return null;
         for (FlightDeckShip ship : shipsNear(heli)) {
-            Vec3 pad = ship.padPosition();
+            Vec3 pad = ship.dockPoint(heli);
             double dx = heli.getX() - pad.x, dz = heli.getZ() - pad.z;
             if (ship.canAcceptDock() && dx * dx + dz * dz < DOCK_RADIUS * DOCK_RADIUS
                     && heli.getY() > pad.y - 2 && heli.getY() - pad.y <= DOCK_ALTITUDE) {
@@ -551,7 +561,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
         boolean arrived = piloted ? dockReportedLanded : dockStep(heli);
         if (!piloted) dockPathPos = heli.position();
         if (arrived) {                                      // landed: anchor first, with the
-            Vec3 pad = padPosition();                       // rotors still turning, then spin
+            Vec3 pad = dockPoint(heli);                       // rotors still turning, then spin
             heli.setPos(pad.x, pad.y, pad.z);               // them down (tickAttachedVehicle)
             heli.setDeltaMovement(Vec3.ZERO);
             setAttachedVehicle(heli);
@@ -629,7 +639,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
         if (!isDocking() || hasAttachedVehicle() || !Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z)) return;
         VehicleEntity heli = findVehicle(this.entityData.get(DOCKING_UUID), true);
         if (heli == null || heli.getFirstPassenger() != sender) return;
-        Vec3 pad = padPosition();
+        Vec3 pad = dockPoint(heli);
         // only along a docking path: near the pad, and a few ticks' travel from where it was
         if (pos.distanceToSqr(pad) > (DOCK_RANGE + 8) * (DOCK_RANGE + 8) || pos.distanceToSqr(heli.position()) > 64) return;
         // its speed and gear pause too, so if the pilot gets out the server carries on exactly
@@ -672,7 +682,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
      * gradually from the helicopter's own momentum, so nothing jerks. True once on the pad.
      */
     private boolean dockStep(VehicleEntity heli) {
-        Vec3 pad = padPosition();
+        Vec3 pad = dockPoint(heli);
         Vec3 pos = heli.position();
         Vec3 v = dockVel != null ? dockVel : heli.getDeltaMovement();
         if (v.lengthSqr() > DOCK_MAX_STEP * DOCK_MAX_STEP) v = v.normalize().scale(DOCK_MAX_STEP);
@@ -714,7 +724,7 @@ public abstract class FlightDeckShip extends WarshipEntity {
         }
         heli.setPos(nx, ny, nz);
         heli.setDeltaMovement(Vec3.ZERO);
-        heli.setYRot(Mth.approachDegrees(heli.getYRot(), this.getYRot(), 3f));
+        heli.setYRot(Mth.approachDegrees(heli.getYRot(), dockYaw(heli), 3f));
         heli.setXRot(Mth.approach(heli.getXRot(), 0f, 2f));
         return landed;
     }
@@ -742,12 +752,13 @@ public abstract class FlightDeckShip extends WarshipEntity {
             CompoundTag be = CrateSize.blockEntityData(stack);
             if (be == null) continue;
             String type = be.getString("EntityType");
-            if (isHelicopterType(type)) out.add(new HeliCrate(i, stack.copy(), type));
+            if (takesCrate(type)) out.add(new HeliCrate(i, stack.copy(), type));
         }
         return out;
     }
 
-    private boolean isHelicopterType(String id) {
+    /** This ship can launch what is in a crate of this entity type. */
+    protected boolean takesCrate(String id) {
         return EntityType.byString(id).map(t -> isHelicopter(t.create(this.level()))).orElse(false);
     }
 
@@ -759,19 +770,25 @@ public abstract class FlightDeckShip extends WarshipEntity {
         return null;
     }
 
+    /** The vehicle a crate holds, with the state it was packed in (not in the world yet). */
+    @Nullable
+    protected static VehicleEntity fromCrate(Level level, ItemStack stack) {
+        CompoundTag be = stack.getItem() instanceof ContainerBlockItem ? CrateSize.blockEntityData(stack) : null;
+        EntityType<?> type = be == null ? null : EntityType.byString(be.getString("EntityType")).orElse(null);
+        if (type == null) return null;
+        Entity e = be.contains("Entity") ? EntityType.loadEntityRecursive(be.getCompound("Entity").copy(), level, x -> x) : null;
+        return (e == null ? type.create(level) : e) instanceof VehicleEntity v ? v : null;
+    }
+
     /** Unpacks the helicopter crate in ``slot`` onto the pad and anchors it. */
     public void deployFromCrate(ServerPlayer player, int slot) {
         if (deployBlockedReason() != null || slot < 0 || slot >= this.getContainerSize()) return;
         ItemStack stack = this.getItem(slot);
         if (!(stack.getItem() instanceof ContainerBlockItem)) return;
         CompoundTag be = CrateSize.blockEntityData(stack);
-        if (be == null || !isHelicopterType(be.getString("EntityType"))) return;
-        EntityType<?> type = EntityType.byString(be.getString("EntityType")).orElse(null);
-        if (type == null) return;
-        Entity heli = null;
-        if (be.contains("Entity")) heli = EntityType.loadEntityRecursive(be.getCompound("Entity").copy(), this.level(), e -> e);
-        if (heli == null) heli = type.create(this.level());
-        if (!(heli instanceof VehicleEntity vehicle)) return;
+        if (be == null || !takesCrate(be.getString("EntityType"))) return;
+        VehicleEntity heli = fromCrate(this.level(), stack);
+        if (heli == null) return;
         Vec3 pad = padPosition();
         heli.moveTo(pad.x, pad.y, pad.z, this.getYRot(), 0f);
         // a crate that isn't used up (creative) holds the same helicopter again: it needs its own id
@@ -782,12 +799,12 @@ public abstract class FlightDeckShip extends WarshipEntity {
             left.shrink(1);
             this.setItem(slot, left);
         }
-        setAttachedVehicle(vehicle);
-        chargeFromShip(vehicle, Integer.MAX_VALUE);          // spawned fuelled from the ship's own battery
+        setAttachedVehicle(heli);
+        chargeFromShip(heli, Integer.MAX_VALUE);          // spawned fuelled from the ship's own battery
         player.closeContainer();
     }
 
-    private void openHelipadMenu(ServerPlayer sp) {
+    protected void openHelipadMenu(ServerPlayer sp) {
         final FlightDeckShip self = this;
         final List<HeliCrate> crates = helicopterCrates();
         final Component blocked = deployBlockedReason();
