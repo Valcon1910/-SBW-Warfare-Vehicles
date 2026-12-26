@@ -7,7 +7,7 @@ holes show up). Views are "yaw,pitch[,zoom[,cx,cy,cz]]" (degrees; yaw 0 looks at
 cell.
 
 Run:  python3 tools/preview/render.py model.geo.json texture.png out.png "20,15 90,0 0,90,1.5"
-      [--hide bone,bone] [--size 900x500] [--cols 2]
+      [--hide bone,bone] [--size 900x500] [--cols 2] [--flip]
 """
 import argparse
 import json
@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--size", default="900x500")
     ap.add_argument("--cols", type=int, default=1)
     ap.add_argument("--bg", default="150,175,200")
+    ap.add_argument("--flip", action="store_true", help="mirror each view: the engine mirrors x, so this is what the game shows")
     a = ap.parse_args()
     W, H = (int(x) for x in a.size.split("x"))
     data = load(a.geo, [h for h in a.hide.split(",") if h])
@@ -116,7 +117,8 @@ def main():
     sheet = np.zeros((rows * H, a.cols * W, 3))
     for k, view in enumerate(views):
         r, c = divmod(k, a.cols)
-        sheet[r * H:(r + 1) * H, c * W:(c + 1) * W] = draw(*data, tex, view, W, H, [int(x) for x in a.bg.split(",")])
+        img = draw(*data, tex, view, W, H, [int(x) for x in a.bg.split(",")])
+        sheet[r * H:(r + 1) * H, c * W:(c + 1) * W] = img[:, ::-1] if a.flip else img
     Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save(a.out)
     print(f"{a.out}: {len(data[0])} triangles")
 
